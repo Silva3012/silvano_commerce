@@ -1,0 +1,6 @@
+@SilvanoCommerce.Api_HostAddress = http://localhost:5172
+
+GET {{SilvanoCommerce.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
