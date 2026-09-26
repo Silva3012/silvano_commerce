@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="SilvanoCommerce.Api/SilvanoCommerce.Api.csproj" />
+  <Project Path="SilvanoCommerce.Application.Tests/SilvanoCommerce.Application.Tests.csproj" />
   <Project Path="SilvanoCommerce.Application/SilvanoCommerce.Application.csproj" />
   <Project Path="SilvanoCommerce.Domain/SilvanoCommerce.Domain.csproj" />
   <Project Path="SilvanoCommerce.Infrastructure/SilvanoCommerce.Infrastructure.csproj" />
