@@ -128,18 +128,25 @@ silvano-commerce/
    docker compose up -d
    ```
 
-3. Run database migrations:
+3. Load the environment variables from the repo root:
+   ```bash
+   set -a
+   source .env
+   set +a
+   ```
+
+4. Run database migrations:
    ```bash
    cd backend
    dotnet ef database update --project SilvanoCommerce.Infrastructure --startup-project SilvanoCommerce.Api
    ```
 
-4. Start the backend API:
+5. Start the backend API:
    ```bash
    dotnet run --project SilvanoCommerce.Api
    ```
 
-5. Start the frontend:
+6. Start the frontend:
    ```bash
    cd ../frontend
    npm install
@@ -150,7 +157,13 @@ The API will be available at `https://localhost:PORT` and the frontend at `http:
 
 ### Environment Variables
 
-See [`.env.example`](.env.example) for the full list. Never commit `.env` — only `.env.example`.
+Use the repo-level [.env](.env) for local secrets, and keep the sample values in [.env.example](.env.example). The PostgreSQL connection string must be quoted in the shell because it contains semicolons:
+
+```env
+ConnectionStrings__Default="Host=localhost;Port=5432;Database=silvano_commerce;Username=silvano;Password=silvano_dev"
+```
+
+This matches the ASP.NET Core configuration key used in [backend/SilvanoCommerce.Api/Program.cs](backend/SilvanoCommerce.Api/Program.cs#L5-L9). Never commit `.env` — only `.env.example`.
 
 ---
 
