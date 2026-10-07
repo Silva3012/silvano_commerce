@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -150,6 +151,146 @@ namespace SilvanoCommerce.Application.Tests.Products
 
             // Assert
             Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task CreateProductAsync_CreatesProduct_WhenCategoryExistsAndIsActive()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            dbContext.Categories.Add(category);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+            var request = new CreateProductRequest("Straight Bundle", "100% virgin human hair.", category.Id, 1200m);
+
+            // Act
+            var result = await sut.CreateProductAsync(request, CancellationToken.None);
+
+            // Assert
+            Assert.Equal(request.Name, result.Name);
+            Assert.Equal(request.Description, result.Description);
+            Assert.Equal(request.BasePrice, result.BasePrice);
+            Assert.Equal(category.Id, result.CategoryId);
+            Assert.Equal(category.Name, result.CategoryName);
+            Assert.True(result.IsActive);
+        }
+
+        [Fact]
+        public async Task CreateProductAsync_Throws_WhenCategoryDoesNotExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new ProductService(dbContext);
+            var request = new CreateProductRequest("Straight Bundle", null, Guid.NewGuid(), 1200m);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ValidationException>(() => sut.CreateProductAsync(request, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task CreateProductAsync_Throws_WhenCategoryIsInactive()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Discontinued", IsActive = false };
+            dbContext.Categories.Add(category);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+            var request = new CreateProductRequest("Straight Bundle", null, category.Id, 1200m);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ValidationException>(() => sut.CreateProductAsync(request, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task UpdateProductAsync_UpdatesFields_WhenProductAndCategoryExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var originalCategory = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var newCategory = new Category { Id = Guid.NewGuid(), Name = "Wigs", IsActive = true };
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Straight Bundle",
+                Category = originalCategory,
+                CategoryId = originalCategory.Id,
+                BasePrice = 1200m,
+                IsActive = true
+            };
+
+            dbContext.Categories.AddRange(originalCategory, newCategory);
+            dbContext.Products.Add(product);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+            var request = new UpdateProductRequest("Full Lace Wig", "Updated description.", newCategory.Id, 3200m);
+
+            // Act
+            var result = await sut.UpdateProductAsync(product.Id, request, CancellationToken.None);
+
+            // Assert
+            Assert.Equal(request.Name, result.Name);
+            Assert.Equal(request.Description, result.Description);
+            Assert.Equal(request.BasePrice, result.BasePrice);
+            Assert.Equal(newCategory.Id, result.CategoryId);
+            Assert.Equal(newCategory.Name, result.CategoryName);
+        }
+
+        [Fact]
+        public async Task UpdateProductAsync_Throws_WhenProductDoesNotExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new ProductService(dbContext);
+            var request = new UpdateProductRequest("Full Lace Wig", null, Guid.NewGuid(), 3200m);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.UpdateProductAsync(Guid.NewGuid(), request, CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task DeactivateProductAsync_SetsIsActiveFalse_WhenProductExists()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Straight Bundle",
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = true
+            };
+
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Act
+            await sut.DeactivateProductAsync(product.Id, CancellationToken.None);
+
+            // Assert
+            var all = await dbContext.Products.ToListAsync();
+            Assert.False(Assert.Single(all).IsActive);
+        }
+
+        [Fact]
+        public async Task DeactivateProductAsync_Throws_WhenProductDoesNotExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new ProductService(dbContext);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.DeactivateProductAsync(Guid.NewGuid(), CancellationToken.None));
         }
     }
 }

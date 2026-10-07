@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Categories;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Infrastructure.Persistence;
 
@@ -14,6 +15,7 @@ builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<CategoryService>();
 
 var app = builder.Build();
 
