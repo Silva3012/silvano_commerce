@@ -10,9 +10,16 @@ namespace SilvanoCommerce.Api.Controllers
     public class ProductsController(ProductService productService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<ProductDto>>> GetAllProducts(CancellationToken cancellationToken)
+        public async Task<ActionResult<List<ProductDto>>> GetAllProducts(
+            [FromQuery] string? category,
+            [FromQuery] string? colour,
+            [FromQuery] string? texture,
+            [FromQuery] decimal? minLength,
+            [FromQuery] decimal? maxLength,
+            CancellationToken cancellationToken)
         {
-            return Ok(await productService.GetAllProductsAsync(cancellationToken));
+            var filter = new ProductFilter(category, colour, texture, minLength, maxLength);
+            return Ok(await productService.GetAllProductsAsync(filter, cancellationToken));
         }
 
         [HttpGet("{id:guid}")]
