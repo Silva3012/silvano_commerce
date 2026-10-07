@@ -52,12 +52,14 @@ A slice is not complete just because its backend compiles. The amount of work in
 
 ## Current Project State
 
-**Slice 1 (Category + Product) is complete end-to-end:**
+**Slice 1 (Category + Product) is complete end-to-end, including its loose ends:**
 - Domain: `Category`, `Product` entities ✅
 - Persistence: `SilvanoCommerceDbContext`, `ProductConfiguration`, PostgreSQL config, EF Core migration, dev seeding ✅
-- Application: `ProductDto`, `IAppDbContext`, `ProductService` (`GetAllProductsAsync`, `GetProductByIdAsync`) ✅
-- API: `GET /api/products`, `GET /api/products/{id}` ✅
-- Frontend: product listing page consuming the real API ✅
-- Testing: `SilvanoCommerce.Application.Tests` with a passing `ProductServiceTests.GetAllProductsAsync_ExcludesInactiveProducts` ✅
+- Application: `ProductDto`/`CategoryDto`, `IAppDbContext`, `ProductService` (`GetAllProductsAsync`, `GetProductByIdAsync`, `CreateProductAsync`, `UpdateProductAsync`, `DeactivateProductAsync`), `CategoryService` (`GetAllCategoriesAsync`, `CreateCategoryAsync`, `UpdateCategoryAsync`, `DeactivateCategoryAsync`) ✅
+- API: `GET/POST/PUT/DELETE /api/products`, `GET/POST/PUT/DELETE /api/categories` (per `docs/SRS.md` §9.1–9.2; `DELETE` = deactivate/soft-delete, matching the PRD's "deactivate products" admin action — no hard deletes) ✅
+- Frontend: product listing page (`/products`) and product detail page (`/products/[id]`) consuming the real API, listing links through to detail ✅
+- Testing: `SilvanoCommerce.Application.Tests` — 17 passing tests across `ProductServiceTests` and `CategoryServiceTests` (CRUD, validation, not-found paths) ✅
 
-Not yet started: `POST/PUT/DELETE /api/products`, Categories API/CRUD, product detail page. These are reasonable remaining Slice 1 loose ends before moving fully into **Slice 2 (Product Variants + Inventory)** — check with the user before assuming which comes next.
+Note: mutation endpoints are intentionally unauthenticated for now — the SRS says "administrative mutations require authentication," but auth is explicitly Slice 6. Revisit once that slice lands.
+
+Not yet started: everything from **Slice 2 (Product Variants + Inventory)** onward. The frontend homepage (`/`) is also still the unmodified `create-next-app` boilerplate — turning it into a real storefront page is explicitly Slice 3 scope, not a Slice 1 loose end, so it was left alone here.
