@@ -62,4 +62,16 @@ A slice is not complete just because its backend compiles. The amount of work in
 
 Note: mutation endpoints are intentionally unauthenticated for now — the SRS says "administrative mutations require authentication," but auth is explicitly Slice 6. Revisit once that slice lands.
 
-Not yet started: everything from **Slice 2 (Product Variants + Inventory)** onward. The frontend homepage (`/`) is also still the unmodified `create-next-app` boilerplate — turning it into a real storefront page is explicitly Slice 3 scope, not a Slice 1 loose end, so it was left alone here.
+**Slice 2 (Product Variants + Inventory) is complete end-to-end:**
+- Domain: `ProductVariant` (ProductId, Sku, Length, Colour, Texture, Price, IsActive), `Inventory` (ProductVariantId, Quantity, UpdatedAt); `Product.Variants` nav collection ✅
+- Persistence: `ProductVariantConfiguration` (unique `Sku` index, per SRS §23 "unique product SKUs"), `InventoryConfiguration` (unique `ProductVariantId` index enforcing the 1:1), EF Core migration `AddProductVariantsAndInventory`, dev seeding (multiple variants per product, including one zero-stock and one low-stock variant for demo purposes) ✅
+- Application: `ProductVariantDto`, `ProductDetailDto`; `ProductService.GetProductByIdAsync` now returns `ProductDetailDto` with nested active variants + resolved stock quantity ✅
+- API: variant/stock data is nested inside `GET /api/products/{id}` rather than exposed via separate `/api/variants`/`/api/inventory` endpoints — `docs/SRS.md` §9 defines no such endpoints, and the PRD structures "Product Variations" as a Product *Details* concern, not a catalogue-listing one, so `GET /api/products` (the list) is unchanged ✅
+- Frontend: product detail page renders a client-side `VariantSelector` (`features/products/VariantSelector.tsx`) showing per-variant price and stock state (in stock / low stock / out of stock) ✅
+- Testing: 2 new `ProductServiceTests` covering active-variant filtering + stock resolution (including the no-inventory-row fallback to 0) — 19 tests total, all passing ✅
+
+Scope notes: no admin CRUD for variants/inventory yet (that's Slice 7/8); catalogue is still the original 5 seeded products, not yet expanded to the 10–20 the SRS targets for richer demo data (§24) — that's a seed-data task, not an entity/API gap, and can be picked up whenever.
+
+Not yet started: everything from **Slice 3 (Customer Product Browsing)** onward. The frontend homepage (`/`) is also still the unmodified `create-next-app` boilerplate — that's explicitly Slice 3 scope.
+
+Branching: this work (and Slice 1's) lives on a `feat/*` branch off `develop` (e.g. `feat/product-variants-inventory`), merged via PR — never committed straight to `develop`.

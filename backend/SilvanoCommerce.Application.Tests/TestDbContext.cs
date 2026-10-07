@@ -10,5 +10,7 @@ namespace SilvanoCommerce.Application.Tests
 
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
+        public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+        public DbSet<Inventory> Inventories => Set<Inventory>();
     }
 }

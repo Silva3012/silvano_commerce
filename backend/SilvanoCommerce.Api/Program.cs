@@ -23,6 +23,10 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "SilvanoCommerce.Api v1");
+    });
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>();
     await DbSeeder.SeedAsync(db);

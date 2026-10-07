@@ -7,6 +7,8 @@ namespace SilvanoCommerce.Application.Abstractions
     {
         DbSet<Category> Categories { get; }
         DbSet<Product> Products { get; }
+        DbSet<ProductVariant> ProductVariants { get; }
+        DbSet<Inventory> Inventories { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 }
