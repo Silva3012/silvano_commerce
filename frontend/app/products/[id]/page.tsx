@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProduct } from "@/features/products/api";
+import { VariantSelector } from "@/features/products/VariantSelector";
 
 export default async function ProductDetailPage({ params }: PageProps<"/products/[id]">) {
   const { id } = await params;
@@ -22,7 +23,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
       {product.description && (
         <p className="mt-4 text-gray-700">{product.description}</p>
       )}
-      <p className="text-xl mt-6 font-medium">R{product.basePrice.toFixed(2)}</p>
+      <VariantSelector variants={product.variants} fallbackPrice={product.basePrice} />
     </main>
   );
 }

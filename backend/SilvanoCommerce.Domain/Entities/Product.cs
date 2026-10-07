@@ -13,6 +13,7 @@ namespace SilvanoCommerce.Domain.Entities
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
         public Category Category { get; set; } = null!;
+        public ICollection<ProductVariant> Variants { get; set; } = [];
 
     }
 }

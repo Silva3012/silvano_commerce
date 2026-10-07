@@ -72,7 +72,61 @@ namespace SilvanoCommerce.Infrastructure.Persistence
 
             db.Products.AddRange(products);
 
+            var straightBundle = products[0];
+            var bodyWaveBundle = products[1];
+            var deepWaveClosure = products[2];
+            var fullLaceWig = products[3];
+            var leaveInConditioner = products[4];
+
+            AddVariant(db, straightBundle, "SB-14", length: "14\"", price: 1200m, quantity: 40);
+            AddVariant(db, straightBundle, "SB-18", length: "18\"", price: 1500m, quantity: 25);
+            AddVariant(db, straightBundle, "SB-22", length: "22\"", price: 1800m, quantity: 12);
+
+            AddVariant(db, bodyWaveBundle, "BW-14", length: "14\"", price: 1350m, quantity: 30);
+            AddVariant(db, bodyWaveBundle, "BW-18", length: "18\"", price: 1650m, quantity: 18);
+            AddVariant(db, bodyWaveBundle, "BW-22", length: "22\"", price: 1950m, quantity: 0);
+
+            AddVariant(db, deepWaveClosure, "DWC-NB", colour: "Natural Black", price: 900m, quantity: 22);
+            AddVariant(db, deepWaveClosure, "DWC-DB", colour: "Dark Brown", price: 950m, quantity: 15);
+
+            AddVariant(db, fullLaceWig, "FLW-16", length: "16\"", price: 3200m, quantity: 8);
+            AddVariant(db, fullLaceWig, "FLW-20", length: "20\"", price: 3800m, quantity: 3);
+
+            AddVariant(db, leaveInConditioner, "LIC-STD", price: 180m, quantity: 60);
+
             await db.SaveChangesAsync();
+        }
+
+        private static void AddVariant(
+            SilvanoCommerceDbContext db,
+            Product product,
+            string sku,
+            decimal price,
+            int quantity,
+            string? length = null,
+            string? colour = null,
+            string? texture = null)
+        {
+            var variant = new ProductVariant
+            {
+                Id = Guid.NewGuid(),
+                Product = product,
+                Sku = sku,
+                Length = length,
+                Colour = colour,
+                Texture = texture,
+                Price = price,
+                IsActive = true
+            };
+
+            db.ProductVariants.Add(variant);
+            db.Inventories.Add(new Inventory
+            {
+                Id = Guid.NewGuid(),
+                ProductVariant = variant,
+                Quantity = quantity,
+                UpdatedAt = DateTime.UtcNow
+            });
         }
     }
 }

@@ -25,19 +25,31 @@ namespace SilvanoCommerce.Application.Products
                   )).ToListAsync(cancellationToken);
         }
 
-        public async Task<ProductDto?> GetProductByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await dbContext.Products
                 .Where(p => p.Id == id)
                 .Include(p => p.Category)
-                .Select(p => new ProductDto(
+                .Select(p => new ProductDetailDto(
                     p.Id,
                     p.Name,
                     p.Description,
                     p.BasePrice,
                     p.CategoryId,
                     p.Category.Name,
-                    p.IsActive
+                    p.IsActive,
+                    p.Variants
+                        .Where(v => v.IsActive)
+                        .Select(v => new ProductVariantDto(
+                            v.Id,
+                            v.Sku,
+                            v.Length,
+                            v.Colour,
+                            v.Texture,
+                            v.Price,
+                            v.IsActive,
+                            v.Inventory != null ? v.Inventory.Quantity : 0
+                        )).ToList()
                 )).SingleOrDefaultAsync(cancellationToken);
         }
 
