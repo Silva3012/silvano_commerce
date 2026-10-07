@@ -7,5 +7,6 @@ public record ProductDto(
     decimal BasePrice,
     Guid CategoryId,
     string CategoryName,
-    bool IsActive
+    bool IsActive,
+    bool IsAvailable
 );

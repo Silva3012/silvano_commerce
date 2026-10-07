@@ -10,19 +10,91 @@ namespace SilvanoCommerce.Application.Products
     public class ProductService(IAppDbContext dbContext)
     {
         public async Task<List<ProductDto>> GetAllProductsAsync(CancellationToken cancellationToken)
+            => await GetAllProductsAsync(new ProductFilter(), cancellationToken);
+
+        public async Task<List<ProductDto>> GetAllProductsAsync(ProductFilter filter, CancellationToken cancellationToken)
         {
-            return await dbContext.Products
-                  .Where(p => p.IsActive)
-                  .Include(p => p.Category)
-                  .Select(p => new ProductDto(
-                      p.Id,
-                      p.Name,
-                      p.Description,
-                      p.BasePrice,
-                      p.CategoryId,
-                      p.Category.Name,
-                      p.IsActive
-                  )).ToListAsync(cancellationToken);
+            IQueryable<Product> query = dbContext.Products
+                .Where(p => p.IsActive)
+                .Include(p => p.Category);
+
+            if (filter.Category is not null)
+            {
+                var category = filter.Category.ToLower();
+                query = query.Where(p => p.Category.Name.ToLower() == category);
+            }
+
+            if (!filter.HasVariantFilters)
+            {
+                return await query
+                    .Select(p => new ProductDto(
+                        p.Id,
+                        p.Name,
+                        p.Description,
+                        p.BasePrice,
+                        p.CategoryId,
+                        p.Category.Name,
+                        p.IsActive,
+                        p.Variants.Any(v => v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0)
+                    )).ToListAsync(cancellationToken);
+            }
+
+            // Colour/texture/length matching requires parsing the free-text Length string
+            // (e.g. "18\"") on the server, which EF/Npgsql cannot translate to SQL. The
+            // product list is small enough at this POC's scale to filter client-side;
+            // revisit with a translatable query (e.g. a numeric LengthInches column) if
+            // the catalogue grows large enough for this to matter.
+            var candidates = await query
+                .Include(p => p.Variants)
+                    .ThenInclude(v => v.Inventory)
+                .ToListAsync(cancellationToken);
+
+            return candidates
+                .Where(p => p.Variants.Any(v => v.IsActive && VariantMatches(v, filter)))
+                .Select(p => new ProductDto(
+                    p.Id,
+                    p.Name,
+                    p.Description,
+                    p.BasePrice,
+                    p.CategoryId,
+                    p.Category.Name,
+                    p.IsActive,
+                    p.Variants.Any(v => v.IsActive && v.Inventory is { Quantity: > 0 })
+                ))
+                .ToList();
+        }
+
+        private static bool VariantMatches(ProductVariant variant, ProductFilter filter)
+        {
+            if (filter.Colour is not null && !string.Equals(variant.Colour, filter.Colour, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (filter.Texture is not null && !string.Equals(variant.Texture, filter.Texture, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (filter.MinLength is not null || filter.MaxLength is not null)
+            {
+                var length = TryParseLeadingNumber(variant.Length);
+                if (length is null)
+                    return false;
+
+                if (filter.MinLength is not null && length < filter.MinLength)
+                    return false;
+
+                if (filter.MaxLength is not null && length > filter.MaxLength)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static decimal? TryParseLeadingNumber(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+
+            var digits = new string(text.TakeWhile(c => char.IsDigit(c) || c == '.').ToArray());
+            return decimal.TryParse(digits, out var value) ? value : null;
         }
 
         public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -74,7 +146,7 @@ namespace SilvanoCommerce.Application.Products
             dbContext.Products.Add(product);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive);
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, IsAvailable: false);
         }
 
         public async Task<ProductDto> UpdateProductAsync(Guid id, UpdateProductRequest request, CancellationToken cancellationToken = default)
@@ -94,7 +166,10 @@ namespace SilvanoCommerce.Application.Products
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive);
+            var isAvailable = await dbContext.ProductVariants
+                .AnyAsync(v => v.ProductId == product.Id && v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0, cancellationToken);
+
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, isAvailable);
         }
 
         public async Task DeactivateProductAsync(Guid id, CancellationToken cancellationToken = default)

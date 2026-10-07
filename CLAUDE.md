@@ -72,6 +72,16 @@ Note: mutation endpoints are intentionally unauthenticated for now — the SRS s
 
 Scope notes: no admin CRUD for variants/inventory yet (that's Slice 7/8); catalogue is still the original 5 seeded products, not yet expanded to the 10–20 the SRS targets for richer demo data (§24) — that's a seed-data task, not an entity/API gap, and can be picked up whenever.
 
-Not yet started: everything from **Slice 3 (Customer Product Browsing)** onward. The frontend homepage (`/`) is also still the unmodified `create-next-app` boilerplate — that's explicitly Slice 3 scope.
+**Slice 3 (Customer Product Browsing) is complete, scope expanded beyond the literal roadmap text (approved):**
+- The only literal gap — `/` still being `create-next-app` boilerplate — is closed: it's now a real server-rendered storefront page with nav, a short intro, and a "Featured products" grid (first 4 active products via the existing `getProducts()`), linking to `/products`.
+- Scope was expanded to also cover the PRD's "Product Catalogue" requirements (browse by category, filter, view availability), because SRS §11.1 ("Traditional Search") defines `GET /api/products?category=&colour=&texture=&minLength=&maxLength=` as the exact mechanism Slice 9 (AI search) will call into later — building it now means Slice 9 won't need to revisit it.
+- Application: `ProductFilter` record; `ProductService.GetAllProductsAsync` takes an optional filter — category is SQL-translatable, colour/texture/length-range are applied client-side after materializing (EF/Npgsql can't translate the free-text `Length` string parsing to SQL; noted as a scaling caveat in code, fine at this POC's catalogue size). `ProductDto` gained `IsAvailable` (an EF-translatable `EXISTS` subquery — any active variant with stock > 0), satisfying the PRD's "view availability" bullet without pulling full variant data into the list payload ✅
+- API: `GET /api/products` now accepts `category`, `colour`, `texture`, `minLength`, `maxLength` query params, matching the SRS's literal contract exactly ✅
+- Frontend: new `components/layout/Header.tsx` (first use of the `components/` folder the SRS's §20 structure already documented but nothing had created yet) rendered site-wide from `app/layout.tsx`; new `features/products/ProductCard.tsx` shared by homepage and listing; new `features/categories/api.ts` (frontend's first consumer of the Slice-1 `GET /api/categories` endpoint); `/products` is a server component reading `searchParams`, with a plain `<form method="get">` category dropdown — no client JS needed, consistent with the rest of the app being server components ✅
+- Testing: 6 new `ProductServiceTests` (category/colour/length-range filters, a combined-filter same-variant-must-match-all case, and `IsAvailable` true/false) — 25 tests total, all passing ✅
 
-Branching: this work (and Slice 1's) lives on a `feat/*` branch off `develop` (e.g. `feat/product-variants-inventory`), merged via PR — never committed straight to `develop`.
+Scope notes: colour/texture/minLength/maxLength are backend-supported per the SRS contract but have no dedicated frontend UI control yet (only category does) — deliberate, not an oversight; free-text name search ("Search products" in the PRD) is left to Slice 9's AI search, since no plain-text-search endpoint is specified anywhere in the SRS.
+
+Not yet started: everything from **Slice 4 (Cart)** onward.
+
+Branching: this work (and Slices 1–2's) lives on a `feat/*` branch off `develop` (e.g. `feat/customer-product-browsing`), merged via PR — never committed straight to `develop`. Also: never commit anything in this repo without being explicitly asked to, even at the end of a completed slice.

@@ -6,6 +6,15 @@ export interface Product {
     categoryId: string;
     categoryName: string;
     isActive: boolean;
+    isAvailable: boolean;
+}
+
+export interface ProductFilters {
+    category?: string;
+    colour?: string;
+    texture?: string;
+    minLength?: number;
+    maxLength?: number;
 }
 
 export interface ProductVariant {

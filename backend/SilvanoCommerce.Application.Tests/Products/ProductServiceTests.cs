@@ -103,6 +103,132 @@ namespace SilvanoCommerce.Application.Tests.Products
             Assert.Equal(product.IsActive, dto.IsActive);
         }
 
+        private static (Category Wigs, Category Bundles, Product Wig, Product Bundle) SeedTwoCategoriesWithVariants(IAppDbContext dbContext)
+        {
+            var wigs = new Category { Id = Guid.NewGuid(), Name = "Wigs", IsActive = true };
+            var bundles = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+
+            var wig = new Product { Id = Guid.NewGuid(), Name = "Full Lace Wig", Category = wigs, CategoryId = wigs.Id, BasePrice = 3200m, IsActive = true };
+            var bundle = new Product { Id = Guid.NewGuid(), Name = "Straight Bundle", Category = bundles, CategoryId = bundles.Id, BasePrice = 1200m, IsActive = true };
+
+            var wigVariant = new ProductVariant { Id = Guid.NewGuid(), Product = wig, ProductId = wig.Id, Sku = "FLW-16", Length = "16\"", Colour = "Natural Black", Texture = "Straight", Price = 3200m, IsActive = true };
+            var bundleVariantInStock = new ProductVariant { Id = Guid.NewGuid(), Product = bundle, ProductId = bundle.Id, Sku = "SB-14", Length = "14\"", Colour = "Dark Brown", Texture = "Straight", Price = 1200m, IsActive = true };
+            var bundleVariantOutOfStock = new ProductVariant { Id = Guid.NewGuid(), Product = bundle, ProductId = bundle.Id, Sku = "SB-22", Length = "22\"", Colour = "Dark Brown", Texture = "Straight", Price = 1800m, IsActive = true };
+
+            dbContext.Categories.AddRange(wigs, bundles);
+            dbContext.Products.AddRange(wig, bundle);
+            dbContext.ProductVariants.AddRange(wigVariant, bundleVariantInStock, bundleVariantOutOfStock);
+            dbContext.Inventories.AddRange(
+                new Inventory { Id = Guid.NewGuid(), ProductVariant = wigVariant, ProductVariantId = wigVariant.Id, Quantity = 5 },
+                new Inventory { Id = Guid.NewGuid(), ProductVariant = bundleVariantInStock, ProductVariantId = bundleVariantInStock.Id, Quantity = 10 },
+                new Inventory { Id = Guid.NewGuid(), ProductVariant = bundleVariantOutOfStock, ProductVariantId = bundleVariantOutOfStock.Id, Quantity = 0 }
+            );
+
+            return (wigs, bundles, wig, bundle);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_FiltersByCategory()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (wigs, _, wig, _) = SeedTwoCategoriesWithVariants(dbContext);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            var result = await sut.GetAllProductsAsync(new ProductFilter(Category: "wigs"), CancellationToken.None);
+
+            Assert.Single(result);
+            Assert.Equal(wig.Id, result[0].Id);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_FiltersByColour()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, _, _, bundle) = SeedTwoCategoriesWithVariants(dbContext);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            var result = await sut.GetAllProductsAsync(new ProductFilter(Colour: "dark brown"), CancellationToken.None);
+
+            Assert.Single(result);
+            Assert.Equal(bundle.Id, result[0].Id);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_FiltersByLengthRange()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, _, wig, _) = SeedTwoCategoriesWithVariants(dbContext);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Wig variant is 16"; bundle variants are 14" and 22" - only the wig falls in [15, 18].
+            var result = await sut.GetAllProductsAsync(new ProductFilter(MinLength: 15m, MaxLength: 18m), CancellationToken.None);
+
+            Assert.Single(result);
+            Assert.Equal(wig.Id, result[0].Id);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_CombinedFilters_RequireSameVariantToMatchAllCriteria()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, bundles, _, bundle) = SeedTwoCategoriesWithVariants(dbContext);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Bundle's 14" variant is Dark Brown - matches all three together.
+            var matching = await sut.GetAllProductsAsync(new ProductFilter(Category: "Bundles", Colour: "Dark Brown", MaxLength: 14m), CancellationToken.None);
+            Assert.Single(matching);
+            Assert.Equal(bundle.Id, matching[0].Id);
+
+            // No single bundle variant is both Dark Brown and <= 10" - must return nothing.
+            var nonMatching = await sut.GetAllProductsAsync(new ProductFilter(Category: "Bundles", Colour: "Dark Brown", MaxLength: 10m), CancellationToken.None);
+            Assert.Empty(nonMatching);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_IsAvailable_TrueWhenAnyVariantInStock()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, _, _, bundle) = SeedTwoCategoriesWithVariants(dbContext);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Bundle has one in-stock (qty 10) and one out-of-stock (qty 0) variant - still available overall.
+            var result = await sut.GetAllProductsAsync(CancellationToken.None);
+            var bundleDto = Assert.Single(result, p => p.Id == bundle.Id);
+
+            Assert.True(bundleDto.IsAvailable);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_IsAvailable_FalseWhenAllVariantsOutOfStock()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var product = new Product { Id = Guid.NewGuid(), Name = "Straight Bundle", Category = category, CategoryId = category.Id, BasePrice = 1200m, IsActive = true };
+            var variant = new ProductVariant { Id = Guid.NewGuid(), Product = product, ProductId = product.Id, Sku = "SB-14", Price = 1200m, IsActive = true };
+
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            dbContext.ProductVariants.Add(variant);
+            dbContext.Inventories.Add(new Inventory { Id = Guid.NewGuid(), ProductVariant = variant, ProductVariantId = variant.Id, Quantity = 0 });
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            var result = await sut.GetAllProductsAsync(CancellationToken.None);
+
+            Assert.False(Assert.Single(result).IsAvailable);
+        }
+
         [Fact]
         public async Task GetProductByIdAsync_ReturnsProduct_WhenExists()
         {
