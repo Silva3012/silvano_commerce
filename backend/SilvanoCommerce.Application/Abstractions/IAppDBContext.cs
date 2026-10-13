@@ -12,6 +12,7 @@ namespace SilvanoCommerce.Application.Abstractions
         DbSet<Customer> Customers { get; }
         DbSet<Order> Orders { get; }
         DbSet<OrderItem> OrderItems { get; }
+        DbSet<User> Users { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 }

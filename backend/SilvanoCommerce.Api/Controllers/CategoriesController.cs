@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Categories;
 
@@ -14,6 +15,7 @@ namespace SilvanoCommerce.Api.Controllers
             return Ok(await categoryService.GetAllCategoriesAsync(cancellationToken));
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpPost]
         public async Task<ActionResult<CategoryDto>> CreateCategory(CreateCategoryRequest request, CancellationToken cancellationToken)
         {
@@ -21,6 +23,7 @@ namespace SilvanoCommerce.Api.Controllers
             return StatusCode(StatusCodes.Status201Created, category);
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<CategoryDto>> UpdateCategory(Guid id, UpdateCategoryRequest request, CancellationToken cancellationToken)
         {
@@ -34,6 +37,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeactivateCategory(Guid id, CancellationToken cancellationToken)
         {

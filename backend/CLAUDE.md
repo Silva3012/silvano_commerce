@@ -49,4 +49,4 @@ Requires PostgreSQL running (`docker compose up -d` from repo root) and `.env` l
 - Target framework: `net10.0` across all projects.
 - Database: PostgreSQL via `Npgsql.EntityFrameworkCore.PostgreSQL`.
 - Tests: xunit + `Microsoft.EntityFrameworkCore.InMemory`, only in `SilvanoCommerce.Application.Tests` (Application layer only — no Domain/Infrastructure/Api test projects yet).
-- No auth, no AI provider integration, and no Cart/Orders/Inventory yet — current scope is Products/Categories only (see repo root Roadmap in README.md).
+- Auth: JWT bearer (`Jwt:*` config) with an `"Admin"` policy; no AI provider integration yet. See the root CLAUDE.md for current slice status.
