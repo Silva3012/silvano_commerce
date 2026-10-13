@@ -23,7 +23,12 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
       {product.description && (
         <p className="mt-4 text-gray-700">{product.description}</p>
       )}
-      <VariantSelector variants={product.variants} fallbackPrice={product.basePrice} />
+      <VariantSelector
+        productId={product.id}
+        productName={product.name}
+        variants={product.variants}
+        fallbackPrice={product.basePrice}
+      />
     </main>
   );
 }
