@@ -91,7 +91,7 @@ Scope notes: colour/texture/minLength/maxLength are backend-supported per the SR
 
 Scope notes: no backend order/price/inventory recalculation yet — SRS §22 explicitly defers that to "before production payment processing is introduced," i.e. Slice 5 (Orders). No quantity-vs-stock cap on the cart's quantity input either; real stock validation happens at order time per spec, not here.
 
-Verification note: this slice is almost entirely client-side interactivity (clicking "Add to cart," watching the header badge update, editing quantities, reload-persistence) that no tool in this environment can click-test — no browser/computer-use tool was available this session. What *was* verified: `tsc`/`next build` clean, every page SSRs to 200 with no hydration-unsafe `localStorage` access (the `useEffect`-only guard), and the button/empty-state markup renders correctly server-side. The actual interactive flow (add → badge → cart page → persist-on-reload) still needs a manual pass in a real browser before calling this fully confirmed.
+Verification note: no browser/computer-use tool was available this session, so interactivity couldn't be click-tested directly. What *was* verified in-session: `tsc`/`next build` clean, every page SSRs to 200 with no hydration-unsafe `localStorage` access (the `useEffect`-only guard), and the button/empty-state markup renders correctly server-side. The user has since manually confirmed Add to Cart → header badge updating works. Quantity editing, removal, and reload-persistence on `/cart` itself haven't been explicitly confirmed either way yet — worth a quick manual check, though the same `CartContext` code path backs all of it.
 
 Not yet started: everything from **Slice 5 (Orders)** onward.
 
