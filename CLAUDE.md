@@ -82,6 +82,17 @@ Scope notes: no admin CRUD for variants/inventory yet (that's Slice 7/8); catalo
 
 Scope notes: colour/texture/minLength/maxLength are backend-supported per the SRS contract but have no dedicated frontend UI control yet (only category does) — deliberate, not an oversight; free-text name search ("Search products" in the PRD) is left to Slice 9's AI search, since no plain-text-search endpoint is specified anywhere in the SRS.
 
-Not yet started: everything from **Slice 4 (Cart)** onward.
+**Slice 4 (Cart) is complete — client-side only, no backend entity/API, per SRS §22 ("may be maintained client-side" for the POC):**
+- `types/cart.ts`: `CartItem { productId, productVariantId, productName, selectedVariation, unitPrice, quantity }` — matches SRS §22's field list; `Subtotal` is computed (`unitPrice * quantity`) wherever displayed rather than stored, to avoid a redundant field that could drift ✅
+- `features/cart/CartContext.tsx`: `CartProvider`/`useCart()` (React Context), persisted to `localStorage` (`silvano-cart`), loaded/saved only inside `useEffect` (never during SSR) with a try/catch for private-browsing/storage-disabled cases. `addItem` merges into an existing line by `productVariantId` (increments quantity) instead of duplicating rows. Wrapped around `{children}` + `<Header />` in `app/layout.tsx` ✅
+- `features/products/VariantSelector.tsx` gained an "Add to cart" button (disabled when the selected variant's stock is 0 — reuses data already shown, not a new rule); adds happen at quantity 1, adjusted afterward in the cart ✅
+- New `features/cart/CartBadge.tsx` (item-count pill) in `components/layout/Header.tsx`'s new "Cart" nav link — keeps Header itself a server component, isolates the live-state read to one small client island ✅
+- New `/cart` page (`app/cart/page.tsx`, fully client-rendered — cart data is 100% local state, no server-fetch benefit unlike `/products`): line items with quantity input, computed subtotal, remove button, grand total, empty-cart state linking back to `/products` ✅
 
-Branching: this work (and Slices 1–2's) lives on a `feat/*` branch off `develop` (e.g. `feat/customer-product-browsing`), merged via PR — never committed straight to `develop`. Also: never commit anything in this repo without being explicitly asked to, even at the end of a completed slice.
+Scope notes: no backend order/price/inventory recalculation yet — SRS §22 explicitly defers that to "before production payment processing is introduced," i.e. Slice 5 (Orders). No quantity-vs-stock cap on the cart's quantity input either; real stock validation happens at order time per spec, not here.
+
+Verification note: this slice is almost entirely client-side interactivity (clicking "Add to cart," watching the header badge update, editing quantities, reload-persistence) that no tool in this environment can click-test — no browser/computer-use tool was available this session. What *was* verified: `tsc`/`next build` clean, every page SSRs to 200 with no hydration-unsafe `localStorage` access (the `useEffect`-only guard), and the button/empty-state markup renders correctly server-side. The actual interactive flow (add → badge → cart page → persist-on-reload) still needs a manual pass in a real browser before calling this fully confirmed.
+
+Not yet started: everything from **Slice 5 (Orders)** onward.
+
+Branching: this work (and Slices 1–3's) lives on a `feat/*` branch off `develop` (e.g. `feat/cart`), merged via PR — never committed straight to `develop`. Also: never commit anything in this repo without being explicitly asked to, even at the end of a completed slice.
