@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Categories;
+using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Infrastructure.Persistence;
 
@@ -16,6 +17,16 @@ builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<OrderService>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
 
 var app = builder.Build();
 
@@ -33,5 +44,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("Frontend");
 app.MapControllers();
 app.Run();
