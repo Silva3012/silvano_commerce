@@ -65,6 +65,47 @@ namespace SilvanoCommerce.Application.Tests.Products
         }
 
         [Fact]
+        public async Task GetAllProductsAsync_IncludesInactiveProducts_WhenFilterRequestsIt()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+
+            var activeProduct = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Straight Bundle",
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = true
+            };
+
+            var inactiveProduct = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Discontinued Bundle",
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = false
+            };
+
+            dbContext.Categories.Add(category);
+            dbContext.Products.AddRange(activeProduct, inactiveProduct);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Act
+            var result = await sut.GetAllProductsAsync(new ProductFilter(IncludeInactive: true), CancellationToken.None);
+
+            // Assert
+            Assert.Equal(2, result.Count);
+        }
+
+        [Fact]
         public async Task GetAllProductsAsync_MapsProductFieldsCorrectly()
         {
             // Arrange
@@ -255,7 +296,7 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductService(dbContext);
 
             // Act
-            var result = await sut.GetProductByIdAsync(product.Id, CancellationToken.None);
+            var result = await sut.GetProductByIdAsync(product.Id, cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.NotNull(result);
@@ -273,7 +314,7 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductService(dbContext);
 
             // Act
-            var result = await sut.GetProductByIdAsync(Guid.NewGuid(), CancellationToken.None);
+            var result = await sut.GetProductByIdAsync(Guid.NewGuid(), cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.Null(result);
@@ -326,13 +367,64 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductService(dbContext);
 
             // Act
-            var result = await sut.GetProductByIdAsync(product.Id, CancellationToken.None);
+            var result = await sut.GetProductByIdAsync(product.Id, cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.NotNull(result);
             var variant = Assert.Single(result.Variants);
             Assert.Equal(activeVariant.Id, variant.Id);
             Assert.Equal(25, variant.StockQuantity);
+        }
+
+        [Fact]
+        public async Task GetProductByIdAsync_IncludesInactiveVariants_WhenRequested()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Straight Bundle",
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = true
+            };
+
+            var activeVariant = new ProductVariant
+            {
+                Id = Guid.NewGuid(),
+                Product = product,
+                ProductId = product.Id,
+                Sku = "SB-14",
+                Price = 1200m,
+                IsActive = true
+            };
+
+            var inactiveVariant = new ProductVariant
+            {
+                Id = Guid.NewGuid(),
+                Product = product,
+                ProductId = product.Id,
+                Sku = "SB-18",
+                Price = 1500m,
+                IsActive = false
+            };
+
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            dbContext.ProductVariants.AddRange(activeVariant, inactiveVariant);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Act
+            var result = await sut.GetProductByIdAsync(product.Id, includeInactiveVariants: true, cancellationToken: CancellationToken.None);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(2, result.Variants.Count);
         }
 
         [Fact]
@@ -369,7 +461,7 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductService(dbContext);
 
             // Act
-            var result = await sut.GetProductByIdAsync(product.Id, CancellationToken.None);
+            var result = await sut.GetProductByIdAsync(product.Id, cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.NotNull(result);

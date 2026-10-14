@@ -15,8 +15,12 @@ namespace SilvanoCommerce.Application.Products
         public async Task<List<ProductDto>> GetAllProductsAsync(ProductFilter filter, CancellationToken cancellationToken)
         {
             IQueryable<Product> query = dbContext.Products
-                .Where(p => p.IsActive)
                 .Include(p => p.Category);
+
+            if (!filter.IncludeInactive)
+            {
+                query = query.Where(p => p.IsActive);
+            }
 
             if (filter.Category is not null)
             {
@@ -97,7 +101,7 @@ namespace SilvanoCommerce.Application.Products
             return decimal.TryParse(digits, out var value) ? value : null;
         }
 
-        public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, bool includeInactiveVariants = false, CancellationToken cancellationToken = default)
         {
             return await dbContext.Products
                 .Where(p => p.Id == id)
@@ -111,7 +115,7 @@ namespace SilvanoCommerce.Application.Products
                     p.Category.Name,
                     p.IsActive,
                     p.Variants
-                        .Where(v => v.IsActive)
+                        .Where(v => includeInactiveVariants || v.IsActive)
                         .Select(v => new ProductVariantDto(
                             v.Id,
                             v.Sku,

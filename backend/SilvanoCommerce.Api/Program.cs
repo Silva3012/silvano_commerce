@@ -22,6 +22,7 @@ builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<AuthService>();

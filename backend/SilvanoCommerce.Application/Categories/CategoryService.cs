@@ -6,10 +6,16 @@ namespace SilvanoCommerce.Application.Categories
 {
     public class CategoryService(IAppDbContext dbContext)
     {
-        public async Task<List<CategoryDto>> GetAllCategoriesAsync(CancellationToken cancellationToken = default)
+        public async Task<List<CategoryDto>> GetAllCategoriesAsync(bool includeInactive = false, CancellationToken cancellationToken = default)
         {
-            return await dbContext.Categories
-                .Where(c => c.IsActive == true)
+            IQueryable<Category> query = dbContext.Categories;
+
+            if (!includeInactive)
+            {
+                query = query.Where(c => c.IsActive == true);
+            }
+
+            return await query
                 .Select(c => new CategoryDto(c.Id, c.Name, c.Description, c.IsActive == true))
                 .ToListAsync(cancellationToken);
         }
