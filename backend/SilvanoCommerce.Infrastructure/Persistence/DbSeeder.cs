@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 
+using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Infrastructure.Persistence
@@ -110,6 +111,29 @@ namespace SilvanoCommerce.Infrastructure.Persistence
             AddOrder(db, lerato, OrderStatus.Confirmed, DateTime.UtcNow.AddDays(-3), (fullLaceWig16, 1));
             AddOrder(db, thandiwe, OrderStatus.Pending, DateTime.UtcNow.AddDays(-1), (deepWaveClosureNb, 1), (leaveInConditionerStd, 1));
 
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>
+        /// Dev-only: ensures one admin account exists. Separate from <see cref="SeedAsync"/> because
+        /// that method is skipped on databases already seeded before auth existed.
+        /// </summary>
+        public static async Task SeedAdminAsync(SilvanoCommerceDbContext db, IPasswordHasher hasher, string email, string password)
+        {
+            var normalised = email.Trim().ToLowerInvariant();
+            if (await db.Users.AnyAsync(u => u.Email == normalised))
+            {
+                return;
+            }
+
+            db.Users.Add(new User
+            {
+                Id = Guid.NewGuid(),
+                Email = normalised,
+                PasswordHash = hasher.Hash(password),
+                Role = UserRole.Admin,
+                CreatedAt = DateTime.UtcNow,
+            });
             await db.SaveChangesAsync();
         }
 

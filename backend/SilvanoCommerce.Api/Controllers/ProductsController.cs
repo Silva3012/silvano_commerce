@@ -1,5 +1,6 @@
 
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Products;
 
@@ -29,6 +30,7 @@ namespace SilvanoCommerce.Api.Controllers
             return product is null ? NotFound() : Ok(product);
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpPost]
         public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductRequest request, CancellationToken cancellationToken)
         {
@@ -43,6 +45,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<ProductDto>> UpdateProduct(Guid id, UpdateProductRequest request, CancellationToken cancellationToken)
         {
@@ -60,6 +63,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        [Authorize(Policy = "Admin")]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeactivateProduct(Guid id, CancellationToken cancellationToken)
         {
