@@ -127,7 +127,7 @@ Known, deliberately deferred findings from the PR #7 review (not blocking, track
 - **Incidental fix caught along the way**: `apiFetch` (`lib/api-client.ts`) called `.json()` unconditionally, which would throw on any `204 No Content` response — never surfaced before because the frontend had never actually called a `DELETE` endpoint until this slice's deactivate buttons. Now returns early on 204.
 - Testing: 9 new backend tests (`ProductVariantServiceTests` — create/zero-stock-inventory, duplicate SKU, product-not-found, update preserving stock, deactivate, not-found paths; plus `includeInactive`/`includeInactiveVariants` cases on `ProductServiceTests`/`CategoryServiceTests`) — 51 tests total, all passing ✅
 
-Verification note: same browser-click-testing limitation as Slices 4/5/6's forms — no browser tool available this session. What's directly verified: every backend endpoint via curl (CRUD, auth gating, the includeInactive visibility rules), `tsc`/`next build` clean, and all four new/changed admin routes correctly redirecting unauthenticated visitors via `proxy.ts`. The forms' actual click-through (fill in a product, submit, see it in the list; add/edit/deactivate a variant) hasn't been manually confirmed yet — same category of gap as the login form was before the user tested it directly.
+Verification note: no browser tool was available this session, so the admin forms' click-through was verified by the user directly instead — confirmed working. Combined with the in-session verification (every backend endpoint via curl, `tsc`/`next build` clean, all admin routes correctly redirecting unauthenticated visitors), this slice is fully confirmed end-to-end.
 
 Not yet started: everything from **Slice 8 (Admin Inventory + Orders)** onward.
 
