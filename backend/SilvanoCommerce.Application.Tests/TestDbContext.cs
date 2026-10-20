@@ -1,0 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Domain.Entities;
+
+namespace SilvanoCommerce.Application.Tests
+{
+    public class TestDbContext : DbContext, IAppDbContext
+    {
+        public TestDbContext(DbContextOptions<TestDbContext> options) : base(options) { }
+
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Product> Products => Set<Product>();
+        public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+        public DbSet<Inventory> Inventories => Set<Inventory>();
+        public DbSet<Customer> Customers => Set<Customer>();
+        public DbSet<Order> Orders => Set<Order>();
+        public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+        public DbSet<User> Users => Set<User>();
+    }
+}

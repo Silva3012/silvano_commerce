@@ -1,0 +1,137 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requireAdminToken } from "./require-token";
+import {
+  createProduct as apiCreateProduct,
+  updateProduct as apiUpdateProduct,
+  deactivateProduct as apiDeactivateProduct,
+  createVariant as apiCreateVariant,
+  updateVariant as apiUpdateVariant,
+  deactivateVariant as apiDeactivateVariant,
+  ProductInput,
+  VariantInput,
+} from "./products-api";
+import {
+  createCategory as apiCreateCategory,
+  deactivateCategory as apiDeactivateCategory,
+  CategoryInput,
+} from "./categories-api";
+
+export interface FormState {
+  error?: string;
+}
+
+function errorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    return err.message.replace(/^API error \d+: /, "");
+  }
+  return "Something went wrong.";
+}
+
+function readProductInput(formData: FormData): ProductInput {
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim() || undefined,
+    categoryId: String(formData.get("categoryId") ?? ""),
+    basePrice: Number(formData.get("basePrice")),
+  };
+}
+
+export async function createProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireAdminToken();
+  try {
+    await apiCreateProduct(token, readProductInput(formData));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect("/admin/products");
+}
+
+export async function updateProductAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireAdminToken();
+  try {
+    await apiUpdateProduct(token, id, readProductInput(formData));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect("/admin/products");
+}
+
+export async function deactivateProductAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const id = String(formData.get("id") ?? "");
+  await apiDeactivateProduct(token, id);
+  redirect("/admin/products");
+}
+
+function readCategoryInput(formData: FormData): CategoryInput {
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim() || undefined,
+  };
+}
+
+export async function createCategoryAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireAdminToken();
+  try {
+    await apiCreateCategory(token, readCategoryInput(formData));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect("/admin/categories");
+}
+
+export async function deactivateCategoryAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const id = String(formData.get("id") ?? "");
+  await apiDeactivateCategory(token, id);
+  redirect("/admin/categories");
+}
+
+function readVariantInput(formData: FormData): VariantInput {
+  return {
+    sku: String(formData.get("sku") ?? "").trim(),
+    length: String(formData.get("length") ?? "").trim() || undefined,
+    colour: String(formData.get("colour") ?? "").trim() || undefined,
+    texture: String(formData.get("texture") ?? "").trim() || undefined,
+    price: Number(formData.get("price")),
+  };
+}
+
+export async function createVariantAction(
+  productId: string,
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const token = await requireAdminToken();
+  try {
+    await apiCreateVariant(token, productId, readVariantInput(formData));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect(`/admin/products/${productId}/edit`);
+}
+
+export async function updateVariantAction(
+  productId: string,
+  variantId: string,
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const token = await requireAdminToken();
+  try {
+    await apiUpdateVariant(token, productId, variantId, readVariantInput(formData));
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect(`/admin/products/${productId}/edit`);
+}
+
+export async function deactivateVariantAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const productId = String(formData.get("productId") ?? "");
+  const variantId = String(formData.get("variantId") ?? "");
+  await apiDeactivateVariant(token, productId, variantId);
+  redirect(`/admin/products/${productId}/edit`);
+}

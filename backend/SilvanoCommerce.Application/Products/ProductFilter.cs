@@ -1,0 +1,13 @@
+namespace SilvanoCommerce.Application.Products;
+
+public record ProductFilter(
+    string? Category = null,
+    string? Colour = null,
+    string? Texture = null,
+    decimal? MinLength = null,
+    decimal? MaxLength = null,
+    bool IncludeInactive = false
+)
+{
+    public bool HasVariantFilters => Colour is not null || Texture is not null || MinLength is not null || MaxLength is not null;
+}

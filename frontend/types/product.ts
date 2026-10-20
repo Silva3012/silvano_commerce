@@ -1,0 +1,33 @@
+export interface Product {
+    id: string;
+    name: string;
+    description: string | null;
+    basePrice: number;
+    categoryId: string;
+    categoryName: string;
+    isActive: boolean;
+    isAvailable: boolean;
+}
+
+export interface ProductFilters {
+    category?: string;
+    colour?: string;
+    texture?: string;
+    minLength?: number;
+    maxLength?: number;
+}
+
+export interface ProductVariant {
+    id: string;
+    sku: string;
+    length: string | null;
+    colour: string | null;
+    texture: string | null;
+    price: number;
+    isActive: boolean;
+    stockQuantity: number;
+}
+
+export interface ProductDetail extends Product {
+    variants: ProductVariant[];
+}
