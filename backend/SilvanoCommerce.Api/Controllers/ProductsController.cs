@@ -17,16 +17,17 @@ namespace SilvanoCommerce.Api.Controllers
             [FromQuery] string? texture,
             [FromQuery] decimal? minLength,
             [FromQuery] decimal? maxLength,
+            [FromQuery] bool includeInactive,
             CancellationToken cancellationToken)
         {
-            var filter = new ProductFilter(category, colour, texture, minLength, maxLength);
+            var filter = new ProductFilter(category, colour, texture, minLength, maxLength, includeInactive && User.IsInRole("Admin"));
             return Ok(await productService.GetAllProductsAsync(filter, cancellationToken));
         }
 
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ProductDetailDto>> GetProductById(Guid id, CancellationToken cancellationToken)
+        public async Task<ActionResult<ProductDetailDto>> GetProductById(Guid id, [FromQuery] bool includeInactive, CancellationToken cancellationToken)
         {
-            var product = await productService.GetProductByIdAsync(id, cancellationToken);
+            var product = await productService.GetProductByIdAsync(id, includeInactive && User.IsInRole("Admin"), cancellationToken);
             return product is null ? NotFound() : Ok(product);
         }
 

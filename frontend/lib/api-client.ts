@@ -15,5 +15,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
         throw new Error(`API error ${response.status}: ${body || response.statusText}`);
     }
 
+    if (response.status === 204) {
+        return undefined as T;
+    }
+
     return response.json() as Promise<T>;
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { logout } from "@/features/auth/actions";
 import { requireAdmin } from "@/features/auth/session";
 
@@ -14,9 +15,18 @@ export default async function AdminPage() {
           </button>
         </form>
       </div>
+
+      <div className="flex gap-4 mb-6">
+        <Link href="/admin/products" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+          Manage products
+        </Link>
+        <Link href="/admin/categories" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+          Manage categories
+        </Link>
+      </div>
+
       <p className="text-gray-600">
-        Signed in as an administrator. Product, inventory and order management arrive in the
-        next slices.
+        Inventory and order management arrive in the next slice.
       </p>
     </main>
   );

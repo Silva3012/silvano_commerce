@@ -10,9 +10,9 @@ namespace SilvanoCommerce.Api.Controllers
     public class CategoriesController(CategoryService categoryService) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<List<CategoryDto>>> GetAllCategories(CancellationToken cancellationToken)
+        public async Task<ActionResult<List<CategoryDto>>> GetAllCategories([FromQuery] bool includeInactive, CancellationToken cancellationToken)
         {
-            return Ok(await categoryService.GetAllCategoriesAsync(cancellationToken));
+            return Ok(await categoryService.GetAllCategoriesAsync(includeInactive && User.IsInRole("Admin"), cancellationToken));
         }
 
         [Authorize(Policy = "Admin")]

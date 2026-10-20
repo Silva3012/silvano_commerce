@@ -33,11 +33,30 @@ namespace SilvanoCommerce.Application.Tests.Categories
             var sut = new CategoryService(dbContext);
 
             // Act
-            var result = await sut.GetAllCategoriesAsync(CancellationToken.None);
+            var result = await sut.GetAllCategoriesAsync(cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.Single(result);
             Assert.Equal(active.Id, result[0].Id);
+        }
+
+        [Fact]
+        public async Task GetAllCategoriesAsync_IncludesInactiveCategories_WhenRequested()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var active = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var inactive = new Category { Id = Guid.NewGuid(), Name = "Discontinued", IsActive = false };
+            dbContext.Categories.AddRange(active, inactive);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new CategoryService(dbContext);
+
+            // Act
+            var result = await sut.GetAllCategoriesAsync(includeInactive: true, cancellationToken: CancellationToken.None);
+
+            // Assert
+            Assert.Equal(2, result.Count);
         }
 
         [Fact]
