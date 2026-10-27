@@ -1,0 +1,49 @@
+import { requireAdminToken } from "@/features/admin/require-token";
+import { getAdminInventory } from "@/features/admin/inventory-api";
+import { updateStockAction } from "@/features/admin/actions";
+
+const LOW_STOCK_THRESHOLD = 5;
+
+export default async function AdminInventoryPage() {
+  const token = await requireAdminToken();
+  const inventory = await getAdminInventory(token);
+
+  return (
+    <main className="max-w-5xl mx-auto px-8 py-12">
+      <h1 className="text-2xl font-semibold mb-6">Inventory</h1>
+
+      <div className="divide-y border rounded-lg">
+        {inventory.map((row) => (
+          <div key={row.productVariantId} className="p-4 flex items-center gap-4">
+            <div className="flex-1">
+              <p className="font-medium">{row.productName}</p>
+              <p className="text-sm text-gray-500">
+                {row.sku} &middot; {row.variantLabel}
+              </p>
+            </div>
+            <p
+              className={`text-sm w-24 ${
+                row.quantity <= LOW_STOCK_THRESHOLD ? "text-red-600 font-medium" : "text-gray-500"
+              }`}
+            >
+              {row.quantity} in stock
+            </p>
+            <form action={updateStockAction} className="flex items-center gap-2">
+              <input type="hidden" name="productVariantId" value={row.productVariantId} />
+              <input
+                type="number"
+                name="quantity"
+                min={0}
+                defaultValue={row.quantity}
+                className="w-20 border rounded px-2 py-1 text-sm"
+              />
+              <button type="submit" className="border rounded px-3 py-1.5 text-sm hover:border-gray-400">
+                Update
+              </button>
+            </form>
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}

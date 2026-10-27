@@ -76,6 +76,79 @@ namespace SilvanoCommerce.Application.Orders
             return ToDto(order, customer);
         }
 
+        public async Task<List<OrderDto>> GetAllOrdersAsync(CancellationToken cancellationToken = default)
+        {
+            var orders = await dbContext.Orders
+                .Include(o => o.Customer)
+                .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Product)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync(cancellationToken);
+
+            return orders.Select(o => ToDto(o, o.Customer)).ToList();
+        }
+
+        public async Task<OrderDto?> GetOrderByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            var order = await dbContext.Orders
+                .Include(o => o.Customer)
+                .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Product)
+                .SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+            return order is null ? null : ToDto(order, order.Customer);
+        }
+
+        public async Task<OrderDto> UpdateOrderStatusAsync(Guid id, string statusValue, CancellationToken cancellationToken = default)
+        {
+            if (!Enum.TryParse<OrderStatus>(statusValue, ignoreCase: true, out var newStatus))
+            {
+                throw new ValidationException($"'{statusValue}' is not a valid order status.");
+            }
+
+            var order = await dbContext.Orders
+                .Include(o => o.Customer)
+                .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Product)
+                .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Inventory)
+                .SingleOrDefaultAsync(o => o.Id == id, cancellationToken)
+                ?? throw new KeyNotFoundException($"Order '{id}' was not found.");
+
+            var wasCancelled = order.Status == OrderStatus.Cancelled;
+            var willBeCancelled = newStatus == OrderStatus.Cancelled;
+
+            if (willBeCancelled && !wasCancelled)
+            {
+                // Cancelling releases the stock the order had reserved.
+                foreach (var item in order.Items)
+                {
+                    item.ProductVariant.Inventory!.Quantity += item.Quantity;
+                }
+            }
+            else if (wasCancelled && !willBeCancelled)
+            {
+                // Un-cancelling re-reserves stock - validate everything is available before changing anything.
+                foreach (var item in order.Items)
+                {
+                    var available = item.ProductVariant.Inventory?.Quantity ?? 0;
+                    if (available < item.Quantity)
+                    {
+                        throw new ValidationException(
+                            $"Cannot change status: insufficient stock for '{item.ProductVariant.Product.Name}' ({item.ProductVariant.Sku}). Available {available}, needed {item.Quantity}.");
+                    }
+                }
+
+                foreach (var item in order.Items)
+                {
+                    item.ProductVariant.Inventory!.Quantity -= item.Quantity;
+                }
+            }
+
+            order.Status = newStatus;
+            order.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            return ToDto(order, order.Customer);
+        }
+
         private static OrderDto ToDto(Order order, Customer customer)
         {
             return new OrderDto(

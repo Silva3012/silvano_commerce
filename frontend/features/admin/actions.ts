@@ -17,6 +17,8 @@ import {
   deactivateCategory as apiDeactivateCategory,
   CategoryInput,
 } from "./categories-api";
+import { updateOrderStatus as apiUpdateOrderStatus } from "./orders-api";
+import { updateStock as apiUpdateStock } from "./inventory-api";
 
 export interface FormState {
   error?: string;
@@ -134,4 +136,27 @@ export async function deactivateVariantAction(formData: FormData): Promise<void>
   const variantId = String(formData.get("variantId") ?? "");
   await apiDeactivateVariant(token, productId, variantId);
   redirect(`/admin/products/${productId}/edit`);
+}
+
+export async function updateOrderStatusAction(
+  orderId: string,
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const token = await requireAdminToken();
+  const status = String(formData.get("status") ?? "");
+  try {
+    await apiUpdateOrderStatus(token, orderId, status);
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect(`/admin/orders/${orderId}`);
+}
+
+export async function updateStockAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const productVariantId = String(formData.get("productVariantId") ?? "");
+  const quantity = Number(formData.get("quantity"));
+  await apiUpdateStock(token, productVariantId, quantity);
+  redirect("/admin/inventory");
 }

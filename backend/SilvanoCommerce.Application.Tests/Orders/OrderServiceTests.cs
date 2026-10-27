@@ -134,5 +134,172 @@ namespace SilvanoCommerce.Application.Tests.Orders
             Assert.Equal("new@example.com", result.CustomerEmail);
             Assert.Equal(1, await dbContext.Customers.CountAsync());
         }
+
+        private static async Task<(ProductVariant Variant, OrderDto Order)> PlaceOrder(IAppDbContext dbContext, int stockQuantity, int orderQuantity)
+        {
+            var (_, _, variant, _) = SeedProductWithVariant(dbContext, stockQuantity: stockQuantity);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new OrderService(dbContext);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, orderQuantity)]);
+            var order = await sut.CreateOrderAsync(request, CancellationToken.None);
+
+            return (variant, order);
+        }
+
+        [Fact]
+        public async Task GetAllOrdersAsync_ReturnsAllOrders_NewestFirst()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, _, variant, _) = SeedProductWithVariant(dbContext, stockQuantity: 10);
+            var customer = new Customer { Id = Guid.NewGuid(), Name = "Jane Doe", Email = "jane@example.com", CreatedAt = DateTime.UtcNow };
+            dbContext.Customers.Add(customer);
+
+            var olderOrder = new Order
+            {
+                Id = Guid.NewGuid(),
+                Customer = customer,
+                Status = OrderStatus.Pending,
+                TotalAmount = 100m,
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1),
+                Items = [new OrderItem { Id = Guid.NewGuid(), ProductVariant = variant, Quantity = 1, UnitPrice = 100m, Subtotal = 100m }],
+            };
+            var newerOrder = new Order
+            {
+                Id = Guid.NewGuid(),
+                Customer = customer,
+                Status = OrderStatus.Pending,
+                TotalAmount = 200m,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                Items = [new OrderItem { Id = Guid.NewGuid(), ProductVariant = variant, Quantity = 2, UnitPrice = 100m, Subtotal = 200m }],
+            };
+            dbContext.Orders.AddRange(olderOrder, newerOrder);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new OrderService(dbContext);
+            var result = await sut.GetAllOrdersAsync(CancellationToken.None);
+
+            Assert.Equal(2, result.Count);
+            Assert.Equal(newerOrder.Id, result[0].Id);
+            Assert.Equal(olderOrder.Id, result[1].Id);
+        }
+
+        [Fact]
+        public async Task GetOrderByIdAsync_ReturnsOrder_WhenExists()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 2);
+
+            var sut = new OrderService(dbContext);
+            var result = await sut.GetOrderByIdAsync(order.Id, CancellationToken.None);
+
+            Assert.NotNull(result);
+            Assert.Equal(order.Id, result.Id);
+        }
+
+        [Fact]
+        public async Task GetOrderByIdAsync_ReturnsNull_WhenNotFound()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new OrderService(dbContext);
+
+            var result = await sut.GetOrderByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_UpdatesStatus_WhenNotInvolvingCancellation()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 2);
+
+            var sut = new OrderService(dbContext);
+            var result = await sut.UpdateOrderStatusAsync(order.Id, "Confirmed", CancellationToken.None);
+
+            Assert.Equal("Confirmed", result.Status);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_CancellingOrder_RestoresStock()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (variant, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 3);
+            // stock is now 7 after the order
+
+            var sut = new OrderService(dbContext);
+            await sut.UpdateOrderStatusAsync(order.Id, "Cancelled", CancellationToken.None);
+
+            var updatedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
+            Assert.Equal(10, updatedVariant.Inventory!.Quantity);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_UnCancellingOrder_ReDecrementsStock()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (variant, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 3);
+
+            var sut = new OrderService(dbContext);
+            await sut.UpdateOrderStatusAsync(order.Id, "Cancelled", CancellationToken.None);
+            await sut.UpdateOrderStatusAsync(order.Id, "Pending", CancellationToken.None);
+
+            var updatedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
+            Assert.Equal(7, updatedVariant.Inventory!.Quantity);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_UnCancelling_Throws_WhenStockNoLongerSufficient()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (variant, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 3);
+
+            var sut = new OrderService(dbContext);
+            await sut.UpdateOrderStatusAsync(order.Id, "Cancelled", CancellationToken.None);
+
+            // Stock (now restored to 10) gets sold out by something else in the meantime.
+            var trackedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
+            trackedVariant.Inventory!.Quantity = 0;
+            await dbContext.SaveChangesAsync();
+
+            await Assert.ThrowsAsync<ValidationException>(() => sut.UpdateOrderStatusAsync(order.Id, "Pending", CancellationToken.None));
+
+            var unchangedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
+            Assert.Equal(0, unchangedVariant.Inventory!.Quantity);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_SameStatus_DoesNotTouchStock()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (variant, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 3);
+
+            var sut = new OrderService(dbContext);
+            await sut.UpdateOrderStatusAsync(order.Id, "Pending", CancellationToken.None);
+
+            var updatedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
+            Assert.Equal(7, updatedVariant.Inventory!.Quantity);
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_Throws_WhenStatusIsInvalid()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, order) = await PlaceOrder(dbContext, stockQuantity: 10, orderQuantity: 1);
+
+            var sut = new OrderService(dbContext);
+            await Assert.ThrowsAsync<ValidationException>(() => sut.UpdateOrderStatusAsync(order.Id, "NotARealStatus", CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task UpdateOrderStatusAsync_Throws_WhenOrderNotFound()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new OrderService(dbContext);
+
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.UpdateOrderStatusAsync(Guid.NewGuid(), "Confirmed", CancellationToken.None));
+        }
     }
 }
