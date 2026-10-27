@@ -23,11 +23,13 @@ export default async function AdminPage() {
         <Link href="/admin/categories" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
           Manage categories
         </Link>
+        <Link href="/admin/inventory" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+          Manage inventory
+        </Link>
+        <Link href="/admin/orders" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+          Manage orders
+        </Link>
       </div>
-
-      <p className="text-gray-600">
-        Inventory and order management arrive in the next slice.
-      </p>
     </main>
   );
 }

@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { requireAdminToken } from "@/features/admin/require-token";
+import { getAdminOrders } from "@/features/admin/orders-api";
+
+export default async function AdminOrdersPage() {
+  const token = await requireAdminToken();
+  const orders = await getAdminOrders(token);
+
+  return (
+    <main className="max-w-5xl mx-auto px-8 py-12">
+      <h1 className="text-2xl font-semibold mb-6">Orders</h1>
+
+      <div className="divide-y border rounded-lg">
+        {orders.length === 0 && <p className="p-4 text-sm text-gray-500">No orders yet.</p>}
+        {orders.map((order) => (
+          <Link
+            key={order.id}
+            href={`/admin/orders/${order.id}`}
+            className="p-4 flex items-center gap-4 hover:bg-gray-50"
+          >
+            <div className="flex-1">
+              <p className="font-medium">{order.customerName}</p>
+              <p className="text-sm text-gray-500">{order.customerEmail}</p>
+            </div>
+            <span className="text-xs border rounded px-1.5 py-0.5">{order.status}</span>
+            <p className="text-sm text-gray-500 w-32">
+              {new Date(order.createdAt).toLocaleDateString()}
+            </p>
+            <p className="font-medium w-24 text-right">R{order.totalAmount.toFixed(2)}</p>
+          </Link>
+        ))}
+      </div>
+    </main>
+  );
+}
