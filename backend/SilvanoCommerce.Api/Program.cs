@@ -115,3 +115,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+// Makes the top-level-statement Program type referenceable by WebApplicationFactory<Program>
+// in SilvanoCommerce.IntegrationTests - no runtime behavior change.
+public partial class Program;
