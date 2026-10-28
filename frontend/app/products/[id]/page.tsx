@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProduct } from "@/features/products/api";
+import { RecommendedProducts } from "@/features/products/RecommendedProducts";
 import { VariantSelector } from "@/features/products/VariantSelector";
 
 export default async function ProductDetailPage({ params }: PageProps<"/products/[id]">) {
@@ -29,6 +30,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
         variants={product.variants}
         fallbackPrice={product.basePrice}
       />
+      <RecommendedProducts productId={product.id} />
     </main>
   );
 }

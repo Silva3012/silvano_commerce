@@ -106,6 +106,34 @@ namespace SilvanoCommerce.Application.Products
             return decimal.TryParse(digits, out var value) ? value : null;
         }
 
+        public async Task<List<ProductDetailDto>> GetCandidateProductsAsync(Guid excludeProductId, CancellationToken cancellationToken = default)
+        {
+            return await dbContext.Products
+                .Where(p => p.Id != excludeProductId && p.IsActive)
+                .Include(p => p.Category)
+                .Select(p => new ProductDetailDto(
+                    p.Id,
+                    p.Name,
+                    p.Description,
+                    p.BasePrice,
+                    p.CategoryId,
+                    p.Category.Name,
+                    p.IsActive,
+                    p.Variants
+                        .Where(v => v.IsActive)
+                        .Select(v => new ProductVariantDto(
+                            v.Id,
+                            v.Sku,
+                            v.Length,
+                            v.Colour,
+                            v.Texture,
+                            v.Price,
+                            v.IsActive,
+                            v.Inventory != null ? v.Inventory.Quantity : 0
+                        )).ToList()
+                )).ToListAsync(cancellationToken);
+        }
+
         public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, bool includeInactiveVariants = false, CancellationToken cancellationToken = default)
         {
             return await dbContext.Products

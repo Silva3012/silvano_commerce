@@ -1,0 +1,92 @@
+using System.Text.Json;
+using SilvanoCommerce.Application.Ai.Prompts;
+using SilvanoCommerce.Application.Products;
+
+namespace SilvanoCommerce.Application.Ai
+{
+    public class AiRecommendationService(IAiProvider aiProvider, ProductService productService)
+    {
+        private const int MaxRecommendations = 3;
+
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true,
+        };
+
+        public async Task<List<ProductDto>> RecommendAsync(Guid productId, CancellationToken cancellationToken = default)
+        {
+            var source = await productService.GetProductByIdAsync(productId, cancellationToken: cancellationToken)
+                ?? throw new KeyNotFoundException($"Product '{productId}' was not found.");
+
+            var candidates = await productService.GetCandidateProductsAsync(productId, cancellationToken);
+            if (candidates.Count == 0)
+            {
+                return [];
+            }
+
+            var userMessage = JsonSerializer.Serialize(new
+            {
+                viewedProduct = ToSummary(source),
+                candidates = candidates.Select(ToSummary),
+            });
+
+            string rawOutput;
+            try
+            {
+                rawOutput = await aiProvider.GenerateStructuredOutputAsync(
+                    RecommendationPrompt.System,
+                    userMessage,
+                    RecommendationPrompt.JsonSchema,
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not AiRecommendationUnavailableException)
+            {
+                throw new AiRecommendationUnavailableException("AI recommendations are temporarily unavailable.");
+            }
+
+            AiRecommendationResult? result;
+            try
+            {
+                result = JsonSerializer.Deserialize<AiRecommendationResult>(rawOutput, JsonOptions);
+            }
+            catch (JsonException)
+            {
+                throw new AiRecommendationUnavailableException("AI recommendations returned an unexpected response.");
+            }
+
+            if (result is null)
+            {
+                throw new AiRecommendationUnavailableException("AI recommendations returned an unexpected response.");
+            }
+
+            var candidatesById = candidates.ToDictionary(c => c.Id);
+
+            return result.ProductIds
+                .Where(id => Guid.TryParse(id, out _))
+                .Select(id => Guid.Parse(id))
+                .Distinct()
+                .Where(candidatesById.ContainsKey)
+                .Take(MaxRecommendations)
+                .Select(id =>
+                {
+                    var c = candidatesById[id];
+                    var isAvailable = c.Variants.Any(v => v.StockQuantity > 0);
+                    return new ProductDto(c.Id, c.Name, c.Description, c.BasePrice, c.CategoryId, c.CategoryName, c.IsActive, isAvailable);
+                })
+                .ToList();
+        }
+
+        private static ProductSummary ToSummary(ProductDetailDto product) => new(
+            product.Id,
+            product.Name,
+            product.CategoryName,
+            product.BasePrice,
+            product.Variants.Select(v => new VariantSummary(v.Length, v.Colour, v.Texture)).ToList());
+
+        private record ProductSummary(Guid Id, string Name, string CategoryName, decimal BasePrice, List<VariantSummary> Variants);
+
+        private record VariantSummary(string? Length, string? Colour, string? Texture);
+
+        private record AiRecommendationResult(List<string> ProductIds);
+    }
+}
