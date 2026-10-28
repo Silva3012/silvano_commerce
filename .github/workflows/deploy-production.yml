@@ -1,0 +1,79 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write # required for Azure OIDC login
+  contents: read
+  packages: write # required to push to GHCR
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Configure this GitHub Environment with required reviewers in repo Settings -
+    # every production deploy then needs a manual approval click before it runs.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/SilvanoCommerce.Api/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-latest
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=${{ vars.API_BASE_URL }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-latest
+
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy environment.bicep
+        uses: azure/arm-deploy@v2
+        with:
+          scope: resourcegroup
+          resourceGroupName: rg-silvano-commerce-production
+          template: infra/environment.bicep
+          parameters: >
+            environmentName=production
+            postgresServerFqdn=${{ vars.POSTGRES_SERVER_FQDN }}
+            postgresAdminLogin=${{ vars.POSTGRES_ADMIN_LOGIN }}
+            postgresAdminPassword=${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+            postgresDatabaseName=silvano_commerce_production
+            apiImage=ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-${{ github.sha }}
+            frontendImage=ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-${{ github.sha }}
+            ghcrUsername=${{ github.actor }}
+            ghcrPat=${{ secrets.GITHUB_TOKEN }}
+            jwtSecret=${{ secrets.JWT_SECRET }}
+            adminEmail=${{ vars.ADMIN_EMAIL }}
+            adminPassword=${{ secrets.ADMIN_PASSWORD }}
+            anthropicApiKey=${{ secrets.ANTHROPIC_API_KEY }}

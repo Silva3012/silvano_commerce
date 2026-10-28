@@ -115,8 +115,9 @@ namespace SilvanoCommerce.Infrastructure.Persistence
         }
 
         /// <summary>
-        /// Dev-only: ensures one admin account exists. Separate from <see cref="SeedAsync"/> because
-        /// that method is skipped on databases already seeded before auth existed.
+        /// Ensures one admin account exists, in every environment - idempotent, so it's safe to
+        /// call on every startup. Separate from <see cref="SeedAsync"/> (the dev-only demo
+        /// catalogue), which this environment's data should never get.
         /// </summary>
         public static async Task SeedAdminAsync(SilvanoCommerceDbContext db, IPasswordHasher hasher, string email, string password)
         {

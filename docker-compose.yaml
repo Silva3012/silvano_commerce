@@ -9,6 +9,44 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: SilvanoCommerce.Api/Dockerfile
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Overrides the host-oriented value from .env - inside the Docker network the database
+      # is reachable at the "postgres" service name, not localhost.
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Cors__AllowedOrigins__0: http://localhost:3000
+    ports:
+      - "5172:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the client bundle at build time - must be the browser-facing URL.
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:5172
+    environment:
+      # Server-only, read at runtime - Server Components run inside this container and must
+      # reach the API over the Docker network, not via the host-mapped port.
+      API_BASE_URL_INTERNAL: http://api:8080
+    ports:
+      - "3000:8080"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

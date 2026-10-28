@@ -1,8 +1,21 @@
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172";
+// Server Components run this code inside the container/server process and must reach the API
+// over the internal network address (e.g. "http://api:8080" in docker-compose); the browser
+// runs the same source as part of the client bundle and must use the public-facing URL instead
+// (NEXT_PUBLIC_* is baked in at build time, so it's the one both contexts can fall back to).
+// API_BASE_URL_INTERNAL is a plain server-only env var, read fresh at runtime, never bundled
+// into client JS.
+const API_BASE_URL = typeof window === "undefined"
+    ? (process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172")
+    : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172");
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const response = await fetch (`${API_BASE_URL}${path}`, {
+        // Every call here is live commerce data (prices, stock, orders) - never something to
+        // statically cache. This also makes Next.js treat every route calling apiFetch as
+        // dynamically rendered, so page builds don't try to prerender against a backend that
+        // isn't running yet (e.g. during a production Docker image build).
+        cache: "no-store",
         ...init,
         headers: {
             "Content-Type": "application/json",
