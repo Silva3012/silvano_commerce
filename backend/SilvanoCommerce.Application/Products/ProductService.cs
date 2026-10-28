@@ -28,6 +28,11 @@ namespace SilvanoCommerce.Application.Products
                 query = query.Where(p => p.Category.Name.ToLower() == category);
             }
 
+            if (filter.MaxPrice is not null)
+            {
+                query = query.Where(p => p.BasePrice <= filter.MaxPrice);
+            }
+
             if (!filter.HasVariantFilters)
             {
                 return await query

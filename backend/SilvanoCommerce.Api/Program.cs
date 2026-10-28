@@ -1,17 +1,29 @@
 
 using System.Security.Claims;
 using System.Text;
+using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Categories;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Infrastructure.Ai;
 using SilvanoCommerce.Infrastructure.Persistence;
+
+// Load the repo-root .env into real process environment variables (e.g. Ai__ApiKey) before
+// configuration is built, so appsettings/env-var binding sees them regardless of how/where
+// dotnet is launched from. A production deployment injects env vars directly and has no .env
+// file to find, so this is a no-op there.
+if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != "Production")
+{
+    Env.TraversePath().Load();
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +42,9 @@ builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
+builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.SectionName));
+builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
+builder.Services.AddScoped<AiSearchService>();
 
 // Fail fast on a missing/weak signing key rather than issuing tokens that are trivially forgeable.
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();

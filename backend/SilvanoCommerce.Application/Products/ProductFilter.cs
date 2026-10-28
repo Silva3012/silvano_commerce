@@ -6,6 +6,7 @@ public record ProductFilter(
     string? Texture = null,
     decimal? MinLength = null,
     decimal? MaxLength = null,
+    decimal? MaxPrice = null,
     bool IncludeInactive = false
 )
 {
