@@ -19,12 +19,14 @@ jobs:
     # Configure this GitHub Environment with required reviewers in repo Settings -
     # every production deploy then needs a manual approval click before it runs.
     environment: production
-    env:
-      # Docker/GHCR image references must be all-lowercase; github.repository_owner preserves
-      # the account's actual casing (Silva3012), which fails the build otherwise.
-      IMAGE_OWNER: ${{ toLower(github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4
+
+      # Docker/GHCR image references must be all-lowercase; github.repository_owner preserves
+      # the account's actual casing (Silva3012), which fails the build otherwise. GitHub
+      # Actions expressions have no toLower() function, so this has to happen in a shell step.
+      - name: Compute lowercase image owner
+        run: echo "IMAGE_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
