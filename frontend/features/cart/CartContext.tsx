@@ -39,6 +39,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const hasLoaded = useRef(false);
 
   useEffect(() => {
+    // Can't use a lazy useState initializer instead: loadCart() touches window.localStorage,
+    // which doesn't exist when this client component is executed during SSR - this has to
+    // stay deferred to an effect, which only ever runs after mount on the client.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(loadCart());
     hasLoaded.current = true;
   }, []);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ProductVariant } from "@/types/product";
 import { useCart } from "@/features/cart/CartContext";
 
@@ -27,11 +27,10 @@ export function VariantSelector({
 }) {
   const { addItem } = useCart();
   const [selectedId, setSelectedId] = useState<string | null>(variants[0]?.id ?? null);
-  const [added, setAdded] = useState(false);
-
-  useEffect(() => {
-    setAdded(false);
-  }, [selectedId]);
+  // Which variant's "Added to cart" confirmation is showing, derived against the current
+  // selection each render - resets itself the moment a different variant is picked, with no
+  // effect needed.
+  const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
 
   if (variants.length === 0) {
     return <p className="text-xl mt-6 font-medium">R{fallbackPrice.toFixed(2)}</p>;
@@ -39,6 +38,7 @@ export function VariantSelector({
 
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
   const outOfStock = selected.stockQuantity === 0;
+  const added = addedVariantId === selected.id;
 
   function handleAddToCart() {
     addItem({
@@ -49,7 +49,7 @@ export function VariantSelector({
       unitPrice: selected.price,
       quantity: 1,
     });
-    setAdded(true);
+    setAddedVariantId(selected.id);
   }
 
   return (
