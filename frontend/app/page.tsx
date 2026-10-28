@@ -19,6 +19,18 @@ export default async function Home() {
         >
           Browse all products
         </Link>
+
+        <form action="/search" method="get" className="mt-6 flex gap-2 max-w-xl">
+          <input
+            type="text"
+            name="q"
+            placeholder="Describe what you're looking for, e.g. affordable straight black hair around 18 inches"
+            className="flex-1 border rounded-md px-3 py-2 text-sm"
+          />
+          <button type="submit" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+            Search
+          </button>
+        </form>
       </section>
 
       {highlights.length > 0 && (
