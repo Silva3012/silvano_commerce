@@ -88,6 +88,15 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Applies pending EF Core migrations on startup, in every environment. Without this, a freshly
+// provisioned Staging/Production database stays empty forever - nothing else in this deployment
+// ever runs `dotnet ef database update` against it. Idempotent (a no-op once already current),
+// so safe to run on every container start, not just the first.
+{
+    using var migrationScope = app.Services.CreateScope();
+    await migrationScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>().Database.MigrateAsync();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

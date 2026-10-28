@@ -159,8 +159,16 @@ docker build -f frontend/Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL='https:
 docker push ghcr.io/silva3012/silvano-commerce-frontend:staging-bootstrap
 
 az containerapp update -g rg-silvano-commerce-staging -n ca-silvano-staging-frontend \
-  --image ghcr.io/silva3012/silvano-commerce-frontend:staging-bootstrap
+  --image ghcr.io/silva3012/silvano-commerce-frontend:staging-bootstrap \
+  --revision-suffix real1
 ```
+
+`--revision-suffix` matters here: Container Apps decides whether to create a new revision by
+hashing the effective template, and the image *string* (`...staging-bootstrap`) hasn't changed
+even though its content has - without a suffix, this command silently does nothing and the old,
+broken revision keeps serving traffic. Pick any new suffix each time you reuse a fixed bootstrap
+tag like this (the GitHub Actions workflows don't have this problem - they tag every build with
+the real commit SHA, so the image reference is always genuinely new).
 
 Repeat the whole of step 7 once for `production` (swap `staging` for `production` everywhere,
 use the `production` GitHub Environment's secrets).

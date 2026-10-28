@@ -16,7 +16,7 @@ param postgresAdminLogin string
 @secure()
 param postgresAdminPassword string
 
-@description('This environment''s own database on the shared server, e.g. silvano_commerce_staging.')
+@description('This environment\'s own database on the shared server, e.g. silvano_commerce_staging.')
 param postgresDatabaseName string
 
 @description('Full image reference, e.g. ghcr.io/owner/silvano-commerce-api:sha-abc123.')
