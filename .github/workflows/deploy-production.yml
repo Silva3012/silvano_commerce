@@ -19,6 +19,10 @@ jobs:
     # Configure this GitHub Environment with required reviewers in repo Settings -
     # every production deploy then needs a manual approval click before it runs.
     environment: production
+    env:
+      # Docker/GHCR image references must be all-lowercase; github.repository_owner preserves
+      # the account's actual casing (Silva3012), which fails the build otherwise.
+      IMAGE_OWNER: ${{ toLower(github.repository_owner) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,8 +40,8 @@ jobs:
           file: backend/SilvanoCommerce.Api/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-latest
+            ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-api:production-${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-api:production-latest
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
@@ -47,8 +51,8 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=${{ vars.API_BASE_URL }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-latest
+            ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-frontend:production-${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-frontend:production-latest
 
       - name: Log in to Azure
         uses: azure/login@v2
@@ -69,8 +73,8 @@ jobs:
             postgresAdminLogin=${{ vars.POSTGRES_ADMIN_LOGIN }}
             postgresAdminPassword=${{ secrets.POSTGRES_ADMIN_PASSWORD }}
             postgresDatabaseName=silvano_commerce_production
-            apiImage=ghcr.io/${{ github.repository_owner }}/silvano-commerce-api:production-${{ github.sha }}
-            frontendImage=ghcr.io/${{ github.repository_owner }}/silvano-commerce-frontend:production-${{ github.sha }}
+            apiImage=ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-api:production-${{ github.sha }}
+            frontendImage=ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-frontend:production-${{ github.sha }}
             ghcrUsername=${{ github.actor }}
             ghcrPat=${{ secrets.GITHUB_TOKEN }}
             jwtSecret=${{ secrets.JWT_SECRET }}
