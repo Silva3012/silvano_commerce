@@ -97,6 +97,21 @@ namespace SilvanoCommerce.Application.Orders
             return order is null ? null : ToDto(order, order.Customer);
         }
 
+        public async Task<SalesSummaryDto> GetSalesSummaryAsync(CancellationToken cancellationToken = default)
+        {
+            var orders = await dbContext.Orders.ToListAsync(cancellationToken);
+
+            var totalRevenue = orders
+                .Where(o => o.Status != OrderStatus.Cancelled)
+                .Sum(o => o.TotalAmount);
+
+            var ordersByStatus = orders
+                .GroupBy(o => o.Status.ToString())
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return new SalesSummaryDto(orders.Count, totalRevenue, ordersByStatus);
+        }
+
         public async Task<OrderDto> UpdateOrderStatusAsync(Guid id, string statusValue, CancellationToken cancellationToken = default)
         {
             if (!Enum.TryParse<OrderStatus>(statusValue, ignoreCase: true, out var newStatus))

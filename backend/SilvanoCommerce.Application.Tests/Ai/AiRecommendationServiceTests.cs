@@ -17,6 +17,11 @@ namespace SilvanoCommerce.Application.Tests.Ai
             public Task<string> GenerateStructuredOutputAsync(
                 string systemPrompt, string userMessage, string jsonSchema, CancellationToken cancellationToken = default)
                 => Task.FromResult(response);
+
+            public Task<string> RunToolConversationAsync(
+                string systemPrompt, string userMessage, List<AiToolDefinition> tools,
+                Func<string, string, CancellationToken, Task<string>> executeToolAsync, CancellationToken cancellationToken = default)
+                => throw new NotImplementedException();
         }
 
         private class ThrowingAiProvider : IAiProvider
@@ -24,6 +29,11 @@ namespace SilvanoCommerce.Application.Tests.Ai
             public Task<string> GenerateStructuredOutputAsync(
                 string systemPrompt, string userMessage, string jsonSchema, CancellationToken cancellationToken = default)
                 => throw new InvalidOperationException("simulated provider failure");
+
+            public Task<string> RunToolConversationAsync(
+                string systemPrompt, string userMessage, List<AiToolDefinition> tools,
+                Func<string, string, CancellationToken, Task<string>> executeToolAsync, CancellationToken cancellationToken = default)
+                => throw new NotImplementedException();
         }
 
         private class NeverCalledAiProvider : IAiProvider
@@ -31,6 +41,11 @@ namespace SilvanoCommerce.Application.Tests.Ai
             public Task<string> GenerateStructuredOutputAsync(
                 string systemPrompt, string userMessage, string jsonSchema, CancellationToken cancellationToken = default)
                 => throw new InvalidOperationException("provider should not have been called");
+
+            public Task<string> RunToolConversationAsync(
+                string systemPrompt, string userMessage, List<AiToolDefinition> tools,
+                Func<string, string, CancellationToken, Task<string>> executeToolAsync, CancellationToken cancellationToken = default)
+                => throw new NotImplementedException();
         }
 
         private static IAppDbContext CreateContext(string dbName)
