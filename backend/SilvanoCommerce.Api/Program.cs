@@ -46,6 +46,7 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions
 builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddScoped<AiRecommendationService>();
+builder.Services.AddScoped<AiAdminAssistantService>();
 
 // Fail fast on a missing/weak signing key rather than issuing tokens that are trivially forgeable.
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();

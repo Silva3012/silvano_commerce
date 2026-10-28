@@ -29,6 +29,9 @@ export default async function AdminPage() {
         <Link href="/admin/orders" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
           Manage orders
         </Link>
+        <Link href="/admin/ai" className="border rounded-md px-4 py-2 text-sm hover:border-gray-400">
+          AI assistant
+        </Link>
       </div>
     </main>
   );

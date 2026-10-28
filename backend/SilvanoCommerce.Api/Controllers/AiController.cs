@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Products;
@@ -7,7 +8,10 @@ namespace SilvanoCommerce.Api.Controllers
 {
     [ApiController]
     [Route("api/ai")]
-    public class AiController(AiSearchService aiSearchService, AiRecommendationService aiRecommendationService) : ControllerBase
+    public class AiController(
+        AiSearchService aiSearchService,
+        AiRecommendationService aiRecommendationService,
+        AiAdminAssistantService aiAdminAssistantService) : ControllerBase
     {
         [HttpPost("product-search")]
         public async Task<ActionResult<AiProductSearchResponseDto>> ProductSearch(AiProductSearchRequest request, CancellationToken cancellationToken)
@@ -39,6 +43,21 @@ namespace SilvanoCommerce.Api.Controllers
             {
                 return StatusCode(StatusCodes.Status503ServiceUnavailable,
                     "AI recommendations are temporarily unavailable.");
+            }
+        }
+
+        [Authorize(Policy = "Admin")]
+        [HttpPost("admin-assistant")]
+        public async Task<ActionResult<AiAdminAssistantResponseDto>> AdminAssistant(AiAdminAssistantRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await aiAdminAssistantService.AskAsync(request.Question, cancellationToken));
+            }
+            catch (AiAdminAssistantUnavailableException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    "AI admin assistant is temporarily unavailable.");
             }
         }
     }
