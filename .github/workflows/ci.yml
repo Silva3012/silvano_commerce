@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # Testcontainers.PostgreSql needs Docker, which ubuntu-latest runners already have.
+      - name: Test
+        working-directory: backend
+        run: dotnet test --configuration Release
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      # PageProps/LayoutProps etc. are ambient types Next.js generates into .next/types -
+      # they don't exist on a fresh checkout until something runs the generator.
+      - working-directory: frontend
+        run: npx next typegen
+      - working-directory: frontend
+        run: npx tsc --noEmit
+      - working-directory: frontend
+        run: npm run lint
+      # Playwright e2e is deliberately not run here - it needs the full Postgres + API +
+      # frontend stack running together, a bigger lift than this workflow covers for now.

@@ -88,6 +88,15 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Applies pending EF Core migrations on startup, in every environment. Without this, a freshly
+// provisioned Staging/Production database stays empty forever - nothing else in this deployment
+// ever runs `dotnet ef database update` against it. Idempotent (a no-op once already current),
+// so safe to run on every container start, not just the first.
+{
+    using var migrationScope = app.Services.CreateScope();
+    await migrationScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>().Database.MigrateAsync();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -96,16 +105,26 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint("/openapi/v1.json", "SilvanoCommerce.Api v1");
     });
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>();
-    await DbSeeder.SeedAsync(db);
+    using var devScope = app.Services.CreateScope();
+    await DbSeeder.SeedAsync(devScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>());
+}
 
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+// Bootstraps the first admin account in every environment (idempotent - a no-op once that
+// email already exists), not just Development. Previously Development-only, which meant a
+// freshly deployed Staging/Production environment had no way to create its first admin user
+// at all (flagged during the Slice 6 PR review, picked up now that Slice 13 actually deploys
+// beyond local dev).
+{
+    using var adminScope = app.Services.CreateScope();
     var adminEmail = app.Configuration["Admin:Email"];
     var adminPassword = app.Configuration["Admin:Password"];
     if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
     {
-        await DbSeeder.SeedAdminAsync(db, hasher, adminEmail, adminPassword);
+        await DbSeeder.SeedAdminAsync(
+            adminScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>(),
+            adminScope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+            adminEmail,
+            adminPassword);
     }
 }
 

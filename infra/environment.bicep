@@ -1,0 +1,169 @@
+// One deployment of this file = one environment (staging or production), each into its own
+// resource group:
+//   az deployment group create -g rg-silvano-commerce-staging -f infra/environment.bicep \
+//     -p environmentName=staging postgresServerFqdn=<from shared.bicep output> ...
+
+@allowed(['staging', 'production'])
+param environmentName string
+
+param location string = resourceGroup().location
+
+@description('FQDN of the shared Postgres Flexible Server (shared.bicep output).')
+param postgresServerFqdn string
+
+param postgresAdminLogin string
+
+@secure()
+param postgresAdminPassword string
+
+@description('This environment\'s own database on the shared server, e.g. silvano_commerce_staging.')
+param postgresDatabaseName string
+
+@description('Full image reference, e.g. ghcr.io/owner/silvano-commerce-api:sha-abc123.')
+param apiImage string
+
+@description('Full image reference, e.g. ghcr.io/owner/silvano-commerce-frontend:sha-abc123. Deploy the API first and pass a prior/placeholder tag here on the very first bootstrap - see infra/README.md.')
+param frontendImage string
+
+param ghcrUsername string
+
+@secure()
+param ghcrPat string
+
+@secure()
+param jwtSecret string
+
+param adminEmail string
+
+@secure()
+param adminPassword string
+
+@secure()
+param anthropicApiKey string
+
+param anthropicModel string = 'claude-opus-5-5'
+
+var namePrefix = 'silvano-${environmentName}'
+
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'log-${namePrefix}'
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+  }
+}
+
+resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+  name: 'cae-${namePrefix}'
+  location: location
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logAnalytics.properties.customerId
+        sharedKey: logAnalytics.listKeys().primarySharedKey
+      }
+    }
+  }
+}
+
+resource frontendApp 'Microsoft.App/containerApps@2024-03-01' = {
+  name: 'ca-${namePrefix}-frontend'
+  location: location
+  properties: {
+    managedEnvironmentId: containerAppsEnvironment.id
+    configuration: {
+      ingress: {
+        external: true
+        targetPort: 8080
+      }
+      registries: [
+        {
+          server: 'ghcr.io'
+          username: ghcrUsername
+          passwordSecretRef: 'ghcr-pat'
+        }
+      ]
+      secrets: [
+        { name: 'ghcr-pat', value: ghcrPat }
+      ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'frontend'
+          image: frontendImage
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+        }
+      ]
+      scale: {
+        minReplicas: 0
+        maxReplicas: 2
+      }
+    }
+  }
+}
+
+resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
+  name: 'ca-${namePrefix}-api'
+  location: location
+  properties: {
+    managedEnvironmentId: containerAppsEnvironment.id
+    configuration: {
+      ingress: {
+        external: true
+        targetPort: 8080
+      }
+      registries: [
+        {
+          server: 'ghcr.io'
+          username: ghcrUsername
+          passwordSecretRef: 'ghcr-pat'
+        }
+      ]
+      secrets: [
+        { name: 'ghcr-pat', value: ghcrPat }
+        { name: 'db-connection-string', value: 'Host=${postgresServerFqdn};Port=5432;Database=${postgresDatabaseName};Username=${postgresAdminLogin};Password=${postgresAdminPassword};Ssl Mode=Require' }
+        { name: 'jwt-secret', value: jwtSecret }
+        { name: 'admin-password', value: adminPassword }
+        { name: 'anthropic-api-key', value: anthropicApiKey }
+      ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'api'
+          image: apiImage
+          resources: {
+            cpu: json('0.5')
+            memory: '1Gi'
+          }
+          env: [
+            { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
+            { name: 'ConnectionStrings__Default', secretRef: 'db-connection-string' }
+            { name: 'Jwt__Secret', secretRef: 'jwt-secret' }
+            { name: 'Admin__Email', value: adminEmail }
+            { name: 'Admin__Password', secretRef: 'admin-password' }
+            { name: 'Ai__Provider', value: 'Anthropic' }
+            { name: 'Ai__Model', value: anthropicModel }
+            { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }
+            // Resolved from the frontend app declared above - Bicep orders this deployment
+            // so the frontend app's FQDN is known before the API app is created/updated.
+            { name: 'Cors__AllowedOrigins__0', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: 0
+        maxReplicas: 3
+      }
+    }
+  }
+}
+
+output apiFqdn string = apiApp.properties.configuration.ingress.fqdn
+output frontendFqdn string = frontendApp.properties.configuration.ingress.fqdn
