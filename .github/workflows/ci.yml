@@ -29,6 +29,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - working-directory: frontend
         run: npm ci
+      # PageProps/LayoutProps etc. are ambient types Next.js generates into .next/types -
+      # they don't exist on a fresh checkout until something runs the generator.
+      - working-directory: frontend
+        run: npx next typegen
       - working-directory: frontend
         run: npx tsc --noEmit
       - working-directory: frontend
