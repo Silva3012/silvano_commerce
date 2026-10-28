@@ -4,4 +4,5 @@
   <Project Path="SilvanoCommerce.Application/SilvanoCommerce.Application.csproj" />
   <Project Path="SilvanoCommerce.Domain/SilvanoCommerce.Domain.csproj" />
   <Project Path="SilvanoCommerce.Infrastructure/SilvanoCommerce.Infrastructure.csproj" />
+  <Project Path="SilvanoCommerce.IntegrationTests/SilvanoCommerce.IntegrationTests.csproj" />
 </Solution>

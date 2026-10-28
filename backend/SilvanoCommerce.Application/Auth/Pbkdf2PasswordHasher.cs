@@ -20,8 +20,13 @@ namespace SilvanoCommerce.Application.Auth
             return $"v1.{Iterations}.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
         }
 
-        public bool Verify(string passwordHash, string password)
+        public bool Verify(string? passwordHash, string password)
         {
+            if (string.IsNullOrEmpty(passwordHash))
+            {
+                return false;
+            }
+
             var parts = passwordHash.Split('.');
             if (parts.Length != 4 || parts[0] != "v1" || !int.TryParse(parts[1], out var iterations) || iterations < 1)
             {
