@@ -69,6 +69,11 @@ jobs:
           scope: resourcegroup
           resourceGroupName: rg-silvano-commerce-production
           template: infra/environment.bicep
+          # Without this, the action fails the step on ANY stderr output - including Azure
+          # CLI's own harmless Bicep linter warnings - even when the deployment itself
+          # succeeds. Confirmed live against staging: a run "failed" here while the real
+          # az deployment group create underneath completed with provisioningState Succeeded.
+          failOnStdErr: false
           parameters: >
             environmentName=production
             postgresServerFqdn=${{ vars.POSTGRES_SERVER_FQDN }}
