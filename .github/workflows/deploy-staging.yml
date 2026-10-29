@@ -72,6 +72,11 @@ jobs:
           # succeeds. Confirmed live: a run "failed" here while the real az deployment
           # group create underneath completed with provisioningState Succeeded.
           failOnStdErr: false
+          # ghcrPat uses a long-lived PAT (GHCR_PAT), not secrets.GITHUB_TOKEN - the Container
+          # Apps use this as a stored registry credential to re-pull their image on every
+          # scale-up-from-zero, but GITHUB_TOKEN only lives for the duration of this workflow
+          # run. Confirmed live: both apps worked right after deploying, then failed with
+          # ImagePullBackOff the next time they scaled from zero, once that run's token expired.
           parameters: >
             environmentName=staging
             postgresServerFqdn=${{ vars.POSTGRES_SERVER_FQDN }}
@@ -81,7 +86,7 @@ jobs:
             apiImage=ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-api:staging-${{ github.sha }}
             frontendImage=ghcr.io/${{ env.IMAGE_OWNER }}/silvano-commerce-frontend:staging-${{ github.sha }}
             ghcrUsername=${{ github.actor }}
-            ghcrPat=${{ secrets.GITHUB_TOKEN }}
+            ghcrPat=${{ secrets.GHCR_PAT }}
             jwtSecret=${{ secrets.JWT_SECRET }}
             adminEmail=${{ vars.ADMIN_EMAIL }}
             adminPassword=${{ secrets.ADMIN_PASSWORD }}
