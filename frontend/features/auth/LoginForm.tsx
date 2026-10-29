@@ -15,7 +15,7 @@ export function LoginForm() {
           type="email"
           required
           autoComplete="username"
-          className="border rounded px-3 py-2"
+          className="border border-border rounded-lg px-3 py-2"
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -25,7 +25,7 @@ export function LoginForm() {
           type="password"
           required
           autoComplete="current-password"
-          className="border rounded px-3 py-2"
+          className="border border-border rounded-lg px-3 py-2"
         />
       </label>
       {state.error && (
@@ -36,7 +36,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="bg-black text-white rounded px-4 py-2 disabled:opacity-50"
+        className="bg-ink text-white rounded-lg px-4 py-2 font-semibold disabled:opacity-50"
       >
         {pending ? "Signing in…" : "Sign in"}
       </button>

@@ -9,9 +9,9 @@ export async function RecommendedProducts({ productId }: { productId: string }) 
   }
 
   return (
-    <section className="mt-12">
-      <h2 className="text-lg font-semibold mb-4">You may also like</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+    <section className="pb-16 flex flex-col gap-7">
+      <h2 className="font-display text-2xl font-medium">You may also like</h2>
+      <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

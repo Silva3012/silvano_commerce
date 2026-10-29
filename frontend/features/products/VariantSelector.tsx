@@ -14,6 +14,12 @@ function stockLabel(quantity: number): string {
   return "In stock";
 }
 
+function stockDotColor(quantity: number): string {
+  if (quantity === 0) return "bg-neutral-text";
+  if (quantity <= 5) return "bg-warning-text";
+  return "bg-success-text";
+}
+
 export function VariantSelector({
   productId,
   productName,
@@ -33,7 +39,7 @@ export function VariantSelector({
   const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
 
   if (variants.length === 0) {
-    return <p className="text-xl mt-6 font-medium">R{fallbackPrice.toFixed(2)}</p>;
+    return <p className="text-2xl mt-2 font-semibold">R{fallbackPrice.toFixed(2)}</p>;
   }
 
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
@@ -53,30 +59,36 @@ export function VariantSelector({
   }
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-5 mt-1">
+      <span className="text-2xl font-semibold">R{selected.price.toFixed(2)}</span>
+
+      <div className="flex flex-wrap gap-2.5">
         {variants.map((variant) => (
           <button
             key={variant.id}
             type="button"
             onClick={() => setSelectedId(variant.id)}
-            className={`border rounded-md px-3 py-1.5 text-sm transition-colors ${
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               variant.id === selected.id
-                ? "border-black bg-black text-white"
-                : "border-gray-300 hover:border-gray-400"
+                ? "bg-ink text-white border border-ink"
+                : "border border-border text-ink"
             }`}
           >
             {variantLabel(variant)}
           </button>
         ))}
       </div>
-      <p className="text-xl mt-4 font-medium">R{selected.price.toFixed(2)}</p>
-      <p className="text-sm mt-1 text-gray-500">{stockLabel(selected.stockQuantity)}</p>
+
+      <div className="flex items-center gap-2 text-sm">
+        <span className={`w-2 h-2 rounded-full ${stockDotColor(selected.stockQuantity)}`} />
+        <span>{stockLabel(selected.stockQuantity)}</span>
+      </div>
+
       <button
         type="button"
         onClick={handleAddToCart}
         disabled={outOfStock}
-        className="mt-4 border rounded-md px-4 py-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:border-gray-400"
+        className="rounded-lg px-6 py-3.5 text-[15px] font-semibold bg-ink text-white disabled:opacity-40 disabled:cursor-not-allowed w-fit"
       >
         {added ? "Added to cart" : "Add to cart"}
       </button>

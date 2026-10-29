@@ -26,9 +26,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   if (!query.trim()) {
     return (
-      <main className="max-w-5xl mx-auto p-8">
-        <h1 className="text-2xl font-semibold mb-4">Search</h1>
-        <p className="text-gray-500">
+      <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-4">Search</h1>
+        <p className="text-ink-muted">
           Describe what you&apos;re looking for from the{" "}
           <Link href="/" className="underline">
             homepage
@@ -44,9 +44,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     result = await searchProducts(query);
   } catch {
     return (
-      <main className="max-w-5xl mx-auto p-8">
-        <h1 className="text-2xl font-semibold mb-4">Search</h1>
-        <p className="text-gray-700">AI search is temporarily unavailable.</p>
+      <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-4">Search</h1>
+        <p className="text-ink-muted">AI search is temporarily unavailable.</p>
         <Link href="/products" className="inline-block mt-4 text-sm underline">
           Browse all products instead
         </Link>
@@ -55,21 +55,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   }
 
   return (
-    <main className="max-w-5xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-2">Search</h1>
-      <p className="text-sm text-gray-500 mb-6">
+    <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-10 w-full">
+      <h1 className="font-display text-2xl font-medium mb-2">Search</h1>
+      <p className="text-sm text-ink-muted mb-7">
         Searching for: {describeCriteria(result.interpretedCriteria)}
       </p>
 
       {result.products.length === 0 ? (
         <div>
-          <p className="text-gray-500">No products matched that search.</p>
+          <p className="text-ink-muted">No products matched that search.</p>
           <Link href="/products" className="inline-block mt-4 text-sm underline">
             Browse all products
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
           {result.products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
