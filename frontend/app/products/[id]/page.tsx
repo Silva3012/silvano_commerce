@@ -15,21 +15,48 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
   });
 
   return (
-    <main className="max-w-3xl mx-auto p-8">
-      <Link href="/products" className="text-sm text-gray-500 hover:underline">
-        ← Back to products
-      </Link>
-      <p className="text-sm text-gray-500 mt-4">{product.categoryName}</p>
-      <h1 className="text-2xl font-semibold mt-1">{product.name}</h1>
-      {product.description && (
-        <p className="mt-4 text-gray-700">{product.description}</p>
-      )}
-      <VariantSelector
-        productId={product.id}
-        productName={product.name}
-        variants={product.variants}
-        fallbackPrice={product.basePrice}
-      />
+    <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-7 w-full">
+      <div className="flex items-center gap-2 pb-6 text-[13px] text-ink-muted">
+        <Link href="/products">Shop</Link>
+        <span>/</span>
+        <Link href={`/products?category=${encodeURIComponent(product.categoryName)}`}>
+          {product.categoryName}
+        </Link>
+        <span>/</span>
+        <span className="text-ink">{product.name}</span>
+      </div>
+
+      <div className="flex flex-wrap gap-14 pb-16">
+        <div className="flex-1 min-w-0 basis-[480px]">
+          <div className="w-full aspect-[4/5] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
+              <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
+              <path d="M4 16l5-5 3 3 4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+            <span className="text-[11px] font-semibold tracking-wider uppercase">
+              Image placeholder
+            </span>
+          </div>
+        </div>
+
+        <div className="flex-1 min-w-[280px] basis-[400px] flex flex-col gap-3">
+          <span className="text-[12px] font-semibold tracking-wider uppercase text-ink-muted">
+            {product.categoryName}
+          </span>
+          <h1 className="font-display text-3xl font-medium">{product.name}</h1>
+          {product.description && (
+            <p className="text-ink-muted text-[15px] leading-relaxed">{product.description}</p>
+          )}
+          <VariantSelector
+            productId={product.id}
+            productName={product.name}
+            variants={product.variants}
+            fallbackPrice={product.basePrice}
+          />
+        </div>
+      </div>
+
       <RecommendedProducts productId={product.id} />
     </main>
   );

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getProducts } from "@/features/products/api";
 import { getCategories } from "@/features/categories/api";
 import { ProductCard } from "@/features/products/ProductCard";
@@ -12,35 +13,42 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   ]);
 
   return (
-    <main className="max-w-5xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-6">Products</h1>
+    <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-10 w-full">
+      <div className="flex items-end justify-between flex-wrap gap-4 pb-7">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[34px] font-medium">All Products</h1>
+          <span className="text-sm text-ink-muted">
+            {products.length} product{products.length === 1 ? "" : "s"}
+          </span>
+        </div>
+      </div>
 
-      <form method="get" className="mb-6 flex items-center gap-2">
-        <label htmlFor="category" className="text-sm text-gray-600">
-          Category
-        </label>
-        <select
-          id="category"
-          name="category"
-          defaultValue={selectedCategory ?? ""}
-          className="border rounded-md px-2 py-1 text-sm"
+      <div className="flex items-center gap-3 flex-wrap pb-8 mb-8 border-b border-border">
+        <Link
+          href="/products"
+          className={`px-4 py-2 rounded-full text-sm font-semibold ${
+            !selectedCategory ? "bg-ink text-white" : "border border-border text-ink"
+          }`}
         >
-          <option value="">All categories</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.name}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="border rounded-md px-3 py-1 text-sm hover:border-gray-400">
-          Apply
-        </button>
-      </form>
+          All
+        </Link>
+        {categories.map((cat) => (
+          <Link
+            key={cat.id}
+            href={`/products?category=${encodeURIComponent(cat.name)}`}
+            className={`px-4 py-2 rounded-full text-sm font-semibold ${
+              selectedCategory === cat.name ? "bg-ink text-white" : "border border-border text-ink"
+            }`}
+          >
+            {cat.name}
+          </Link>
+        ))}
+      </div>
 
       {products.length === 0 ? (
-        <p className="text-gray-500">No products match this filter.</p>
+        <p className="text-ink-muted">No products match this filter.</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

@@ -40,27 +40,27 @@ export default function CartPage() {
 
   if (confirmedOrder) {
     return (
-      <main className="max-w-3xl mx-auto p-8">
-        <h1 className="text-2xl font-semibold mb-2">Order confirmed</h1>
-        <p className="text-sm text-gray-500 mb-6">
+      <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-2">Order confirmed</h1>
+        <p className="text-sm text-ink-muted mb-6">
           Order {confirmedOrder.id} &middot; Status: {confirmedOrder.status}
         </p>
 
-        <div className="divide-y border rounded-lg">
+        <div className="divide-y divide-border border border-border rounded-lg bg-surface">
           {confirmedOrder.items.map((item) => (
             <div key={item.id} className="p-4 flex items-center gap-4">
               <div className="flex-1">
                 <p className="font-medium">{item.productName}</p>
-                <p className="text-sm text-gray-500">{item.selectedVariation}</p>
+                <p className="text-sm text-ink-muted">{item.selectedVariation}</p>
               </div>
-              <p className="text-sm text-gray-500">x{item.quantity}</p>
+              <p className="text-sm text-ink-muted">x{item.quantity}</p>
               <p className="w-24 text-right font-medium">R{item.subtotal.toFixed(2)}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-6 flex justify-end items-center gap-4">
-          <span className="text-gray-600">Total</span>
+          <span className="text-ink-muted">Total</span>
           <span className="text-xl font-semibold">R{confirmedOrder.totalAmount.toFixed(2)}</span>
         </div>
 
@@ -73,9 +73,9 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <main className="max-w-3xl mx-auto p-8">
-        <h1 className="text-2xl font-semibold mb-4">Cart</h1>
-        <p className="text-gray-500">Your cart is empty.</p>
+      <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-4">Cart</h1>
+        <p className="text-ink-muted">Your cart is empty.</p>
         <Link href="/products" className="inline-block mt-4 text-sm underline">
           Browse products
         </Link>
@@ -84,31 +84,31 @@ export default function CartPage() {
   }
 
   return (
-    <main className="max-w-3xl mx-auto p-8">
-      <h1 className="text-2xl font-semibold mb-6">Cart</h1>
+    <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+      <h1 className="font-display text-2xl font-medium mb-6">Cart</h1>
 
-      <div className="divide-y border rounded-lg">
+      <div className="divide-y divide-border border border-border rounded-lg bg-surface">
         {items.map((item) => (
           <div key={item.productVariantId} className="p-4 flex items-center gap-4">
             <div className="flex-1">
               <Link href={`/products/${item.productId}`} className="font-medium hover:underline">
                 {item.productName}
               </Link>
-              <p className="text-sm text-gray-500">{item.selectedVariation}</p>
-              <p className="text-sm text-gray-500">R{item.unitPrice.toFixed(2)} each</p>
+              <p className="text-sm text-ink-muted">{item.selectedVariation}</p>
+              <p className="text-sm text-ink-muted">R{item.unitPrice.toFixed(2)} each</p>
             </div>
             <input
               type="number"
               min={1}
               value={item.quantity}
               onChange={(e) => updateQuantity(item.productVariantId, Number(e.target.value))}
-              className="w-16 border rounded-md px-2 py-1 text-sm text-center"
+              className="w-16 border border-border rounded-lg px-2 py-1 text-sm text-center"
             />
             <p className="w-24 text-right font-medium">R{(item.unitPrice * item.quantity).toFixed(2)}</p>
             <button
               type="button"
               onClick={() => removeItem(item.productVariantId)}
-              className="text-sm text-gray-500 hover:text-red-600"
+              className="text-sm text-ink-muted hover:text-accent"
             >
               Remove
             </button>
@@ -117,7 +117,7 @@ export default function CartPage() {
       </div>
 
       <div className="mt-6 flex justify-end items-center gap-4">
-        <span className="text-gray-600">Total</span>
+        <span className="text-ink-muted">Total</span>
         <span className="text-xl font-semibold">R{totalPrice.toFixed(2)}</span>
       </div>
 
@@ -126,16 +126,16 @@ export default function CartPage() {
           <button
             type="button"
             onClick={() => setCheckingOut(true)}
-            className="border rounded-md px-4 py-2 text-sm hover:border-gray-400"
+            className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white"
           >
             Checkout
           </button>
         </div>
       ) : (
-        <form onSubmit={handleCheckout} className="mt-6 border rounded-lg p-4 space-y-3">
+        <form onSubmit={handleCheckout} className="mt-6 border border-border rounded-lg bg-surface p-5 space-y-3.5">
           <h2 className="font-medium">Your details</h2>
           <div>
-            <label htmlFor="customerName" className="block text-sm text-gray-600 mb-1">
+            <label htmlFor="customerName" className="block text-sm text-ink-muted mb-1">
               Name
             </label>
             <input
@@ -144,11 +144,11 @@ export default function CartPage() {
               required
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full border rounded-md px-3 py-2 text-sm"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="customerEmail" className="block text-sm text-gray-600 mb-1">
+            <label htmlFor="customerEmail" className="block text-sm text-ink-muted mb-1">
               Email
             </label>
             <input
@@ -157,14 +157,14 @@ export default function CartPage() {
               required
               value={customerEmail}
               onChange={(e) => setCustomerEmail(e.target.value)}
-              className="w-full border rounded-md px-3 py-2 text-sm"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
             />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <button
             type="submit"
             disabled={submitting}
-            className="border rounded-md px-4 py-2 text-sm disabled:opacity-40 hover:border-gray-400"
+            className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white disabled:opacity-40"
           >
             {submitting ? "Placing order..." : "Place order"}
           </button>
