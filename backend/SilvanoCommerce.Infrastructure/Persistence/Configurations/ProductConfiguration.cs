@@ -10,6 +10,7 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
         {
             builder.Property(p => p.Name).IsRequired().HasMaxLength(200);
             builder.Property(p => p.BasePrice).HasColumnType("decimal(10,2)");
+            builder.Property(p => p.ImageUrl).HasMaxLength(2048);
 
             builder.HasOne(p => p.Category)
                    .WithMany(c => c.Products)

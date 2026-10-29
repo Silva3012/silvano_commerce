@@ -8,6 +8,7 @@ namespace SilvanoCommerce.Domain.Entities
         public string? Description { get; set; }
         public Guid CategoryId { get; set; }
         public decimal BasePrice { get; set; }
+        public string? ImageUrl { get; set; }
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

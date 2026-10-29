@@ -8,7 +8,7 @@ namespace SilvanoCommerce.Api.Controllers
 {
     [ApiController]
     [Route("api/products")]
-    public class ProductsController(ProductService productService) : ControllerBase
+    public class ProductsController(ProductService productService, ProductImageService productImageService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<List<ProductDto>>> GetAllProducts(
@@ -74,6 +74,47 @@ namespace SilvanoCommerce.Api.Controllers
             try
             {
                 await productService.DeactivateProductAsync(id, cancellationToken);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        [Authorize(Policy = "Admin")]
+        [HttpPost("{id:guid}/image")]
+        [RequestSizeLimit(5_000_000)]
+        public async Task<ActionResult<ProductDto>> UploadProductImage(Guid id, IFormFile file, CancellationToken cancellationToken)
+        {
+            if (file.Length == 0)
+            {
+                return BadRequest("No image file was provided.");
+            }
+
+            try
+            {
+                await using var stream = file.OpenReadStream();
+                var product = await productImageService.UploadProductImageAsync(id, stream, file.ContentType, file.FileName, cancellationToken);
+                return Ok(product);
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [Authorize(Policy = "Admin")]
+        [HttpDelete("{id:guid}/image")]
+        public async Task<IActionResult> DeleteProductImage(Guid id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await productImageService.RemoveProductImageAsync(id, cancellationToken);
                 return NoContent();
             }
             catch (KeyNotFoundException)

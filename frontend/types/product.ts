@@ -6,6 +6,7 @@ export interface Product {
     categoryId: string;
     categoryName: string;
     isActive: boolean;
+    imageUrl: string | null;
     isAvailable: boolean;
 }
 

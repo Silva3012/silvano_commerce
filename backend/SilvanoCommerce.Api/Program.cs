@@ -10,11 +10,13 @@ using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Categories;
+using SilvanoCommerce.Application.Images;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Infrastructure.Ai;
 using SilvanoCommerce.Infrastructure.Persistence;
+using SilvanoCommerce.Infrastructure.Storage;
 
 // Load the repo-root .env into real process environment variables (e.g. Ai__ApiKey) before
 // configuration is built, so appsettings/env-var binding sees them regardless of how/where
@@ -36,6 +38,7 @@ builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
+builder.Services.AddScoped<ProductImageService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<InventoryService>();
@@ -44,6 +47,8 @@ builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.SectionName));
 builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
+builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection(ImageStorageOptions.SectionName));
+builder.Services.AddSingleton<IImageStorage, AzureBlobImageStorage>();
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddScoped<AiRecommendationService>();
 builder.Services.AddScoped<AiAdminAssistantService>();

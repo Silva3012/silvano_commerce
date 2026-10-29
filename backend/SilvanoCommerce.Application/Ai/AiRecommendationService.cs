@@ -71,7 +71,7 @@ namespace SilvanoCommerce.Application.Ai
                 {
                     var c = candidatesById[id];
                     var isAvailable = c.Variants.Any(v => v.StockQuantity > 0);
-                    return new ProductDto(c.Id, c.Name, c.Description, c.BasePrice, c.CategoryId, c.CategoryName, c.IsActive, isAvailable);
+                    return new ProductDto(c.Id, c.Name, c.Description, c.BasePrice, c.CategoryId, c.CategoryName, c.IsActive, c.ImageUrl, isAvailable);
                 })
                 .ToList();
         }

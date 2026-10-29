@@ -9,6 +9,8 @@ import {
   createVariant as apiCreateVariant,
   updateVariant as apiUpdateVariant,
   deactivateVariant as apiDeactivateVariant,
+  uploadProductImage as apiUploadProductImage,
+  removeProductImage as apiRemoveProductImage,
   ProductInput,
   VariantInput,
 } from "./products-api";
@@ -49,12 +51,15 @@ function readProductInput(formData: FormData): ProductInput {
 
 export async function createProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const token = await requireAdminToken();
+  let product;
   try {
-    await apiCreateProduct(token, readProductInput(formData));
+    product = await apiCreateProduct(token, readProductInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect("/admin/products");
+  // Straight to the edit page, not the list - image upload and variants both require a product
+  // id to already exist, so this is the first point either becomes possible.
+  redirect(`/admin/products/${product.id}/edit`);
 }
 
 export async function updateProductAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -72,6 +77,31 @@ export async function deactivateProductAction(formData: FormData): Promise<void>
   const id = String(formData.get("id") ?? "");
   await apiDeactivateProduct(token, id);
   redirect("/admin/products");
+}
+
+export async function uploadProductImageAction(
+  productId: string,
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const token = await requireAdminToken();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose an image file first." };
+  }
+  try {
+    await apiUploadProductImage(token, productId, file);
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect(`/admin/products/${productId}/edit`);
+}
+
+export async function removeProductImageAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const productId = String(formData.get("productId") ?? "");
+  await apiRemoveProductImage(token, productId);
+  redirect(`/admin/products/${productId}/edit`);
 }
 
 function readCategoryInput(formData: FormData): CategoryInput {

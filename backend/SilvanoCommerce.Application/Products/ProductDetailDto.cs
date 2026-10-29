@@ -8,5 +8,6 @@ public record ProductDetailDto(
     Guid CategoryId,
     string CategoryName,
     bool IsActive,
+    string? ImageUrl,
     List<ProductVariantDto> Variants
 );

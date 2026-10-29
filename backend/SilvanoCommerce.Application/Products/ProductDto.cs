@@ -8,5 +8,6 @@ public record ProductDto(
     Guid CategoryId,
     string CategoryName,
     bool IsActive,
+    string? ImageUrl,
     bool IsAvailable
 );
