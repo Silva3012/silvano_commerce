@@ -28,16 +28,25 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
 
       <div className="flex flex-wrap gap-14 pb-16">
         <div className="flex-1 min-w-0 basis-[480px]">
-          <div className="w-full aspect-[4/5] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
-              <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
-              <path d="M4 16l5-5 3 3 4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
-            </svg>
-            <span className="text-[11px] font-semibold tracking-wider uppercase">
-              Image placeholder
-            </span>
-          </div>
+          {product.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="w-full aspect-[4/5] rounded-2xl border border-border object-cover"
+            />
+          ) : (
+            <div className="w-full aspect-[4/5] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M4 16l5-5 3 3 4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+              </svg>
+              <span className="text-[11px] font-semibold tracking-wider uppercase">
+                Image placeholder
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 min-w-[280px] basis-[400px] flex flex-col gap-3">

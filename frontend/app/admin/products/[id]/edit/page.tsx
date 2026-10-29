@@ -8,6 +8,7 @@ import {
   deactivateVariantAction,
 } from "@/features/admin/actions";
 import { ProductForm } from "@/features/admin/ProductForm";
+import { ProductImageUpload } from "@/features/admin/ProductImageUpload";
 import { VariantForm } from "@/features/admin/VariantForm";
 
 export default async function EditProductPage({ params }: PageProps<"/admin/products/[id]/edit">) {
@@ -22,6 +23,9 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
     <main className="max-w-5xl mx-auto px-8 py-12">
       <h1 className="text-2xl font-semibold mb-6">Edit product</h1>
       <ProductForm action={updateProductAction.bind(null, id)} categories={categories} initial={product} />
+
+      <h2 className="text-xl font-semibold mt-12 mb-4">Image</h2>
+      <ProductImageUpload productId={id} imageUrl={product.imageUrl} />
 
       <h2 className="text-xl font-semibold mt-12 mb-4">Variants</h2>
       <div className="divide-y border rounded-lg mb-6">

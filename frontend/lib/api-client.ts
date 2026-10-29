@@ -10,6 +10,10 @@ const API_BASE_URL = typeof window === "undefined"
     : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172");
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    // A FormData body (file uploads) must NOT get an explicit Content-Type - the browser sets
+    // its own multipart boundary, which we'd otherwise override and break.
+    const isFormData = init?.body instanceof FormData;
+
     const response = await fetch (`${API_BASE_URL}${path}`, {
         // Every call here is live commerce data (prices, stock, orders) - never something to
         // statically cache. This also makes Next.js treat every route calling apiFetch as
@@ -18,7 +22,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
         cache: "no-store",
         ...init,
         headers: {
-            "Content-Type": "application/json",
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
             ...init?.headers,
         },
     });

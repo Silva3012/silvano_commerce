@@ -44,6 +44,7 @@ namespace SilvanoCommerce.Application.Products
                         p.CategoryId,
                         p.Category.Name,
                         p.IsActive,
+                        p.ImageUrl,
                         p.Variants.Any(v => v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0)
                     )).ToListAsync(cancellationToken);
             }
@@ -68,6 +69,7 @@ namespace SilvanoCommerce.Application.Products
                     p.CategoryId,
                     p.Category.Name,
                     p.IsActive,
+                    p.ImageUrl,
                     p.Variants.Any(v => v.IsActive && v.Inventory is { Quantity: > 0 })
                 ))
                 .ToList();
@@ -119,6 +121,7 @@ namespace SilvanoCommerce.Application.Products
                     p.CategoryId,
                     p.Category.Name,
                     p.IsActive,
+                    p.ImageUrl,
                     p.Variants
                         .Where(v => v.IsActive)
                         .Select(v => new ProductVariantDto(
@@ -147,6 +150,7 @@ namespace SilvanoCommerce.Application.Products
                     p.CategoryId,
                     p.Category.Name,
                     p.IsActive,
+                    p.ImageUrl,
                     p.Variants
                         .Where(v => includeInactiveVariants || v.IsActive)
                         .Select(v => new ProductVariantDto(
@@ -183,7 +187,7 @@ namespace SilvanoCommerce.Application.Products
             dbContext.Products.Add(product);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, IsAvailable: false);
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, IsAvailable: false);
         }
 
         public async Task<ProductDto> UpdateProductAsync(Guid id, UpdateProductRequest request, CancellationToken cancellationToken = default)
@@ -206,7 +210,7 @@ namespace SilvanoCommerce.Application.Products
             var isAvailable = await dbContext.ProductVariants
                 .AnyAsync(v => v.ProductId == product.Id && v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0, cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, isAvailable);
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, isAvailable);
         }
 
         public async Task DeactivateProductAsync(Guid id, CancellationToken cancellationToken = default)

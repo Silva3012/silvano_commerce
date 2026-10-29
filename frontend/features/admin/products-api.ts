@@ -49,6 +49,23 @@ export function deactivateProduct(token: string, id: string): Promise<void> {
   });
 }
 
+export function uploadProductImage(token: string, id: string, file: File): Promise<Product> {
+  const formData = new FormData();
+  formData.set("file", file);
+  return apiFetch<Product>(`/api/products/${id}/image`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: formData,
+  });
+}
+
+export function removeProductImage(token: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/products/${id}/image`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+}
+
 export interface VariantInput {
   sku: string;
   length?: string;

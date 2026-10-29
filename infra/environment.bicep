@@ -54,6 +54,29 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
+// Holds uploaded product images. Per-environment (unlike the shared Postgres server) since
+// storage accounts are cheap and this keeps staging uploads from ever mixing with production's.
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: 'stsilvano${environmentName}'
+  location: location
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
+  properties: {
+    allowBlobPublicAccess: true
+  }
+}
+
+// Product photos are served directly to shoppers' browsers, same trust level as the rest of
+// the public catalogue API - public blob read access, no proxying through the backend.
+resource productImagesContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-01-01' = {
+  name: '${storageAccount.name}/default/product-images'
+  properties: {
+    publicAccess: 'Blob'
+  }
+}
+
+var storageConnectionString = 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
+
 resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: 'cae-${namePrefix}'
   location: location
@@ -131,6 +154,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         { name: 'jwt-secret', value: jwtSecret }
         { name: 'admin-password', value: adminPassword }
         { name: 'anthropic-api-key', value: anthropicApiKey }
+        { name: 'storage-connection-string', value: storageConnectionString }
       ]
     }
     template: {
@@ -151,6 +175,8 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'Ai__Provider', value: 'Anthropic' }
             { name: 'Ai__Model', value: anthropicModel }
             { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }
+            { name: 'Storage__ConnectionString', secretRef: 'storage-connection-string' }
+            { name: 'Storage__ContainerName', value: 'product-images' }
             // Resolved from the frontend app declared above - Bicep orders this deployment
             // so the frontend app's FQDN is known before the API app is created/updated.
             { name: 'Cors__AllowedOrigins__0', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
