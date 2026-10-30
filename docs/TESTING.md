@@ -1,0 +1,57 @@
+# Testing
+
+## Backend
+
+From `backend/`:
+
+```bash
+dotnet test
+```
+
+Runs two projects:
+
+- **`SilvanoCommerce.Application.Tests`** — unit tests (xUnit + EF Core InMemory), 96 tests
+  covering product/category/variant/inventory/order business logic and every AI feature
+  (search, recommendations, admin assistant, image upload) using fake `IAiProvider`/
+  `IImageStorage` test doubles — no live external calls (AI or Blob Storage) in this suite.
+- **`SilvanoCommerce.IntegrationTests`** — 8 tests via `WebApplicationFactory<Program>` against a
+  real, throwaway `Testcontainers.PostgreSql` container (not the dev `docker-compose` database —
+  no dependency on accumulated local data, and the same approach CI uses). Proves the real EF
+  Core migrations apply cleanly against real Postgres, not just InMemory's looser semantics;
+  covers product retrieval/search, order creation (confirms stock genuinely decrements), and AI
+  tool execution (with `IAiProvider` swapped for a scripted fake — still no live Anthropic calls).
+
+Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
+
+## Frontend
+
+From `frontend/`:
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test:e2e
+```
+
+`test:e2e` runs the Playwright suite in [`frontend/e2e/`](../frontend/e2e/README.md) — real
+browser-driven journeys against the real backend, no mocking. See that README for the exact
+preconditions (Postgres + backend running) and what each spec covers; in short: product
+browsing, cart behaviour, AI search (asserts only on structure — a results view or the graceful
+fallback — never exact AI-generated wording), and admin functionality (login → real product
+list).
+
+## What's deliberately not automated, and why
+
+- **No live AI provider calls anywhere in either automated suite.** Every AI-feature test (search,
+  recommendations, admin assistant) uses a fake provider test double. This is a deliberate
+  reading of SRS §26 ("AI Testing"): tests check structure, validity, grounding, and business
+  constraints, not exact model output — which a live, non-deterministic call couldn't assert on
+  reliably anyway, and would make the suite slow, flaky, and cost money on every run.
+- **No image-upload e2e spec.** Driving a real file input through a live Azurite container adds
+  CI orchestration beyond what this slice needed; verified manually and via backend unit tests
+  (`ProductImageServiceTests`) instead — a reasonable gap to revisit if upload behavior becomes a
+  real regression risk.
+- **No Playwright run in CI** (`.github/workflows/ci.yml` runs `dotnet test` + frontend
+  lint/typecheck on every PR, not the e2e suite) — orchestrating Postgres + backend + frontend
+  together inside a GitHub-hosted runner is a bigger lift than this project has needed yet; e2e is
+  run locally before merging anything that touches a user-facing flow.

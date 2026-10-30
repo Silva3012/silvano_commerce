@@ -1483,7 +1483,43 @@ These requirements should be addressed during the production SRS rather than bei
 
 ---
 
-# 39. Document Status
+# 39. As Built — Amendments from the Real Build
+
+This SRS was written before any code existed. All 14 roadmap slices are now complete; this
+section notes the real technical deviations, so this document stays trustworthy as a reference
+rather than quietly wrong. Full slice-by-slice detail lives in the repo's `CLAUDE.md`.
+
+- **§35's five ADR stubs are now real documents** in [`docs/decisions/`](./decisions/), each with
+  actual context/consequences/alternatives — plus five more (ADR-006 through ADR-010) covering
+  decisions this document couldn't have anticipated (Azure Container Apps + Bicep, the
+  hand-written AI tool-calling loop vs. the SDK's beta runner, GHCR over ACR, the shared Postgres
+  server, Azure Blob Storage for images).
+- **§11.1's traditional search** filters colour/texture/length client-side after materializing
+  active variants, not via a single translatable SQL query — EF Core/Npgsql can't translate the
+  free-text `Length` string's parsing to SQL. Documented in code as a known scaling caveat, fine
+  at this POC's catalogue size.
+- **§15's AI Administration Assistant** ended up with 7 tools, not an open-ended set:
+  `get_products`, `get_product`, `get_low_stock_products`, `get_inventory`, `get_orders`,
+  `get_order`, `get_sales_summary` — each mapping 1:1 to an existing, already-tested Application
+  service method. See [docs/AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md).
+- **§25's testing requirements** are satisfied with 96 backend unit tests + 8 integration tests
+  (the integration suite uses `Testcontainers.PostgreSql`, not a persistent dev database) + a
+  Playwright e2e suite for the frontend's critical journeys — see
+  [docs/TESTING.md](./TESTING.md) for exactly what runs where and why certain things (live AI
+  calls, image-upload e2e) are deliberately not automated.
+- **§9's API design** gained endpoints this document doesn't enumerate: product image
+  upload/delete (`POST`/`DELETE /api/products/{id}/image`) and the three `/api/ai/*` endpoints —
+  see [docs/API.md](./API.md) for the complete, current endpoint list.
+- **Deployment (§23's database requirements extend into real cloud infrastructure)**: Staging and
+  Production run on Azure Container Apps via Bicep, with one shared Postgres server across both
+  environments (cost vs. isolation tradeoff — [ADR-009](./decisions/ADR-009-shared-postgres-server.md))
+  and a per-environment Storage Account for product images
+  ([ADR-010](./decisions/ADR-010-azure-blob-storage-images.md)). None of this existed as a
+  concept in the original SRS, which stopped at the database/API layer.
+
+---
+
+# 40. Document Status
 
 **Version:** 0.1  
 **Status:** Draft — POC

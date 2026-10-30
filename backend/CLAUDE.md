@@ -48,5 +48,6 @@ Requires PostgreSQL running (`docker compose up -d` from repo root) and `.env` l
 
 - Target framework: `net10.0` across all projects.
 - Database: PostgreSQL via `Npgsql.EntityFrameworkCore.PostgreSQL`.
-- Tests: xunit + `Microsoft.EntityFrameworkCore.InMemory`, only in `SilvanoCommerce.Application.Tests` (Application layer only — no Domain/Infrastructure/Api test projects yet).
-- Auth: JWT bearer (`Jwt:*` config) with an `"Admin"` policy; no AI provider integration yet. See the root CLAUDE.md for current slice status.
+- Tests: xunit + `Microsoft.EntityFrameworkCore.InMemory` in `SilvanoCommerce.Application.Tests` (unit tests); `SilvanoCommerce.IntegrationTests` runs the same suite's style of assertions against a real `Testcontainers.PostgreSql` container via `WebApplicationFactory<Program>`.
+- Auth: JWT bearer (`Jwt:*` config) with an `"Admin"` policy.
+- AI: Anthropic, behind `IAiProvider` (`Application/Ai/`) — see [docs/AI_ARCHITECTURE.md](../docs/AI_ARCHITECTURE.md). Image storage: Azure Blob Storage behind `IImageStorage` (`Application/Images/`), same pattern.
