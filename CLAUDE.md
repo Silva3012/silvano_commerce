@@ -218,6 +218,35 @@ Verified live: `docker compose up --build` brings up Postgres + API + frontend t
 
 Verified live end-to-end against the real local Docker stack (including the new `azurite` service): uploaded a real PNG for a real seeded product via `curl` exactly as the admin UI would, confirmed the returned URL is genuinely browser-reachable (not just API-reachable), confirmed it renders on both `/products` and `/products/{id}`, confirmed re-uploading deletes the orphaned old blob (`404` on the old URL afterward), and confirmed deleting the image clears `ImageUrl` and the placeholder box reappears. All 4 Playwright e2e specs still pass unchanged.
 
-Not yet started: the actual Azure bootstrap (infra/README.md, by you) and **Slice 14 (Documentation + Portfolio)**.
+**Slice 14 (Documentation + Portfolio) is complete:**
+- Found both `docs/PRD.md`/`docs/SRS.md` were written Oct 7, before any code existed, and never
+  touched again — README.md referenced `docs/architecture.md`/`docs/decisions/`, neither existed;
+  SRS §35's five ADRs were one-line stubs. Confirmed with the user: keep PRD/SRS as the Day-1
+  artifact (good portfolio signal), add a concise "As Built" section to each instead of a full
+  rewrite ✅
+- New `docs/decisions/` — all 10 ADRs are real documents now (Context/Decision/Consequences/
+  Alternatives), the 5 SRS stubs expanded plus 5 covering real decisions the Day-1 SRS couldn't
+  have anticipated (Azure Container Apps + Bicep, the hand-written AI tool-calling loop vs. the
+  SDK's beta runner, GHCR over ACR, the shared Postgres server, Azure Blob Storage for images) ✅
+- New `docs/architecture.md` (layer dependency diagram, two request-flow sequence diagrams, local
+  vs. cloud deployment topology, admin-vs-customer path diagram — all Mermaid, GitHub-native) and
+  `docs/AI_ARCHITECTURE.md` (the narrative behind all three AI features staying grounded in real
+  data, cross-referenced to the relevant ADRs) ✅
+- New `docs/API.md` (every endpoint, grounded directly in the real controllers — not written from
+  memory) and `docs/TESTING.md` (consolidates backend/frontend test instructions, explicit about
+  what's deliberately not automated and why) ✅
+- `docs/screenshots/` created with a specific shot list and exact filenames the README already
+  links to (commented out until filled in) — **not captured this session, no browser/computer-use
+  tool was available**; a real, tracked gap for the user to close whenever convenient, not silently
+  skipped ✅
+- `README.md` fully rewritten: Mermaid system diagram (replacing stale ASCII art), Docker-first
+  Getting Started (the manual non-Docker steps dated from before Slice 13's Docker workflow
+  existed), accurate project structure, the real 14-slice roadmap replacing a vague unchecked
+  5-phase checklist, and links to every new doc above ✅
+- Small accuracy fix caught while here: `backend/CLAUDE.md`'s stack notes still said "no AI
+  provider integration yet" and listed only one backend test project — both long stale, fixed ✅
+
+Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
+see `infra/README.md`.
 
 Branching: this work (and Slices 1–8's) lives on a `feat/*` branch off `develop` (e.g. `feat/ai-product-search`), merged via PR — never committed straight to `develop`. Also: never commit anything in this repo without being explicitly asked to, even at the end of a completed slice.

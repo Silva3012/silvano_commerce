@@ -844,7 +844,35 @@ The POC is complete when:
 
 ---
 
-# 21. Document Status
+# 21. As Built — Amendments from the Real Build
+
+This PRD was written before any code existed. The POC described above is now complete
+(14/14 roadmap slices); this section notes where the real build deviated from this document, so
+both the original intent and the real outcome stay visible. Full slice-by-slice detail lives in
+the repo's `CLAUDE.md`; this is the summary.
+
+- **Scope additions beyond this PRD, both shipped and merged:** a full storefront visual redesign
+  (clean/minimal look, real store navigation) and product image upload/storage (this document
+  never specified an image field or storage mechanism — a deliberate open question, resolved with
+  Azure Blob Storage; see [ADR-010](./decisions/ADR-010-azure-blob-storage-images.md)).
+- **Colour/texture/length search filters** (§9, AI-001's worked example) are fully supported by
+  the backend API but have no dedicated frontend UI control beyond category — a deliberate
+  sequencing choice, not an oversight, since the AI search feature (§9) was always going to be the
+  natural-language entry point for those attributes.
+- **A known, tracked gap, not yet fixed:** some reasonable AI-interpreted searches return zero
+  results today, from two compounding pre-existing issues (incomplete seed data on some variants'
+  colour/texture fields, and traditional search's exact-match rather than substring matching) —
+  see [docs/AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md) for detail.
+- **Product images** ended up scoped to one per product, not per-variant or a multi-image gallery
+  — the simplest version of §6.1's "Product Variations" requirement that still supports a real
+  photo, with room to grow if a real need for more images per product shows up.
+- Every AI requirement in §9–12 was built per the Core Principle as originally stated here — no
+  AI feature invents products, prices, or stock, and none bypasses the backend. See
+  [docs/AI_ARCHITECTURE.md](./AI_ARCHITECTURE.md) for how each feature actually enforces that.
+
+---
+
+# 22. Document Status
 
 **Version:** 0.1  
 **Status:** Draft  

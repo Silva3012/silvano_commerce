@@ -4,7 +4,7 @@ AI-powered e-commerce platform, built by [Silvano Solutions](https://github.com/
 
 Silvano Commerce is being designed as a reusable commerce platform rather than a one-off website. The initial reference implementation is a South African hair-product retailer — the architecture is intentionally kept business-agnostic so it can support additional product categories and businesses in future.
 
-> **Status:** Proof of Concept (POC) in active development. Not production-ready — see [Future Production Considerations](docs/SRS.md#38-future-production-considerations).
+> **Status:** Proof of Concept (POC). All 14 roadmap slices are complete — see [Roadmap](#roadmap-poc) below. Not production-ready — see [Future Production Considerations](docs/SRS.md#38-future-production-considerations). The actual production cloud environment is intentionally not yet live; the code/infra for it is done and proven on Staging.
 
 ---
 
@@ -31,7 +31,7 @@ The hair-commerce use case is the first implementation, not the whole product. T
 
 > **The database is the source of truth. The backend enforces business rules. AI provides interpretation, recommendations, and natural-language interaction — it does not own business data.**
 
-AI never invents products, prices, or stock levels, and never accesses the database directly. All AI-driven actions go through explicitly defined, controlled application tools.
+AI never invents products, prices, or stock levels, and never accesses the database directly. All AI-driven actions go through explicitly defined, controlled application tools or validated query parameters. See [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) for how each AI feature actually enforces this.
 
 ---
 
@@ -42,45 +42,35 @@ AI never invents products, prices, or stock levels, and never accesses the datab
 | Frontend | Next.js, React, TypeScript, Tailwind CSS |
 | Backend | C#, ASP.NET Core, Entity Framework Core |
 | Database | PostgreSQL |
-| AI | External LLM provider, abstracted behind an `IAiProvider` interface |
-| Infra | Docker, GitHub Actions (CI/CD), cloud deployment |
+| File storage | Azure Blob Storage (Azurite emulator for local dev) |
+| AI | Anthropic Claude, abstracted behind an `IAiProvider` interface |
+| Auth | JWT bearer, PBKDF2 password hashing |
+| Testing | xUnit + Testcontainers (backend), Playwright (frontend e2e) |
+| Infra | Docker Compose (local), Azure Container Apps + Bicep (Staging/Production), GitHub Actions (CI/CD) |
 
 ## Architecture
 
-```
-┌───────────────────────────────────────────┐
-│              Next.js Frontend              │
-│                                             │
-│  Customer Storefront    Admin Portal       │
-└───────────────────┬───────────────────────┘
-                     │
-                   HTTPS
-                     │
-                     ▼
-┌───────────────────────────────────────────┐
-│            ASP.NET Core API                │
-│                                             │
-│ Products │ Cart │ Orders │ Inventory       │
-│ Auth     │ AI   │ Admin                    │
-└───────────────┬─────────────────┬─────────┘
-                │                 │
-                ▼                 ▼
-        ┌──────────────┐   ┌───────────────┐
-        │ PostgreSQL   │   │ AI Provider   │
-        │ Commerce DB  │   │ LLM           │
-        └──────────────┘   └───────────────┘
+```mermaid
+flowchart LR
+    Browser["Browser"] --> FE["Next.js Frontend<br/>Storefront + Admin Portal"]
+    FE -->|HTTPS| API["ASP.NET Core API<br/>Products · Cart · Orders · Inventory<br/>Auth · AI · Admin"]
+    API --> DB["PostgreSQL"]
+    API --> Blob["Blob Storage<br/>(product images)"]
+    API -.-> LLM["Anthropic Claude"]
 ```
 
-Backend follows a **modular monolith**, layered as:
+Backend follows a **modular monolith**:
 
 ```
 SilvanoCommerce.Api             → HTTP endpoints, auth, request/response models
 SilvanoCommerce.Application     → use cases, services, DTOs, AI orchestration
 SilvanoCommerce.Domain          → entities, core business rules
-SilvanoCommerce.Infrastructure  → EF Core, PostgreSQL, AI provider implementation
+SilvanoCommerce.Infrastructure  → EF Core, PostgreSQL, Anthropic, Blob Storage
 ```
 
-Full rationale for these decisions is in [`docs/decisions/`](docs/decisions/) (ADRs).
+Full architecture detail (layer dependency rules, request-flow diagrams, deployment topology) is
+in [docs/architecture.md](docs/architecture.md). Rationale for each major decision is in
+[docs/decisions/](docs/decisions/) (ADRs).
 
 ---
 
@@ -88,18 +78,27 @@ Full rationale for these decisions is in [`docs/decisions/`](docs/decisions/) (A
 
 ```
 silvano-commerce/
-├── frontend/               # Next.js app
+├── frontend/                   # Next.js app
+│   └── e2e/                    # Playwright end-to-end tests
 ├── backend/
 │   ├── SilvanoCommerce.Api/
 │   ├── SilvanoCommerce.Application/
 │   ├── SilvanoCommerce.Domain/
-│   └── SilvanoCommerce.Infrastructure/
+│   ├── SilvanoCommerce.Infrastructure/
+│   ├── SilvanoCommerce.Application.Tests/
+│   └── SilvanoCommerce.IntegrationTests/
+├── infra/                      # Bicep IaC + Azure bootstrap guide
+├── .github/workflows/          # CI + deploy-staging + deploy-production
 ├── docs/
 │   ├── PRD.md
 │   ├── SRS.md
 │   ├── architecture.md
-│   └── decisions/          # ADRs
-├── docker-compose.yml
+│   ├── API.md
+│   ├── TESTING.md
+│   ├── AI_ARCHITECTURE.md
+│   ├── decisions/              # ADRs
+│   └── screenshots/
+├── docker-compose.yaml
 ├── .env.example
 └── README.md
 ```
@@ -110,82 +109,116 @@ silvano-commerce/
 
 ### Prerequisites
 
-- [.NET SDK](https://dotnet.microsoft.com/download) (8.0+)
-- [Node.js](https://nodejs.org/) (LTS)
-- [Docker](https://www.docker.com/) + Docker Compose
+- [Docker](https://www.docker.com/) + Docker Compose (the primary way to run this project)
+- [.NET SDK](https://dotnet.microsoft.com/download) 10.0 and [Node.js](https://nodejs.org/) LTS — only needed if running the backend/frontend outside Docker
 
-### Setup
+### Setup (Docker — recommended)
 
-1. Clone the repo and copy the environment file:
-   ```bash
-   git clone <repo-url>
-   cd silvano-commerce
-   cp .env.example .env
-   ```
+```bash
+git clone <repo-url>
+cd silvano-commerce
+cp .env.example .env
+# Optional: set a real Ai__ApiKey in .env to exercise the AI features beyond their
+# graceful-degradation fallback (search/recommendations/admin-assistant all 503 cleanly
+# without one — the rest of the app is unaffected either way).
 
-2. Start PostgreSQL:
-   ```bash
-   docker compose up -d
-   ```
-
-3. Load the environment variables from the repo root:
-   ```bash
-   set -a
-   source .env
-   set +a
-   ```
-
-4. Run database migrations:
-   ```bash
-   cd backend
-   dotnet ef database update --project SilvanoCommerce.Infrastructure --startup-project SilvanoCommerce.Api
-   ```
-
-5. Start the backend API:
-   ```bash
-   dotnet run --project SilvanoCommerce.Api
-   ```
-
-6. Start the frontend:
-   ```bash
-   cd ../frontend
-   npm install
-   npm run dev
-   ```
-
-The API will be available at `https://localhost:PORT` and the frontend at `http://localhost:3000` (exact ports depend on your local config).
-
-### Environment Variables
-
-Use the repo-level [.env](.env) for local secrets, and keep the sample values in [.env.example](.env.example). The PostgreSQL connection string must be quoted in the shell because it contains semicolons:
-
-```env
-ConnectionStrings__Default="Host=localhost;Port=5432;Database=silvano_commerce;Username=silvano;Password=silvano_dev"
+docker compose up --build
 ```
 
-This matches the ASP.NET Core configuration key used in [backend/SilvanoCommerce.Api/Program.cs](backend/SilvanoCommerce.Api/Program.cs#L5-L9). Never commit `.env` — only `.env.example`.
+This brings up everything together: PostgreSQL, Azurite (local Blob Storage emulator), the API
+(`http://localhost:5172`, with Swagger UI at `/swagger`), and the frontend
+(`http://localhost:3000`). Migrations apply automatically on API startup, and the dev catalogue
+seeds itself on first run.
+
+**Dev admin login:** `admin@silvano.local` / `ChangeMe-Dev-123!` (from
+`backend/SilvanoCommerce.Api/appsettings.Development.json` — not a real secret, dev-only).
+
+### Running without Docker
+
+```bash
+# Postgres + Azurite still need to be running somehow (e.g. docker compose up -d postgres azurite)
+
+cd backend
+dotnet ef database update --project SilvanoCommerce.Infrastructure --startup-project SilvanoCommerce.Api
+dotnet run --project SilvanoCommerce.Api
+
+# in a second terminal
+cd frontend
+npm install
+npm run dev
+```
+
+### Cloud deployment (Staging / Production)
+
+See [infra/README.md](infra/README.md) for the full Azure bootstrap — real subscription, real
+cost, not something to run blindly. Staging is live and proven; Production's infrastructure code
+is complete but the actual environment hasn't been stood up yet (a deliberate pause, not a gap).
+
+---
+
+## Testing
+
+```bash
+cd backend && dotnet test            # 96 unit + 8 integration tests
+cd frontend && npm run test:e2e      # Playwright, against a running backend
+```
+
+Full detail — what runs where, and what's deliberately not automated — in
+[docs/TESTING.md](docs/TESTING.md).
 
 ---
 
 ## Documentation
 
-- [Product Requirements Document (PRD)](docs/PRD.md)
-- [Software Requirements Specification (SRS)](docs/SRS.md)
+- [Product Requirements Document (PRD)](docs/PRD.md) — including an "As Built" amendments section
+- [Software Requirements Specification (SRS)](docs/SRS.md) — including an "As Built" amendments section
+- [Architecture](docs/architecture.md) — layers, request flows, deployment topology
+- [AI Architecture](docs/AI_ARCHITECTURE.md) — how each AI feature stays grounded in real data
+- [API Reference](docs/API.md) — every endpoint, by controller
+- [Testing](docs/TESTING.md)
 - [Architecture Decision Records](docs/decisions/)
+- [Azure deployment guide](infra/README.md)
+
+## Screenshots
+
+Not yet captured in this repo — see [docs/screenshots/](docs/screenshots/) for the exact shot
+list and filenames expected here once added:
+
+<!--
+![Homepage](docs/screenshots/homepage.png)
+![Product detail](docs/screenshots/product-detail.png)
+![Cart](docs/screenshots/cart.png)
+![Admin login](docs/screenshots/admin-login.png)
+![Admin product edit](docs/screenshots/admin-product-edit.png)
+![Admin AI assistant](docs/screenshots/admin-ai-assistant.png)
+-->
 
 ---
 
 ## Roadmap (POC)
 
-- [ ] **Phase 1** — Foundation (repo, Next.js, ASP.NET Core, PostgreSQL, Docker, migrations)
-- [ ] **Phase 2** — Commerce (categories, products, variants, inventory, cart)
-- [ ] **Phase 3** — Admin (auth, product management, inventory, orders)
-- [ ] **Phase 4** — AI (provider abstraction, NL search, recommendations, admin assistant)
-- [ ] **Phase 5** — Quality (tests, error handling, logging, docs, deployment)
+All 14 slices complete, plus two post-roadmap additions:
+
+- [x] **1.** Category + Product
+- [x] **2.** Product Variants + Inventory
+- [x] **3.** Customer Product Browsing
+- [x] **4.** Cart
+- [x] **5.** Orders
+- [x] **6.** Admin Authentication
+- [x] **7.** Admin Product Management
+- [x] **8.** Admin Inventory + Orders
+- [x] **9.** AI Natural-Language Product Search
+- [x] **10.** AI Product Recommendations
+- [x] **11.** AI Admin Assistant
+- [x] **12.** Testing + Error Handling
+- [x] **13.** Docker + CI/CD + Deployment *(code/infra complete; Staging live, Production bootstrap deliberately paused)*
+- [x] **14.** Documentation + Portfolio *(this)*
+
+**Beyond the original roadmap:** a full storefront visual redesign, and product image
+upload/storage via Azure Blob Storage.
 
 ---
 
 ## License
 
 TBD
-```
