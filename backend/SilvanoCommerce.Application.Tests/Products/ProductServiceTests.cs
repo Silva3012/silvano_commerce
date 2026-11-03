@@ -607,5 +607,46 @@ namespace SilvanoCommerce.Application.Tests.Products
             // Act & Assert
             await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.DeactivateProductAsync(Guid.NewGuid(), CancellationToken.None));
         }
+
+        [Fact]
+        public async Task ReactivateProductAsync_SetsIsActiveTrue_AndProductIsPublicAgain()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = true };
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = "Straight Bundle",
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = false
+            };
+
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductService(dbContext);
+
+            // Act
+            await sut.ReactivateProductAsync(product.Id, CancellationToken.None);
+
+            // Assert - back in the public (active-only) listing
+            var publicList = await sut.GetAllProductsAsync(CancellationToken.None);
+            Assert.Equal(product.Id, Assert.Single(publicList).Id);
+        }
+
+        [Fact]
+        public async Task ReactivateProductAsync_Throws_WhenProductDoesNotExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new ProductService(dbContext);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.ReactivateProductAsync(Guid.NewGuid(), CancellationToken.None));
+        }
     }
 }

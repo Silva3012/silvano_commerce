@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminProducts } from "@/features/admin/products-api";
-import { deactivateProductAction } from "@/features/admin/actions";
+import { deactivateProductAction, reactivateProductAction } from "@/features/admin/actions";
 
 export default async function AdminProductsPage() {
   const token = await requireAdminToken();
@@ -39,11 +39,18 @@ export default async function AdminProductsPage() {
             <Link href={`/admin/products/${product.id}/edit`} className="text-sm underline">
               Edit
             </Link>
-            {product.isActive && (
+            {product.isActive ? (
               <form action={deactivateProductAction}>
                 <input type="hidden" name="id" value={product.id} />
                 <button type="submit" className="text-sm text-gray-500 hover:text-red-600">
                   Deactivate
+                </button>
+              </form>
+            ) : (
+              <form action={reactivateProductAction}>
+                <input type="hidden" name="id" value={product.id} />
+                <button type="submit" className="text-sm font-medium text-ink hover:text-accent">
+                  Reactivate
                 </button>
               </form>
             )}

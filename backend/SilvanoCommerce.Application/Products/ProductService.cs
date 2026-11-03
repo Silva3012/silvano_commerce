@@ -223,5 +223,16 @@ namespace SilvanoCommerce.Application.Products
 
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+
+        public async Task ReactivateProductAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            var product = await dbContext.Products.SingleOrDefaultAsync(p => p.Id == id, cancellationToken)
+                ?? throw new KeyNotFoundException($"Product '{id}' was not found.");
+
+            product.IsActive = true;
+            product.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 }

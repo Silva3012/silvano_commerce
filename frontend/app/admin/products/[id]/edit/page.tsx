@@ -7,6 +7,7 @@ import {
   createVariantAction,
   updateVariantAction,
   deactivateVariantAction,
+  reactivateVariantAction,
 } from "@/features/admin/actions";
 import { ProductForm } from "@/features/admin/ProductForm";
 import { ProductImageUpload } from "@/features/admin/ProductImageUpload";
@@ -44,12 +45,20 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
                 </span>
               )}
             </div>
-            {variant.isActive && (
+            {variant.isActive ? (
               <form action={deactivateVariantAction} className="mt-2">
                 <input type="hidden" name="productId" value={id} />
                 <input type="hidden" name="variantId" value={variant.id} />
                 <button type="submit" className="text-sm text-gray-500 hover:text-red-600">
                   Deactivate variant
+                </button>
+              </form>
+            ) : (
+              <form action={reactivateVariantAction} className="mt-2">
+                <input type="hidden" name="productId" value={id} />
+                <input type="hidden" name="variantId" value={variant.id} />
+                <button type="submit" className="text-sm font-medium text-ink hover:text-accent">
+                  Reactivate variant
                 </button>
               </form>
             )}

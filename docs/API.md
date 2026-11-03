@@ -25,6 +25,7 @@ the quick-reference list, not a schema dump.
 | POST | `/api/products` | Admin | Create |
 | PUT | `/api/products/{id}` | Admin | Update |
 | DELETE | `/api/products/{id}` | Admin | Deactivate (soft delete — no hard deletes anywhere in this API) |
+| POST | `/api/products/{id}/reactivate` | Admin | Reactivate a deactivated product |
 | POST | `/api/products/{id}/image` | Admin | Upload a product image (multipart, `image/jpeg`\|`png`\|`webp`, max 5 MB) |
 | DELETE | `/api/products/{id}/image` | Admin | Remove the product's image |
 
@@ -37,6 +38,7 @@ All endpoints Admin-only.
 | POST | `/api/products/{productId}/variants` | Create a variant (also creates its zero-stock `Inventory` row) |
 | PUT | `/api/products/{productId}/variants/{variantId}` | Update |
 | DELETE | `/api/products/{productId}/variants/{variantId}` | Deactivate |
+| POST | `/api/products/{productId}/variants/{variantId}/reactivate` | Reactivate a deactivated variant |
 
 ## Categories — `/api/categories`
 

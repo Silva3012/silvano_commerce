@@ -49,6 +49,13 @@ export function deactivateProduct(token: string, id: string): Promise<void> {
   });
 }
 
+export function reactivateProduct(token: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/products/${id}/reactivate`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
 export function uploadProductImage(token: string, id: string, file: File): Promise<Product> {
   const formData = new FormData();
   formData.set("file", file);
@@ -98,6 +105,13 @@ export function updateVariant(
 export function deactivateVariant(token: string, productId: string, variantId: string): Promise<void> {
   return apiFetch<void>(`/api/products/${productId}/variants/${variantId}`, {
     method: "DELETE",
+    headers: authHeaders(token),
+  });
+}
+
+export function reactivateVariant(token: string, productId: string, variantId: string): Promise<void> {
+  return apiFetch<void>(`/api/products/${productId}/variants/${variantId}/reactivate`, {
+    method: "POST",
     headers: authHeaders(token),
   });
 }

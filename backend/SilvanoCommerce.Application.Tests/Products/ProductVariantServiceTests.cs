@@ -134,5 +134,35 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductVariantService(dbContext);
             await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.DeactivateVariantAsync(product.Id, Guid.NewGuid(), CancellationToken.None));
         }
+
+        [Fact]
+        public async Task ReactivateVariantAsync_SetsIsActiveTrue()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var product = SeedProduct(dbContext);
+            var variant = new ProductVariant { Id = Guid.NewGuid(), Product = product, ProductId = product.Id, Sku = "SB-14", Price = 1200m, IsActive = false };
+            dbContext.ProductVariants.Add(variant);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductVariantService(dbContext);
+            await sut.ReactivateVariantAsync(product.Id, variant.Id, CancellationToken.None);
+
+            var updated = await dbContext.ProductVariants.SingleAsync(v => v.Id == variant.Id);
+            Assert.True(updated.IsActive);
+        }
+
+        [Fact]
+        public async Task ReactivateVariantAsync_Throws_WhenVariantBelongsToAnotherProduct()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var product = SeedProduct(dbContext);
+            var otherProduct = SeedProduct(dbContext);
+            var variant = new ProductVariant { Id = Guid.NewGuid(), Product = product, ProductId = product.Id, Sku = "SB-14", Price = 1200m, IsActive = false };
+            dbContext.ProductVariants.Add(variant);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new ProductVariantService(dbContext);
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.ReactivateVariantAsync(otherProduct.Id, variant.Id, CancellationToken.None));
+        }
     }
 }

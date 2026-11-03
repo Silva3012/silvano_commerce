@@ -6,9 +6,11 @@ import {
   createProduct as apiCreateProduct,
   updateProduct as apiUpdateProduct,
   deactivateProduct as apiDeactivateProduct,
+  reactivateProduct as apiReactivateProduct,
   createVariant as apiCreateVariant,
   updateVariant as apiUpdateVariant,
   deactivateVariant as apiDeactivateVariant,
+  reactivateVariant as apiReactivateVariant,
   uploadProductImage as apiUploadProductImage,
   removeProductImage as apiRemoveProductImage,
   ProductInput,
@@ -78,6 +80,13 @@ export async function deactivateProductAction(formData: FormData): Promise<void>
   const token = await requireAdminToken();
   const id = String(formData.get("id") ?? "");
   await apiDeactivateProduct(token, id);
+  redirect("/admin/products");
+}
+
+export async function reactivateProductAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const id = String(formData.get("id") ?? "");
+  await apiReactivateProduct(token, id);
   redirect("/admin/products");
 }
 
@@ -181,6 +190,14 @@ export async function deactivateVariantAction(formData: FormData): Promise<void>
   const productId = String(formData.get("productId") ?? "");
   const variantId = String(formData.get("variantId") ?? "");
   await apiDeactivateVariant(token, productId, variantId);
+  redirect(`/admin/products/${productId}/edit`);
+}
+
+export async function reactivateVariantAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const productId = String(formData.get("productId") ?? "");
+  const variantId = String(formData.get("variantId") ?? "");
+  await apiReactivateVariant(token, productId, variantId);
   redirect(`/admin/products/${productId}/edit`);
 }
 
