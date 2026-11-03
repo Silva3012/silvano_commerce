@@ -420,7 +420,7 @@ namespace SilvanoCommerce.Application.Tests.Products
             var sut = new ProductService(dbContext);
 
             // Act
-            var result = await sut.GetProductByIdAsync(product.Id, includeInactiveVariants: true, cancellationToken: CancellationToken.None);
+            var result = await sut.GetProductByIdAsync(product.Id, includeInactive: true, cancellationToken: CancellationToken.None);
 
             // Assert
             Assert.NotNull(result);
@@ -647,6 +647,90 @@ namespace SilvanoCommerce.Application.Tests.Products
 
             // Act & Assert
             await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.ReactivateProductAsync(Guid.NewGuid(), CancellationToken.None));
+        }
+
+        // --- Storefront visibility: a product is public only if it AND its category are active ---
+
+        private static async Task<(Category Category, Product Product)> SeedAsync(
+            IAppDbContext dbContext, bool categoryActive, bool productActive, string name = "Straight Bundle")
+        {
+            var category = new Category { Id = Guid.NewGuid(), Name = $"Cat-{name}", IsActive = categoryActive };
+            var product = new Product
+            {
+                Id = Guid.NewGuid(),
+                Name = name,
+                Category = category,
+                CategoryId = category.Id,
+                BasePrice = 1200m,
+                IsActive = productActive
+            };
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            await dbContext.SaveChangesAsync();
+            return (category, product);
+        }
+
+        [Fact]
+        public async Task GetAllProductsAsync_HidesActiveProductInInactiveCategory_UnlessIncludeInactive()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, hidden) = await SeedAsync(dbContext, categoryActive: false, productActive: true, name: "Hidden");
+            var (_, visible) = await SeedAsync(dbContext, categoryActive: true, productActive: true, name: "Visible");
+            var sut = new ProductService(dbContext);
+
+            var publicList = await sut.GetAllProductsAsync(CancellationToken.None);
+            var adminList = await sut.GetAllProductsAsync(new ProductFilter(IncludeInactive: true), CancellationToken.None);
+
+            Assert.Equal(visible.Id, Assert.Single(publicList).Id);
+            Assert.Contains(adminList, p => p.Id == hidden.Id);
+        }
+
+        [Fact]
+        public async Task GetProductByIdAsync_ReturnsNull_ForInactiveProduct_UnlessIncludeInactive()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, product) = await SeedAsync(dbContext, categoryActive: true, productActive: false);
+            var sut = new ProductService(dbContext);
+
+            Assert.Null(await sut.GetProductByIdAsync(product.Id, cancellationToken: CancellationToken.None));
+            Assert.NotNull(await sut.GetProductByIdAsync(product.Id, includeInactive: true, cancellationToken: CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task GetProductByIdAsync_ReturnsNull_ForActiveProductInInactiveCategory()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, product) = await SeedAsync(dbContext, categoryActive: false, productActive: true);
+            var sut = new ProductService(dbContext);
+
+            Assert.Null(await sut.GetProductByIdAsync(product.Id, cancellationToken: CancellationToken.None));
+        }
+
+        [Fact]
+        public async Task GetCandidateProductsAsync_ExcludesProductsInInactiveCategory()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, source) = await SeedAsync(dbContext, categoryActive: true, productActive: true, name: "Source");
+            await SeedAsync(dbContext, categoryActive: false, productActive: true, name: "Hidden");
+            var (_, visible) = await SeedAsync(dbContext, categoryActive: true, productActive: true, name: "Visible");
+            var sut = new ProductService(dbContext);
+
+            var candidates = await sut.GetCandidateProductsAsync(source.Id, CancellationToken.None);
+
+            Assert.Equal(visible.Id, Assert.Single(candidates).Id);
+        }
+
+        [Fact]
+        public async Task ReactivateProductAsync_Throws_AndStaysInactive_WhenCategoryIsInactive()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, product) = await SeedAsync(dbContext, categoryActive: false, productActive: false);
+            var sut = new ProductService(dbContext);
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => sut.ReactivateProductAsync(product.Id, CancellationToken.None));
+
+            Assert.Contains("Reactivate the category first", ex.Message);
+            Assert.False((await dbContext.Products.SingleAsync()).IsActive);
         }
     }
 }

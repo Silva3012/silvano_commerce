@@ -19,7 +19,7 @@ namespace SilvanoCommerce.Application.Products
 
             if (!filter.IncludeInactive)
             {
-                query = query.Where(p => p.IsActive);
+                query = query.Where(p => p.IsActive && p.Category.IsActive == true);
             }
 
             if (filter.Category is not null)
@@ -111,7 +111,7 @@ namespace SilvanoCommerce.Application.Products
         public async Task<List<ProductDetailDto>> GetCandidateProductsAsync(Guid excludeProductId, CancellationToken cancellationToken = default)
         {
             return await dbContext.Products
-                .Where(p => p.Id != excludeProductId && p.IsActive)
+                .Where(p => p.Id != excludeProductId && p.IsActive && p.Category.IsActive == true)
                 .Include(p => p.Category)
                 .Select(p => new ProductDetailDto(
                     p.Id,
@@ -137,10 +137,14 @@ namespace SilvanoCommerce.Application.Products
                 )).ToListAsync(cancellationToken);
         }
 
-        public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, bool includeInactiveVariants = false, CancellationToken cancellationToken = default)
+        // includeInactive is for admin callers: without it, a product that isn't visible on the
+        // storefront (itself inactive, or in an inactive category) returns null, and only active
+        // variants are listed.
+        public async Task<ProductDetailDto?> GetProductByIdAsync(Guid id, bool includeInactive = false, CancellationToken cancellationToken = default)
         {
             return await dbContext.Products
                 .Where(p => p.Id == id)
+                .Where(p => includeInactive || (p.IsActive && p.Category.IsActive == true))
                 .Include(p => p.Category)
                 .Select(p => new ProductDetailDto(
                     p.Id,
@@ -152,7 +156,7 @@ namespace SilvanoCommerce.Application.Products
                     p.IsActive,
                     p.ImageUrl,
                     p.Variants
-                        .Where(v => includeInactiveVariants || v.IsActive)
+                        .Where(v => includeInactive || v.IsActive)
                         .Select(v => new ProductVariantDto(
                             v.Id,
                             v.Sku,
@@ -226,8 +230,17 @@ namespace SilvanoCommerce.Application.Products
 
         public async Task ReactivateProductAsync(Guid id, CancellationToken cancellationToken = default)
         {
-            var product = await dbContext.Products.SingleOrDefaultAsync(p => p.Id == id, cancellationToken)
+            var product = await dbContext.Products
+                .Include(p => p.Category)
+                .SingleOrDefaultAsync(p => p.Id == id, cancellationToken)
                 ?? throw new KeyNotFoundException($"Product '{id}' was not found.");
+
+            // Same rule as create/update: a product can only be active in an active category.
+            if (product.Category.IsActive != true)
+            {
+                throw new ValidationException(
+                    $"'{product.Name}' can't be reactivated while its category '{product.Category.Name}' is inactive. Reactivate the category first.");
+            }
 
             product.IsActive = true;
             product.UpdatedAt = DateTime.UtcNow;

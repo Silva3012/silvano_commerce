@@ -86,8 +86,15 @@ export async function deactivateProductAction(formData: FormData): Promise<void>
 export async function reactivateProductAction(formData: FormData): Promise<void> {
   const token = await requireAdminToken();
   const id = String(formData.get("id") ?? "");
-  await apiReactivateProduct(token, id);
-  redirect("/admin/products");
+  // The backend rejects reactivation while the product's category is inactive - show that
+  // message on the list instead of letting the throw become Next's error page.
+  let error: string | undefined;
+  try {
+    await apiReactivateProduct(token, id);
+  } catch (err) {
+    error = errorMessage(err);
+  }
+  redirect(error ? `/admin/products?error=${encodeURIComponent(error)}` : "/admin/products");
 }
 
 export async function uploadProductImageAction(

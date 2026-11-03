@@ -2,11 +2,17 @@ import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminProducts } from "@/features/admin/products-api";
+import { getAdminCategories } from "@/features/admin/categories-api";
 import { deactivateProductAction, reactivateProductAction } from "@/features/admin/actions";
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({ searchParams }: PageProps<"/admin/products">) {
   const token = await requireAdminToken();
-  const products = await getAdminProducts(token);
+  const [products, categories, { error }] = await Promise.all([
+    getAdminProducts(token),
+    getAdminCategories(token),
+    searchParams,
+  ]);
+  const inactiveCategoryIds = new Set(categories.filter((c) => !c.isActive).map((c) => c.id));
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
@@ -21,6 +27,12 @@ export default async function AdminProductsPage() {
         </Link>
       </div>
 
+      {typeof error === "string" && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
       <div className="divide-y border rounded-lg">
         {products.map((product) => (
           <div key={product.id} className="p-4 flex items-center gap-4">
@@ -31,6 +43,14 @@ export default async function AdminProductsPage() {
                 {!product.isActive && (
                   <span className="ml-2 text-xs text-gray-500 border rounded px-1.5 py-0.5">
                     Inactive
+                  </span>
+                )}
+                {product.isActive && inactiveCategoryIds.has(product.categoryId) && (
+                  <span
+                    className="ml-2 text-xs text-warning-text bg-warning-bg rounded px-1.5 py-0.5"
+                    title="Active, but not shown on the store because its category is inactive."
+                  >
+                    Hidden: category inactive
                   </span>
                 )}
               </p>

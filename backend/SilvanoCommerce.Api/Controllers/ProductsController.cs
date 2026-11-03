@@ -95,6 +95,10 @@ namespace SilvanoCommerce.Api.Controllers
             {
                 return NotFound();
             }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Authorize(Policy = "Admin")]

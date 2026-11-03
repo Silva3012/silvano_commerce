@@ -273,6 +273,12 @@ logo, and all three AI system prompts hardcoded it (the prompts also broke this 
 - Shared `components/layout/BackLink.tsx` on every admin page that lacked a way back (list pages → Admin, product new/edit → Products, order detail → Orders, login → store).
 - Image placeholders sized sensibly: product grids use `auto-fill` instead of `auto-fit` (with only 1-3 products, `auto-fit` stretched each card to fill the row — "You may also like" cards were rendering at 514×643); category tiles are compact text tiles (categories have no images); hero is 4:3 instead of 4:5; product detail image capped at 448px. Measured in a browser before/after, not eyeballed.
 
+**Post-roadmap addition: product/variant reactivation + one storefront-visibility rule** —
+- Products and variants can be reactivated (`POST /api/products/{id}/reactivate`, `POST /api/products/{productId}/variants/{variantId}/reactivate`), matching categories.
+- **Visibility rule**: a product is public (list, detail, AI search, recommendation candidates) and orderable only if the product **and** its category are active. Before this, every public path checked only the product — and `GetProductByIdAsync` checked nothing at all, so a deactivated product's detail page loaded publicly by URL, and `OrderService.CreateOrderAsync` checked only the variant, so a variant of a deactivated product (or one in an inactive category) could still be ordered. `GetProductByIdAsync`'s parameter is renamed `includeInactiveVariants` → `includeInactive` since it now gates the product too. Deactivating a category deliberately does **not** cascade to its products' own `IsActive`, so reactivating the category restores exactly what was visible before.
+- Reactivating a product in an inactive category is rejected (`ValidationException` → 400), same rule create/update already enforced. The admin products list shows the message, and badges active products hidden by an inactive category ("Hidden: category inactive").
+- Known, not fixed here: the product detail page blocks for the full AI recommendations call (measured 2–5s vs 0.02s for the list page), which also makes the `products`/`cart` e2e specs flaky when Anthropic is slow (their 5s URL check times out).
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 
