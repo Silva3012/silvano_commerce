@@ -49,7 +49,7 @@ export default async function Home() {
           </div>
 
           <div className="flex-1 min-w-[280px] basis-[440px]">
-            <div className="w-full aspect-[4/5] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
+            <div className="w-full aspect-[4/3] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
               <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
                 <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
@@ -65,19 +65,16 @@ export default async function Home() {
         {categories.length > 0 && (
           <section className="pb-16 md:pb-20">
             <h2 className="font-display text-2xl font-medium mb-7">Shop by category</h2>
-            <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+            {/* Categories have no images, so these are compact text tiles rather than empty image boxes. */}
+            <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
               {categories.map((category) => (
                 <Link
                   key={category.id}
                   href={`/products?category=${encodeURIComponent(category.name)}`}
-                  className="flex flex-col gap-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-5 py-5 hover:border-ink"
                 >
-                  <div className="w-full aspect-square rounded-xl bg-stone border border-border flex items-center justify-center text-stone-foreground">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                    </svg>
-                  </div>
-                  <span className="text-[15px] font-semibold text-ink">{category.name}</span>
+                  <span className="text-[15px] font-semibold text-ink truncate">{category.name}</span>
+                  <span aria-hidden="true" className="text-ink-muted">→</span>
                 </Link>
               ))}
             </div>
@@ -92,7 +89,7 @@ export default async function Home() {
                 View all →
               </Link>
             </div>
-            <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+            <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
               {highlights.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

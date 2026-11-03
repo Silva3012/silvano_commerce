@@ -137,5 +137,35 @@ namespace SilvanoCommerce.Application.Tests.Categories
             // Act & Assert
             await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.DeactivateCategoryAsync(Guid.NewGuid(), CancellationToken.None));
         }
+
+        [Fact]
+        public async Task ReactivateCategoryAsync_SetsIsActiveTrue_AndCategoryIsPublicAgain()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var category = new Category { Id = Guid.NewGuid(), Name = "Bundles", IsActive = false };
+            dbContext.Categories.Add(category);
+            await dbContext.SaveChangesAsync();
+
+            var sut = new CategoryService(dbContext);
+
+            // Act
+            await sut.ReactivateCategoryAsync(category.Id, CancellationToken.None);
+
+            // Assert - visible again in the public (active-only) listing
+            var publicList = await sut.GetAllCategoriesAsync(includeInactive: false, CancellationToken.None);
+            Assert.Equal(category.Id, Assert.Single(publicList).Id);
+        }
+
+        [Fact]
+        public async Task ReactivateCategoryAsync_Throws_WhenCategoryDoesNotExist()
+        {
+            // Arrange
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var sut = new CategoryService(dbContext);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.ReactivateCategoryAsync(Guid.NewGuid(), CancellationToken.None));
+        }
     }
 }

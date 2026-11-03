@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminProducts } from "@/features/admin/products-api";
 import { deactivateProductAction } from "@/features/admin/actions";
@@ -9,6 +10,7 @@ export default async function AdminProductsPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
+      <BackLink href="/admin" label="Admin" />
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Products</h1>
         <Link

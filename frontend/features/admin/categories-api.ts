@@ -31,3 +31,10 @@ export function deactivateCategory(token: string, id: string): Promise<void> {
     headers: authHeaders(token),
   });
 }
+
+export function reactivateCategory(token: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/categories/${id}/reactivate`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}

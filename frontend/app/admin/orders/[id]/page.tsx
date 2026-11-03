@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrder } from "@/features/admin/orders-api";
 import { updateOrderStatusAction } from "@/features/admin/actions";
@@ -11,11 +11,9 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
 
   return (
     <main className="max-w-3xl mx-auto px-8 py-12">
-      <Link href="/admin/orders" className="text-sm text-gray-500 hover:underline">
-        ← Back to orders
-      </Link>
+      <BackLink href="/admin/orders" label="Orders" />
 
-      <h1 className="text-2xl font-semibold mt-4 mb-2">Order {order.id}</h1>
+      <h1 className="text-2xl font-semibold mb-2">Order {order.id}</h1>
       <p className="text-sm text-gray-500 mb-6">
         {order.customerName} &middot; {order.customerEmail} &middot;{" "}
         {new Date(order.createdAt).toLocaleString()}

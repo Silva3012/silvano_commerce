@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
       {products.length === 0 ? (
         <p className="text-ink-muted">No products match this filter.</p>
       ) : (
-        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

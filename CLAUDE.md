@@ -268,6 +268,11 @@ logo, and all three AI system prompts hardcoded it (the prompts also broke this 
   401 without a token, 400 on a blank field, an admin edit immediately reflected on the homepage and
   title, and the real `/admin/settings` form driven end-to-end in a browser ✅
 
+**Post-roadmap addition: admin UX polish** —
+- Categories can be reactivated (`CategoryService.ReactivateCategoryAsync`, `POST /api/categories/{id}/reactivate`, Admin) — the "deactivate only" stance from Slice 7 reversed at the user's request. Products and variants still have the same deactivate-only gap; not changed here.
+- Shared `components/layout/BackLink.tsx` on every admin page that lacked a way back (list pages → Admin, product new/edit → Products, order detail → Orders, login → store).
+- Image placeholders sized sensibly: product grids use `auto-fill` instead of `auto-fit` (with only 1-3 products, `auto-fit` stretched each card to fill the row — "You may also like" cards were rendering at 514×643); category tiles are compact text tiles (categories have no images); hero is 4:3 instead of 4:5; product detail image capped at 448px. Measured in a browser before/after, not eyeballed.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

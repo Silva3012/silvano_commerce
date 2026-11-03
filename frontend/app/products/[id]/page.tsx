@@ -27,7 +27,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
       </div>
 
       <div className="flex flex-wrap gap-14 pb-16">
-        <div className="flex-1 min-w-0 basis-[480px]">
+        <div className="w-full max-w-md shrink-0">
           {product.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset
             <img

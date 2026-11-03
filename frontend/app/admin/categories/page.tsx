@@ -1,6 +1,7 @@
 import { requireAdminToken } from "@/features/admin/require-token";
+import { BackLink } from "@/components/layout/BackLink";
 import { getAdminCategories } from "@/features/admin/categories-api";
-import { deactivateCategoryAction } from "@/features/admin/actions";
+import { deactivateCategoryAction, reactivateCategoryAction } from "@/features/admin/actions";
 import { CategoryForm } from "@/features/admin/CategoryForm";
 
 export default async function AdminCategoriesPage() {
@@ -9,6 +10,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
+      <BackLink href="/admin" label="Admin" />
       <h1 className="text-2xl font-semibold mb-6">Categories</h1>
 
       <div className="divide-y border rounded-lg mb-6">
@@ -27,11 +29,18 @@ export default async function AdminCategoriesPage() {
                 <p className="text-sm text-gray-500">{category.description}</p>
               )}
             </div>
-            {category.isActive && (
+            {category.isActive ? (
               <form action={deactivateCategoryAction}>
                 <input type="hidden" name="id" value={category.id} />
                 <button type="submit" className="text-sm text-gray-500 hover:text-red-600">
                   Deactivate
+                </button>
+              </form>
+            ) : (
+              <form action={reactivateCategoryAction}>
+                <input type="hidden" name="id" value={category.id} />
+                <button type="submit" className="text-sm font-medium text-ink hover:text-accent">
+                  Reactivate
                 </button>
               </form>
             )}
