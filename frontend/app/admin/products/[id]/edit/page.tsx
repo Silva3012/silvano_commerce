@@ -1,4 +1,5 @@
 import { requireAdminToken } from "@/features/admin/require-token";
+import { BackLink } from "@/components/layout/BackLink";
 import { getAdminCategories } from "@/features/admin/categories-api";
 import { getAdminProduct } from "@/features/admin/products-api";
 import {
@@ -21,6 +22,7 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
+      <BackLink href="/admin/products" label="Products" />
       <h1 className="text-2xl font-semibold mb-6">Edit product</h1>
       <ProductForm action={updateProductAction.bind(null, id)} categories={categories} initial={product} />
 

@@ -69,7 +69,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           </Link>
         </div>
       ) : (
-        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))" }}>
+        <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
           {result.products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

@@ -46,6 +46,7 @@ All endpoints Admin-only.
 | POST | `/api/categories` | Admin | Create |
 | PUT | `/api/categories/{id}` | Admin | Update |
 | DELETE | `/api/categories/{id}` | Admin | Deactivate |
+| POST | `/api/categories/{id}/reactivate` | Admin | Reactivate a deactivated category |
 
 ## Inventory — `/api/inventory`
 

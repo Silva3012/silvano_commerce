@@ -58,5 +58,15 @@ namespace SilvanoCommerce.Application.Categories
 
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+
+        public async Task ReactivateCategoryAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            var category = await dbContext.Categories.SingleOrDefaultAsync(c => c.Id == id, cancellationToken)
+                ?? throw new KeyNotFoundException($"Category '{id}' was not found.");
+
+            category.IsActive = true;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 }

@@ -51,5 +51,20 @@ namespace SilvanoCommerce.Api.Controllers
                 return NotFound();
             }
         }
+
+        [Authorize(Policy = "Admin")]
+        [HttpPost("{id:guid}/reactivate")]
+        public async Task<IActionResult> ReactivateCategory(Guid id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await categoryService.ReactivateCategoryAsync(id, cancellationToken);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
     }
 }

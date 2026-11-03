@@ -17,6 +17,7 @@ import {
 import {
   createCategory as apiCreateCategory,
   deactivateCategory as apiDeactivateCategory,
+  reactivateCategory as apiReactivateCategory,
   CategoryInput,
 } from "./categories-api";
 import { updateOrderStatus as apiUpdateOrderStatus } from "./orders-api";
@@ -126,6 +127,13 @@ export async function deactivateCategoryAction(formData: FormData): Promise<void
   const token = await requireAdminToken();
   const id = String(formData.get("id") ?? "");
   await apiDeactivateCategory(token, id);
+  redirect("/admin/categories");
+}
+
+export async function reactivateCategoryAction(formData: FormData): Promise<void> {
+  const token = await requireAdminToken();
+  const id = String(formData.get("id") ?? "");
+  await apiReactivateCategory(token, id);
   redirect("/admin/categories");
 }
 

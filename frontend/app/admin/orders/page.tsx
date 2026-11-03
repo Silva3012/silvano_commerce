@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrders } from "@/features/admin/orders-api";
 
@@ -8,6 +9,7 @@ export default async function AdminOrdersPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
+      <BackLink href="/admin" label="Admin" />
       <h1 className="text-2xl font-semibold mb-6">Orders</h1>
 
       <div className="divide-y border rounded-lg">

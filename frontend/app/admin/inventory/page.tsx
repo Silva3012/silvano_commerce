@@ -1,4 +1,5 @@
 import { requireAdminToken } from "@/features/admin/require-token";
+import { BackLink } from "@/components/layout/BackLink";
 import { getAdminInventory } from "@/features/admin/inventory-api";
 import { updateStockAction } from "@/features/admin/actions";
 
@@ -10,6 +11,7 @@ export default async function AdminInventoryPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-8 py-12">
+      <BackLink href="/admin" label="Admin" />
       <h1 className="text-2xl font-semibold mb-6">Inventory</h1>
 
       <div className="divide-y border rounded-lg">
