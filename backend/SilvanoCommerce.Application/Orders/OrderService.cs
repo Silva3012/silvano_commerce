@@ -15,9 +15,17 @@ namespace SilvanoCommerce.Application.Orders
             {
                 var variant = await dbContext.ProductVariants
                     .Include(v => v.Product)
+                        .ThenInclude(p => p.Category)
                     .Include(v => v.Inventory)
                     .SingleOrDefaultAsync(v => v.Id == itemRequest.ProductVariantId && v.IsActive, cancellationToken)
                     ?? throw new ValidationException($"Product variant '{itemRequest.ProductVariantId}' does not exist or is not active.");
+
+                // An active variant isn't enough: a cart can still hold an item whose product (or its
+                // category) has since been taken off the storefront.
+                if (!variant.Product.IsActive || variant.Product.Category.IsActive != true)
+                {
+                    throw new ValidationException($"'{variant.Product.Name}' is no longer available.");
+                }
 
                 var availableQuantity = variant.Inventory?.Quantity ?? 0;
                 if (availableQuantity < itemRequest.Quantity)

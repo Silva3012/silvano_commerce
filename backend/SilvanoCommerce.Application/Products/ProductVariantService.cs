@@ -83,6 +83,17 @@ namespace SilvanoCommerce.Application.Products
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task ReactivateVariantAsync(Guid productId, Guid variantId, CancellationToken cancellationToken = default)
+        {
+            var variant = await dbContext.ProductVariants
+                .SingleOrDefaultAsync(v => v.Id == variantId && v.ProductId == productId, cancellationToken)
+                ?? throw new KeyNotFoundException($"Variant '{variantId}' was not found for product '{productId}'.");
+
+            variant.IsActive = true;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         private static ProductVariantDto ToDto(ProductVariant variant, int stockQuantity)
         {
             return new ProductVariantDto(

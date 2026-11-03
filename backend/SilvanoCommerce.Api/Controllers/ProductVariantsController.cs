@@ -59,5 +59,19 @@ namespace SilvanoCommerce.Api.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost("{variantId:guid}/reactivate")]
+        public async Task<IActionResult> ReactivateVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await variantService.ReactivateVariantAsync(productId, variantId, cancellationToken);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
     }
 }

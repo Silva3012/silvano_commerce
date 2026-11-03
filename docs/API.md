@@ -5,6 +5,12 @@ exploration with live request/response schemas, run the API in `Development` and
 `/swagger` (wired up via `app.MapOpenApi()`/`UseSwaggerUI()` in `Program.cs`) — this document is
 the quick-reference list, not a schema dump.
 
+**Storefront visibility:** a product appears in any public response (list, detail, search,
+recommendations) and can be ordered only if the product **and** its category are both active.
+Deactivating a category hides its products without changing their own status, so reactivating the
+category brings back exactly the ones that were showing before. A product can't be reactivated
+while its category is inactive (`400`).
+
 **Auth convention:** endpoints with no note are public. `Admin` means
 `[Authorize(Policy = "Admin")]` — a valid JWT bearer token with the `Admin` role, obtained from
 `POST /api/auth/login`.
@@ -21,10 +27,11 @@ the quick-reference list, not a schema dump.
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`minLength`/`maxLength`/`maxPrice` filters; `includeInactive` honored only for Admin callers |
-| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock; `includeInactive` for Admin callers |
+| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
 | POST | `/api/products` | Admin | Create |
 | PUT | `/api/products/{id}` | Admin | Update |
 | DELETE | `/api/products/{id}` | Admin | Deactivate (soft delete — no hard deletes anywhere in this API) |
+| POST | `/api/products/{id}/reactivate` | Admin | Reactivate a deactivated product; `400` if its category is inactive |
 | POST | `/api/products/{id}/image` | Admin | Upload a product image (multipart, `image/jpeg`\|`png`\|`webp`, max 5 MB) |
 | DELETE | `/api/products/{id}/image` | Admin | Remove the product's image |
 
@@ -37,6 +44,7 @@ All endpoints Admin-only.
 | POST | `/api/products/{productId}/variants` | Create a variant (also creates its zero-stock `Inventory` row) |
 | PUT | `/api/products/{productId}/variants/{variantId}` | Update |
 | DELETE | `/api/products/{productId}/variants/{variantId}` | Deactivate |
+| POST | `/api/products/{productId}/variants/{variantId}/reactivate` | Reactivate a deactivated variant |
 
 ## Categories — `/api/categories`
 

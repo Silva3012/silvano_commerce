@@ -83,6 +83,25 @@ namespace SilvanoCommerce.Api.Controllers
         }
 
         [Authorize(Policy = "Admin")]
+        [HttpPost("{id:guid}/reactivate")]
+        public async Task<IActionResult> ReactivateProduct(Guid id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await productService.ReactivateProductAsync(id, cancellationToken);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [Authorize(Policy = "Admin")]
         [HttpPost("{id:guid}/image")]
         [RequestSizeLimit(5_000_000)]
         public async Task<ActionResult<ProductDto>> UploadProductImage(Guid id, IFormFile file, CancellationToken cancellationToken)

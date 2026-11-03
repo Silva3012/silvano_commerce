@@ -86,6 +86,38 @@ namespace SilvanoCommerce.Application.Tests.Orders
         }
 
         [Fact]
+        public async Task CreateOrderAsync_Throws_AndLeavesStockUntouched_WhenProductIsInactive()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (_, product, variant, _) = SeedProductWithVariant(dbContext, stockQuantity: 10);
+            product.IsActive = false;
+            await dbContext.SaveChangesAsync();
+
+            var sut = new OrderService(dbContext);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
+            Assert.Contains("no longer available", ex.Message);
+            Assert.Equal(10, (await dbContext.Inventories.SingleAsync()).Quantity);
+            Assert.Empty(await dbContext.Orders.ToListAsync());
+        }
+
+        [Fact]
+        public async Task CreateOrderAsync_Throws_WhenProductsCategoryIsInactive()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var (category, _, variant, _) = SeedProductWithVariant(dbContext, stockQuantity: 10);
+            category.IsActive = false;
+            await dbContext.SaveChangesAsync();
+
+            var sut = new OrderService(dbContext);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
+            Assert.Contains("no longer available", ex.Message);
+        }
+
+        [Fact]
         public async Task CreateOrderAsync_Throws_WhenInsufficientStock()
         {
             var dbContext = CreateContext(Guid.NewGuid().ToString());

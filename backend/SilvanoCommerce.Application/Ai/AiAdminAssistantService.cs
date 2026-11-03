@@ -100,7 +100,7 @@ namespace SilvanoCommerce.Application.Ai
                     if (!TryGetGuid(inputJson, "productId", out var productId))
                         return JsonSerializer.Serialize(new { error = "A valid productId is required." });
 
-                    var product = await productService.GetProductByIdAsync(productId, includeInactiveVariants: true, ct);
+                    var product = await productService.GetProductByIdAsync(productId, includeInactive: true, ct);
                     return product is null
                         ? JsonSerializer.Serialize(new { error = $"No product found with id '{productId}'." })
                         : JsonSerializer.Serialize(product);
