@@ -2,9 +2,9 @@ namespace SilvanoCommerce.Application.Ai.Prompts;
 
 public static class RecommendationPrompt
 {
-    public const string System = """
-        You are a product-recommendation assistant for a hair products e-commerce
-        catalogue.
+    public static string Build(string businessDescription) => $"""
+        You are a product-recommendation assistant for the product catalogue of
+        {businessDescription}.
 
         Role: given a product a customer is currently viewing and a list of other
         candidate products that actually exist in the catalogue, you pick which

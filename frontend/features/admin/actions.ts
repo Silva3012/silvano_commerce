@@ -22,6 +22,7 @@ import {
 import { updateOrderStatus as apiUpdateOrderStatus } from "./orders-api";
 import { updateStock as apiUpdateStock } from "./inventory-api";
 import { askAdminAssistant as apiAskAdminAssistant } from "./ai-api";
+import { updateStoreSettings as apiUpdateStoreSettings } from "./store-settings-api";
 
 export interface FormState {
   error?: string;
@@ -196,6 +197,24 @@ export async function updateStockAction(formData: FormData): Promise<void> {
   const quantity = Number(formData.get("quantity"));
   await apiUpdateStock(token, productVariantId, quantity);
   redirect("/admin/inventory");
+}
+
+export async function updateStoreSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireAdminToken();
+  const field = (name: string) => String(formData.get(name) ?? "").trim();
+  try {
+    await apiUpdateStoreSettings(token, {
+      storeName: field("storeName"),
+      heroEyebrow: field("heroEyebrow"),
+      heroHeadline: field("heroHeadline"),
+      heroSubtext: field("heroSubtext"),
+      searchPlaceholder: field("searchPlaceholder"),
+      businessDescription: field("businessDescription"),
+    });
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+  redirect("/admin/settings?saved=1");
 }
 
 export async function askAdminAssistantAction(

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Domain.Entities;
 using Xunit;
 
@@ -14,9 +15,14 @@ namespace SilvanoCommerce.Application.Tests.Ai
     {
         private class FakeAiProvider(string response) : IAiProvider
         {
+            public string? LastSystemPrompt { get; private set; }
+
             public Task<string> GenerateStructuredOutputAsync(
                 string systemPrompt, string userMessage, string jsonSchema, CancellationToken cancellationToken = default)
-                => Task.FromResult(response);
+            {
+                LastSystemPrompt = systemPrompt;
+                return Task.FromResult(response);
+            }
 
             public Task<string> RunToolConversationAsync(
                 string systemPrompt, string userMessage, List<AiToolDefinition> tools,
@@ -61,6 +67,37 @@ namespace SilvanoCommerce.Application.Tests.Ai
             return product;
         }
 
+        private const string EmptyCriteria =
+            """{"category":null,"colour":null,"texture":null,"minLength":null,"maxLength":null,"maxPrice":null}""";
+
+        [Fact]
+        public async Task SearchAsync_NoStoreSettings_PromptUsesGenericDescription()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            var provider = new FakeAiProvider(EmptyCriteria);
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
+
+            await sut.SearchAsync("anything", CancellationToken.None);
+
+            Assert.Contains(StoreSettingsService.Defaults.BusinessDescription, provider.LastSystemPrompt);
+            Assert.DoesNotContain("hair", provider.LastSystemPrompt, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task SearchAsync_ConfiguredStoreSettings_PromptUsesConfiguredDescription()
+        {
+            var dbContext = CreateContext(Guid.NewGuid().ToString());
+            await new StoreSettingsService(dbContext).UpdateAsync(new UpdateStoreSettingsRequest(
+                "Crumb & Co", "Fresh today", "Bread worth the wait.", "Baked every morning.",
+                "Search our breads", "an artisan bakery"));
+            var provider = new FakeAiProvider(EmptyCriteria);
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
+
+            await sut.SearchAsync("anything", CancellationToken.None);
+
+            Assert.Contains("an artisan bakery", provider.LastSystemPrompt);
+        }
+
         [Fact]
         public async Task SearchAsync_ValidCriteria_ReturnsMatchingProducts()
         {
@@ -69,7 +106,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
 
             var provider = new FakeAiProvider(
                 """{"category":"Bundles","colour":null,"texture":null,"minLength":null,"maxLength":null,"maxPrice":null}""");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.SearchAsync("affordable bundles", CancellationToken.None);
 
@@ -87,7 +124,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
 
             var provider = new FakeAiProvider(
                 """{"category":null,"colour":null,"texture":null,"minLength":null,"maxLength":null,"maxPrice":null}""");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.SearchAsync("hello", CancellationToken.None);
 
@@ -106,7 +143,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
 
             var provider = new FakeAiProvider(
                 """{"category":null,"colour":null,"texture":null,"minLength":null,"maxLength":null,"maxPrice":2000}""");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.SearchAsync("affordable products under R2000", CancellationToken.None);
 
@@ -118,7 +155,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
         public async Task SearchAsync_Throws_WhenProviderFails()
         {
             var dbContext = CreateContext(Guid.NewGuid().ToString());
-            var sut = new AiSearchService(new ThrowingAiProvider(), new ProductService(dbContext));
+            var sut = new AiSearchService(new ThrowingAiProvider(), new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiSearchUnavailableException>(() => sut.SearchAsync("anything", CancellationToken.None));
         }
@@ -128,7 +165,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
         {
             var dbContext = CreateContext(Guid.NewGuid().ToString());
             var provider = new FakeAiProvider("not valid json");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiSearchUnavailableException>(() => sut.SearchAsync("anything", CancellationToken.None));
         }
@@ -139,7 +176,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var dbContext = CreateContext(Guid.NewGuid().ToString());
             var provider = new FakeAiProvider(
                 """{"category":null,"colour":null,"texture":null,"minLength":-5,"maxLength":null,"maxPrice":null}""");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiSearchUnavailableException>(() => sut.SearchAsync("anything", CancellationToken.None));
         }
@@ -150,7 +187,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var dbContext = CreateContext(Guid.NewGuid().ToString());
             var provider = new FakeAiProvider(
                 """{"category":null,"colour":null,"texture":null,"minLength":20,"maxLength":10,"maxPrice":null}""");
-            var sut = new AiSearchService(provider, new ProductService(dbContext));
+            var sut = new AiSearchService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiSearchUnavailableException>(() => sut.SearchAsync("anything", CancellationToken.None));
         }

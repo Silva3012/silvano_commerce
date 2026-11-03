@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { CartProvider } from "@/features/cart/CartContext";
+import { getStoreSettings } from "@/features/store-settings/api";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -16,10 +17,13 @@ const inter = Inter({
   weight: ["400", "500", "600"],
 });
 
-export const metadata: Metadata = {
-  title: "Silvano Commerce",
-  description: "Hair products, made easy to find.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getStoreSettings().catch(() => null);
+  return {
+    title: settings?.storeName ?? "Store",
+    description: settings?.heroSubtext,
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

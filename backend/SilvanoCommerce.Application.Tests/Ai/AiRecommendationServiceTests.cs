@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Domain.Entities;
 using Xunit;
 
@@ -82,7 +83,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var second = await SeedProductAsync(dbContext, "Full Lace Wig", "Wigs");
 
             var provider = new FakeAiProvider($$"""{"productIds":["{{first.Id}}","{{second.Id}}"]}""");
-            var sut = new AiRecommendationService(provider, new ProductService(dbContext));
+            var sut = new AiRecommendationService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.RecommendAsync(source.Id, CancellationToken.None);
 
@@ -100,7 +101,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var fabricatedId = Guid.NewGuid();
 
             var provider = new FakeAiProvider($$"""{"productIds":["{{fabricatedId}}","{{real.Id}}"]}""");
-            var sut = new AiRecommendationService(provider, new ProductService(dbContext));
+            var sut = new AiRecommendationService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.RecommendAsync(source.Id, CancellationToken.None);
 
@@ -119,7 +120,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var d = await SeedProductAsync(dbContext, "D", "Hair Care");
 
             var provider = new FakeAiProvider($$"""{"productIds":["{{a.Id}}","{{b.Id}}","{{c.Id}}","{{d.Id}}"]}""");
-            var sut = new AiRecommendationService(provider, new ProductService(dbContext));
+            var sut = new AiRecommendationService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.RecommendAsync(source.Id, CancellationToken.None);
 
@@ -133,7 +134,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var dbContext = CreateContext(Guid.NewGuid().ToString());
             var source = await SeedProductAsync(dbContext, "Leave-In Conditioner", "Hair Care");
 
-            var sut = new AiRecommendationService(new NeverCalledAiProvider(), new ProductService(dbContext));
+            var sut = new AiRecommendationService(new NeverCalledAiProvider(), new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             var result = await sut.RecommendAsync(source.Id, CancellationToken.None);
 
@@ -147,7 +148,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             var source = await SeedProductAsync(dbContext, "Body Wave Bundle", "Bundles");
             await SeedProductAsync(dbContext, "Straight Bundle", "Bundles");
 
-            var sut = new AiRecommendationService(new ThrowingAiProvider(), new ProductService(dbContext));
+            var sut = new AiRecommendationService(new ThrowingAiProvider(), new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiRecommendationUnavailableException>(() => sut.RecommendAsync(source.Id, CancellationToken.None));
         }
@@ -160,7 +161,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
             await SeedProductAsync(dbContext, "Straight Bundle", "Bundles");
 
             var provider = new FakeAiProvider("not valid json");
-            var sut = new AiRecommendationService(provider, new ProductService(dbContext));
+            var sut = new AiRecommendationService(provider, new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<AiRecommendationUnavailableException>(() => sut.RecommendAsync(source.Id, CancellationToken.None));
         }
@@ -169,7 +170,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
         public async Task RecommendAsync_Throws_WhenSourceProductNotFound()
         {
             var dbContext = CreateContext(Guid.NewGuid().ToString());
-            var sut = new AiRecommendationService(new NeverCalledAiProvider(), new ProductService(dbContext));
+            var sut = new AiRecommendationService(new NeverCalledAiProvider(), new ProductService(dbContext), new StoreSettingsService(dbContext));
 
             await Assert.ThrowsAsync<KeyNotFoundException>(() => sut.RecommendAsync(Guid.NewGuid(), CancellationToken.None));
         }

@@ -13,7 +13,7 @@ export function MobileNav({ links }: { links: { href: string; label: string }[] 
         aria-label="Toggle menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="md:hidden flex items-center justify-center w-10 h-10 rounded-lg text-ink"
+        className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-ink"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <line x1="4" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -23,7 +23,9 @@ export function MobileNav({ links }: { links: { href: string; label: string }[] 
       </button>
 
       {open && (
-        <nav className="md:hidden flex flex-col px-6 pb-5 border-t border-border">
+        // Positioned against the <header> (the nearest positioned ancestor), so it drops below the
+        // whole header bar instead of squeezing into the row of header buttons.
+        <nav className="lg:hidden absolute left-0 right-0 top-full z-20 flex flex-col px-6 pb-3 bg-surface border-b border-border shadow-sm">
           {links.map((link) => (
             <Link
               key={link.href}

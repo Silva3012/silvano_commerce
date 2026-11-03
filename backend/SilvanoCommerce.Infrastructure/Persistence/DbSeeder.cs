@@ -10,6 +10,25 @@ namespace SilvanoCommerce.Infrastructure.Persistence
     {
         public static async Task SeedAsync(SilvanoCommerceDbContext db)
         {
+            // Checked separately from the catalogue below so already-seeded dev databases still get
+            // it. Matches the hair demo catalogue; non-dev environments have no row and fall back to
+            // StoreSettingsService's business-agnostic defaults.
+            if (!await db.StoreSettings.AnyAsync())
+            {
+                db.StoreSettings.Add(new StoreSettings
+                {
+                    Id = Guid.NewGuid(),
+                    StoreName = "Silvano Commerce",
+                    HeroEyebrow = "New season arrivals",
+                    HeroHeadline = "Hair that holds its shape.",
+                    HeroSubtext = "Quality hair products, sourced and sold with care.",
+                    SearchPlaceholder = "Describe what you're looking for, e.g. straight black hair around 18 inches",
+                    BusinessDescription = "a hair products e-commerce store",
+                    UpdatedAt = DateTime.UtcNow,
+                });
+                await db.SaveChangesAsync();
+            }
+
             if (await db.Categories.AnyAsync())
             {
                 return; // already seeded

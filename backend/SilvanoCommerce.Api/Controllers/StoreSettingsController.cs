@@ -1,0 +1,32 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SilvanoCommerce.Application.Settings;
+
+namespace SilvanoCommerce.Api.Controllers
+{
+    [ApiController]
+    [Route("api/store-settings")]
+    public class StoreSettingsController(StoreSettingsService storeSettingsService) : ControllerBase
+    {
+        [HttpGet]
+        public async Task<ActionResult<StoreSettingsDto>> GetStoreSettings(CancellationToken cancellationToken)
+        {
+            return Ok(await storeSettingsService.GetAsync(cancellationToken));
+        }
+
+        [Authorize(Policy = "Admin")]
+        [HttpPut]
+        public async Task<ActionResult<StoreSettingsDto>> UpdateStoreSettings(UpdateStoreSettingsRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await storeSettingsService.UpdateAsync(request, cancellationToken));
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+    }
+}

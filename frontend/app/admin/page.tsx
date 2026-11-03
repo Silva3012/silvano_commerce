@@ -32,6 +32,9 @@ export default async function AdminPage() {
         <Link href="/admin/ai" className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           AI assistant
         </Link>
+        <Link href="/admin/settings" className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
+          Store settings
+        </Link>
       </div>
     </main>
   );

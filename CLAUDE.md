@@ -246,6 +246,28 @@ Verified live end-to-end against the real local Docker stack (including the new 
 - Small accuracy fix caught while here: `backend/CLAUDE.md`'s stack notes still said "no AI
   provider integration yet" and listed only one backend test project — both long stale, fixed ✅
 
+**Post-roadmap addition: store settings (business-agnostic storefront)** — staging showed hair-retailer
+copy despite having no catalogue, because the homepage hero/search placeholder, site metadata, header
+logo, and all three AI system prompts hardcoded it (the prompts also broke this file's own
+"stay business-agnostic" rule).
+- New single-row `StoreSettings` entity (store name, hero eyebrow/headline/subtext, search placeholder,
+  business description), migration `AddStoreSettings`. `StoreSettingsService` (in
+  `Application/Settings/` — deliberately not `Application/StoreSettings/`, which would shadow the entity
+  type, the same collision CLAUDE.md records for `Inventory`/`Inventories`) returns built-in generic
+  defaults when no row exists, so staging/production/any new customer environment is generic with no
+  seeding step. Local dev seeds the hair-branded copy (separately from the catalogue's "already seeded"
+  check, so existing dev DBs get it too) ✅
+- AI prompts: `const string System` → `Build(businessDescription)`; the three AI services read it from
+  `StoreSettingsService`. Two new tests assert the prompt the provider receives contains the configured
+  description and, with no settings, never says "hair" ✅
+- API: `GET /api/store-settings` (public), `PUT` (Admin). Frontend: homepage, `generateMetadata()` in
+  `app/layout.tsx` (title = store name, description = hero subtext), header logo, and a new
+  `/admin/settings` form ✅
+- 10 new tests (5 `StoreSettingsServiceTests`, 2 AI prompt assertions, existing AI tests updated for the
+  new constructor parameter) — 103 unit + 8 integration, all passing. Verified on the local Docker stack:
+  401 without a token, 400 on a blank field, an admin edit immediately reflected on the homepage and
+  title, and the real `/admin/settings` form driven end-to-end in a browser ✅
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 
