@@ -1,10 +1,11 @@
 using System.Text.Json;
 using SilvanoCommerce.Application.Ai.Prompts;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 
 namespace SilvanoCommerce.Application.Ai
 {
-    public class AiSearchService(IAiProvider aiProvider, ProductService productService)
+    public class AiSearchService(IAiProvider aiProvider, ProductService productService, StoreSettingsService storeSettingsService)
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -13,11 +14,13 @@ namespace SilvanoCommerce.Application.Ai
 
         public async Task<AiProductSearchResponseDto> SearchAsync(string query, CancellationToken cancellationToken = default)
         {
+            var settings = await storeSettingsService.GetAsync(cancellationToken);
+
             string rawOutput;
             try
             {
                 rawOutput = await aiProvider.GenerateStructuredOutputAsync(
-                    ProductSearchPrompt.System,
+                    ProductSearchPrompt.Build(settings.BusinessDescription),
                     query,
                     ProductSearchPrompt.JsonSchema,
                     cancellationToken);

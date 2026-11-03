@@ -14,6 +14,7 @@ using SilvanoCommerce.Application.Images;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Infrastructure.Ai;
 using SilvanoCommerce.Infrastructure.Persistence;
 using SilvanoCommerce.Infrastructure.Storage;
@@ -39,6 +40,7 @@ builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCom
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();
+builder.Services.AddScoped<StoreSettingsService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<InventoryService>();

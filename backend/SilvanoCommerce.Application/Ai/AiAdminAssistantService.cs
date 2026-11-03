@@ -4,6 +4,7 @@ using SilvanoCommerce.Application.Ai.Prompts;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 
 namespace SilvanoCommerce.Application.Ai
 {
@@ -12,6 +13,7 @@ namespace SilvanoCommerce.Application.Ai
         ProductService productService,
         InventoryService inventoryService,
         OrderService orderService,
+        StoreSettingsService storeSettingsService,
         ILogger<AiAdminAssistantService> logger)
     {
         private static readonly List<AiToolDefinition> Tools =
@@ -67,11 +69,13 @@ namespace SilvanoCommerce.Application.Ai
                 return result;
             }
 
+            var settings = await storeSettingsService.GetAsync(cancellationToken);
+
             string answer;
             try
             {
                 answer = await aiProvider.RunToolConversationAsync(
-                    AdminAssistantPrompt.System, question, Tools, ExecuteToolAsync, cancellationToken);
+                    AdminAssistantPrompt.Build(settings.BusinessDescription), question, Tools, ExecuteToolAsync, cancellationToken);
             }
             catch (Exception ex) when (ex is not AiAdminAssistantUnavailableException)
             {

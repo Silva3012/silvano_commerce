@@ -1,10 +1,11 @@
 using System.Text.Json;
 using SilvanoCommerce.Application.Ai.Prompts;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 
 namespace SilvanoCommerce.Application.Ai
 {
-    public class AiRecommendationService(IAiProvider aiProvider, ProductService productService)
+    public class AiRecommendationService(IAiProvider aiProvider, ProductService productService, StoreSettingsService storeSettingsService)
     {
         private const int MaxRecommendations = 3;
 
@@ -30,11 +31,13 @@ namespace SilvanoCommerce.Application.Ai
                 candidates = candidates.Select(ToSummary),
             });
 
+            var settings = await storeSettingsService.GetAsync(cancellationToken);
+
             string rawOutput;
             try
             {
                 rawOutput = await aiProvider.GenerateStructuredOutputAsync(
-                    RecommendationPrompt.System,
+                    RecommendationPrompt.Build(settings.BusinessDescription),
                     userMessage,
                     RecommendationPrompt.JsonSchema,
                     cancellationToken);

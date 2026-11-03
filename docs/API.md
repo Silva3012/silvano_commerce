@@ -65,6 +65,13 @@ All endpoints Admin-only.
 | GET | `/api/orders/{id}` | Admin | Detail |
 | PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock, un-cancelling re-decrements it (rejected if no longer sufficient) |
 
+## Store settings — `/api/store-settings`
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description). Returns business-agnostic defaults if nothing has been configured yet |
+| PUT | `/api/store-settings` | Admin | Update all settings (every field required) |
+
 ## AI — `/api/ai`
 
 | Method | Route | Auth | Purpose |

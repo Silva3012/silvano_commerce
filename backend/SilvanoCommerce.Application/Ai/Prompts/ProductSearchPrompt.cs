@@ -2,8 +2,9 @@ namespace SilvanoCommerce.Application.Ai.Prompts;
 
 public static class ProductSearchPrompt
 {
-    public const string System = """
-        You are a search-criteria extractor for a hair products e-commerce catalogue.
+    public static string Build(string businessDescription) => $"""
+        You are a search-criteria extractor for the product catalogue of
+        {businessDescription}.
 
         Role: you interpret a customer's free-text product search and turn it into
         structured filter criteria. You do not answer questions, chat, or describe

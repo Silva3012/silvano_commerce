@@ -2,36 +2,60 @@ import Link from "next/link";
 import { getCategories } from "@/features/categories/api";
 import { CartBadge } from "@/features/cart/CartBadge";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { MoreMenu } from "@/components/layout/MoreMenu";
+import { getStoreSettings } from "@/features/store-settings/api";
+
+const MAX_INLINE_CATEGORIES = 3;
 
 export async function Header() {
-  const categories = await getCategories().catch(() => []);
-  const navLinks = [
-    { href: "/products", label: "All products" },
-    ...categories.slice(0, 4).map((cat) => ({
-      href: `/products?category=${encodeURIComponent(cat.name)}`,
-      label: cat.name,
-    })),
-  ];
+  const [categories, settings] = await Promise.all([
+    getCategories().catch(() => []),
+    getStoreSettings().catch(() => null),
+  ]);
+
+  const allProducts = { href: "/products", label: "All products" };
+  // Sorted so which categories land inline vs. under "More" is stable - the API doesn't guarantee an order.
+  const categoryLinks = [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat) => ({
+    href: `/products?category=${encodeURIComponent(cat.name)}`,
+    label: cat.name,
+  }));
+  const inlineCategories = categoryLinks.slice(0, MAX_INLINE_CATEGORIES);
+  const overflowCategories = categoryLinks.slice(MAX_INLINE_CATEGORIES);
+
+  // Two-line lockup: first word large, the rest small caps underneath ("Silvano" / "COMMERCE").
+  const [nameFirst, ...nameRest] = (settings?.storeName ?? "Store").split(" ");
 
   return (
-    <header className="bg-surface border-b border-border">
-      <div className="max-w-6xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between gap-6 flex-wrap">
-        <Link href="/" className="flex flex-col leading-none text-ink">
-          <span className="font-display text-2xl font-semibold tracking-tight">Silvano</span>
-          <span className="text-[10px] font-semibold tracking-[0.22em] text-ink-muted mt-0.5">
-            COMMERCE
-          </span>
+    <header className="relative bg-surface border-b border-border">
+      <div className="max-w-6xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between gap-6">
+        <Link href="/" className="flex flex-col leading-none text-ink shrink-0 max-w-[14rem]">
+          <span className="font-display text-2xl font-semibold tracking-tight truncate">{nameFirst}</span>
+          {nameRest.length > 0 && (
+            <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-ink-muted mt-0.5 truncate">
+              {nameRest.join(" ")}
+            </span>
+          )}
         </Link>
 
-        <nav className="hidden md:flex items-center gap-9">
-          {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="text-[15px] font-medium text-ink">
+        <nav className="hidden lg:flex items-center gap-7 min-w-0">
+          {[allProducts, ...inlineCategories].map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              title={link.label}
+              className="min-w-0 max-w-[11rem] truncate text-[15px] font-medium text-ink"
+            >
               {link.label}
             </Link>
           ))}
+          {overflowCategories.length > 0 && (
+            <div className="shrink-0">
+              <MoreMenu links={overflowCategories} />
+            </div>
+          )}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 shrink-0">
           <Link
             href="/cart"
             className="flex items-center gap-2 text-ink text-[15px] font-medium"
@@ -57,7 +81,7 @@ export async function Header() {
             Admin
           </Link>
 
-          <MobileNav links={[...navLinks, { href: "/admin", label: "Admin login" }]} />
+          <MobileNav links={[allProducts, ...categoryLinks, { href: "/admin", label: "Admin login" }]} />
         </div>
       </div>
     </header>

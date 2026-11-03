@@ -10,6 +10,7 @@ using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Domain.Entities;
 using Xunit;
 
@@ -70,6 +71,7 @@ namespace SilvanoCommerce.Application.Tests.Ai
                 new ProductService(dbContext),
                 new InventoryService(dbContext),
                 new OrderService(dbContext),
+                new StoreSettingsService(dbContext),
                 NullLogger<AiAdminAssistantService>.Instance);
         }
 

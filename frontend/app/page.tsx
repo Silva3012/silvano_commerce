@@ -2,11 +2,13 @@ import Link from "next/link";
 import { getProducts } from "@/features/products/api";
 import { getCategories } from "@/features/categories/api";
 import { ProductCard } from "@/features/products/ProductCard";
+import { getStoreSettings } from "@/features/store-settings/api";
 
 export default async function Home() {
-  const [products, categories] = await Promise.all([
+  const [products, categories, settings] = await Promise.all([
     getProducts(),
     getCategories().catch(() => []),
+    getStoreSettings(),
   ]);
   const highlights = products.slice(0, 4);
 
@@ -16,21 +18,19 @@ export default async function Home() {
         <section className="flex flex-wrap items-center gap-14 py-16 md:py-24">
           <div className="flex-1 min-w-[280px] basis-[440px] flex flex-col gap-6">
             <span className="text-[13px] font-semibold tracking-[0.14em] uppercase text-accent">
-              New season arrivals
+              {settings.heroEyebrow}
             </span>
-            <h1 className="font-display text-4xl md:text-5xl font-medium leading-tight">
-              Hair that
-              <br />
-              holds its shape.
+            <h1 className="font-display text-4xl md:text-5xl font-medium leading-tight max-w-md">
+              {settings.heroHeadline}
             </h1>
             <p className="text-ink-muted text-[17px] leading-relaxed max-w-md">
-              Quality hair products, sourced and sold with care.
+              {settings.heroSubtext}
             </p>
             <form action="/search" method="get" className="flex gap-2 max-w-md mt-2">
               <input
                 type="text"
                 name="q"
-                placeholder="Describe what you're looking for, e.g. straight black hair around 18 inches"
+                placeholder={settings.searchPlaceholder}
                 className="flex-1 border border-border rounded-lg px-3.5 py-2.5 text-sm bg-surface"
               />
               <button

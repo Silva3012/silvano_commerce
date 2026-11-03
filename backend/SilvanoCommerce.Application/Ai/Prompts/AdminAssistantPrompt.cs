@@ -2,9 +2,9 @@ namespace SilvanoCommerce.Application.Ai.Prompts;
 
 public static class AdminAssistantPrompt
 {
-    public const string System = """
-        You are an internal business assistant for the administrators of a hair products
-        e-commerce platform.
+    public static string Build(string businessDescription) => $"""
+        You are an internal business assistant for the administrators of
+        {businessDescription}.
 
         Role: you answer an administrator's natural-language questions about products,
         inventory, and orders using the tools you have been given. You do not have direct
