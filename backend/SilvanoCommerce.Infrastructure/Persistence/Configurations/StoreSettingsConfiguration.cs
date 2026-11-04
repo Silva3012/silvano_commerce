@@ -14,6 +14,8 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(s => s.HeroSubtext).IsRequired().HasMaxLength(500);
             builder.Property(s => s.SearchPlaceholder).IsRequired().HasMaxLength(200);
             builder.Property(s => s.BusinessDescription).IsRequired().HasMaxLength(500);
+
+            builder.HasIndex(s => s.StoreId).IsUnique();
         }
     }
 }

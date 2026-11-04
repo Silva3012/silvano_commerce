@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useStore } from "@/lib/use-store";
 import { login, LoginState } from "./actions";
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const store = useStore();
+  const [state, action, pending] = useActionState<LoginState, FormData>(login.bind(null, store), {});
 
   return (
     <form action={action} className="flex flex-col gap-4 max-w-sm">

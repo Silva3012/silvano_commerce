@@ -1,21 +1,22 @@
 import { apiFetch } from "@/lib/api-client";
+import { AdminSession } from "@/types/auth";
 import { InventoryRow } from "@/types/inventory";
 
-function authHeaders(token: string) {
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(session: AdminSession) {
+  return { Authorization: `Bearer ${session.token}` };
 }
 
-export function getAdminInventory(token: string): Promise<InventoryRow[]> {
-  return apiFetch<InventoryRow[]>("/api/inventory", {
-    headers: authHeaders(token),
+export function getAdminInventory(session: AdminSession): Promise<InventoryRow[]> {
+  return apiFetch<InventoryRow[]>(session.store, "/api/inventory", {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
 
-export function updateStock(token: string, productVariantId: string, quantity: number): Promise<InventoryRow> {
-  return apiFetch<InventoryRow>(`/api/inventory/${productVariantId}`, {
+export function updateStock(session: AdminSession, productVariantId: string, quantity: number): Promise<InventoryRow> {
+  return apiFetch<InventoryRow>(session.store, `/api/inventory/${productVariantId}`, {
     method: "PUT",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify({ quantity }),
   });
 }

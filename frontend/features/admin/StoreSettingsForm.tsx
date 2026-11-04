@@ -1,5 +1,6 @@
 "use client";
 
+import { useStore } from "@/lib/use-store";
 import { useActionState } from "react";
 import { FormState, updateStoreSettingsAction } from "./actions";
 import { StoreSettings } from "@/types/store-settings";
@@ -20,7 +21,8 @@ const fields: { name: keyof StoreSettings; label: string; hint?: string; multili
 ];
 
 export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(updateStoreSettingsAction, {});
+  const store = useStore();
+  const [state, formAction, pending] = useActionState<FormState, FormData>(updateStoreSettingsAction.bind(null, store), {});
 
   return (
     <form action={formAction} className="flex flex-col gap-4 max-w-lg">

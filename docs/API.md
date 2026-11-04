@@ -11,15 +11,27 @@ Deactivating a category hides its products without changing their own status, so
 category brings back exactly the ones that were showing before. A product can't be reactivated
 while its category is inactive (`400`).
 
+**Stores (multi-tenancy):** every endpoint except `/api/stores` belongs to one store and requires
+an `X-Store: {slug}` header (missing → `400`, unknown or inactive store → `404`). Each request only
+sees and changes its own store's data. A signed-in token is issued for one store (`store_id`
+claim), and using it with a different store's `X-Store` returns `403`. See
+[ADR-011](./decisions/ADR-011-multi-tenancy-shared-database.md).
+
 **Auth convention:** endpoints with no note are public. `Admin` means
 `[Authorize(Policy = "Admin")]` — a valid JWT bearer token with the `Admin` role, obtained from
 `POST /api/auth/login`.
+
+## Stores — `/api/stores`
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/stores/{slug}` | — | `{slug, name}` of an active store; `404` otherwise. No `X-Store` header needed |
 
 ## Auth — `/api/auth`
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/login` | — | `{email, password}` → `{accessToken, expiresAt, email, role}` |
+| POST | `/api/auth/login` | — | `{email, password}` → `{accessToken, expiresAt, email, role}`; signs in to the `X-Store` store only |
 | GET | `/api/auth/me` | Admin | Verify a token is still valid |
 
 ## Products — `/api/products`

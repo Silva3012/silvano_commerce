@@ -1,13 +1,14 @@
 import { apiFetch } from "@/lib/api-client";
+import { AdminSession } from "@/types/auth";
 import { Category } from "@/types/category";
 
-function authHeaders(token: string) {
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(session: AdminSession) {
+  return { Authorization: `Bearer ${session.token}` };
 }
 
-export function getAdminCategories(token: string): Promise<Category[]> {
-  return apiFetch<Category[]>("/api/categories?includeInactive=true", {
-    headers: authHeaders(token),
+export function getAdminCategories(session: AdminSession): Promise<Category[]> {
+  return apiFetch<Category[]>(session.store, "/api/categories?includeInactive=true", {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
@@ -17,24 +18,24 @@ export interface CategoryInput {
   description?: string;
 }
 
-export function createCategory(token: string, input: CategoryInput): Promise<Category> {
-  return apiFetch<Category>("/api/categories", {
+export function createCategory(session: AdminSession, input: CategoryInput): Promise<Category> {
+  return apiFetch<Category>(session.store, "/api/categories", {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify(input),
   });
 }
 
-export function deactivateCategory(token: string, id: string): Promise<void> {
-  return apiFetch<void>(`/api/categories/${id}`, {
+export function deactivateCategory(session: AdminSession, id: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/categories/${id}`, {
     method: "DELETE",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }
 
-export function reactivateCategory(token: string, id: string): Promise<void> {
-  return apiFetch<void>(`/api/categories/${id}/reactivate`, {
+export function reactivateCategory(session: AdminSession, id: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/categories/${id}/reactivate`, {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }

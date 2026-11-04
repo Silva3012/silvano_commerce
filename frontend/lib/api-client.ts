@@ -9,7 +9,11 @@ const API_BASE_URL = typeof window === "undefined"
     ? (process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172")
     : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172");
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * Every store-scoped API call names its store: the backend resolves the X-Store header to the
+ * store whose data the request may see, and rejects a sign-in token from a different store.
+ */
+export async function apiFetch<T>(store: string, path: string, init?: RequestInit): Promise<T> {
     // A FormData body (file uploads) must NOT get an explicit Content-Type - the browser sets
     // its own multipart boundary, which we'd otherwise override and break.
     const isFormData = init?.body instanceof FormData;
@@ -23,6 +27,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
         ...init,
         headers: {
             ...(isFormData ? {} : { "Content-Type": "application/json" }),
+            "X-Store": store,
             ...init?.headers,
         },
     });

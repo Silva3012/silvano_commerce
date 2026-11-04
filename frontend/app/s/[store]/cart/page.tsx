@@ -1,0 +1,178 @@
+"use client";
+
+import { useStore } from "@/lib/use-store";
+import { useState } from "react";
+import Link from "next/link";
+import { useCart } from "@/features/cart/CartContext";
+import { createOrder } from "@/features/orders/api";
+import { Order } from "@/types/order";
+import { storePath } from "@/lib/store-path";
+
+export default function CartPage() {
+  const store = useStore();
+  const { items, removeItem, updateQuantity, clearCart, totalPrice } = useCart();
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+
+  async function handleCheckout(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const order = await createOrder(store, {
+        customerName,
+        customerEmail,
+        items: items.map((item) => ({
+          productVariantId: item.productVariantId,
+          quantity: item.quantity,
+        })),
+      });
+      setConfirmedOrder(order);
+      clearCart();
+    } catch (err) {
+      setError(err instanceof Error ? err.message.replace(/^API error \d+: /, "") : "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (confirmedOrder) {
+    return (
+      <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-2">Order confirmed</h1>
+        <p className="text-sm text-ink-muted mb-6">
+          Order {confirmedOrder.id} &middot; Status: {confirmedOrder.status}
+        </p>
+
+        <div className="divide-y divide-border border border-border rounded-lg bg-surface">
+          {confirmedOrder.items.map((item) => (
+            <div key={item.id} className="p-4 flex items-center gap-4">
+              <div className="flex-1">
+                <p className="font-medium">{item.productName}</p>
+                <p className="text-sm text-ink-muted">{item.selectedVariation}</p>
+              </div>
+              <p className="text-sm text-ink-muted">x{item.quantity}</p>
+              <p className="w-24 text-right font-medium">R{item.subtotal.toFixed(2)}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 flex justify-end items-center gap-4">
+          <span className="text-ink-muted">Total</span>
+          <span className="text-xl font-semibold">R{confirmedOrder.totalAmount.toFixed(2)}</span>
+        </div>
+
+        <Link href={storePath(store, "/products")} className="inline-block mt-6 text-sm underline">
+          Continue shopping
+        </Link>
+      </main>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+        <h1 className="font-display text-2xl font-medium mb-4">Cart</h1>
+        <p className="text-ink-muted">Your cart is empty.</p>
+        <Link href={storePath(store, "/products")} className="inline-block mt-4 text-sm underline">
+          Browse products
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
+      <h1 className="font-display text-2xl font-medium mb-6">Cart</h1>
+
+      <div className="divide-y divide-border border border-border rounded-lg bg-surface">
+        {items.map((item) => (
+          <div key={item.productVariantId} className="p-4 flex items-center gap-4">
+            <div className="flex-1">
+              <Link href={storePath(store, `/products/${item.productId}`)} className="font-medium hover:underline">
+                {item.productName}
+              </Link>
+              <p className="text-sm text-ink-muted">{item.selectedVariation}</p>
+              <p className="text-sm text-ink-muted">R{item.unitPrice.toFixed(2)} each</p>
+            </div>
+            <input
+              type="number"
+              min={1}
+              value={item.quantity}
+              onChange={(e) => updateQuantity(item.productVariantId, Number(e.target.value))}
+              className="w-16 border border-border rounded-lg px-2 py-1 text-sm text-center"
+            />
+            <p className="w-24 text-right font-medium">R{(item.unitPrice * item.quantity).toFixed(2)}</p>
+            <button
+              type="button"
+              onClick={() => removeItem(item.productVariantId)}
+              className="text-sm text-ink-muted hover:text-accent"
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex justify-end items-center gap-4">
+        <span className="text-ink-muted">Total</span>
+        <span className="text-xl font-semibold">R{totalPrice.toFixed(2)}</span>
+      </div>
+
+      {!checkingOut ? (
+        <div className="mt-6 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setCheckingOut(true)}
+            className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white"
+          >
+            Checkout
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleCheckout} className="mt-6 border border-border rounded-lg bg-surface p-5 space-y-3.5">
+          <h2 className="font-medium">Your details</h2>
+          <div>
+            <label htmlFor="customerName" className="block text-sm text-ink-muted mb-1">
+              Name
+            </label>
+            <input
+              id="customerName"
+              type="text"
+              required
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="customerEmail" className="block text-sm text-ink-muted mb-1">
+              Email
+            </label>
+            <input
+              id="customerEmail"
+              type="email"
+              required
+              value={customerEmail}
+              onChange={(e) => setCustomerEmail(e.target.value)}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white disabled:opacity-40"
+          >
+            {submitting ? "Placing order..." : "Place order"}
+          </button>
+        </form>
+      )}
+    </main>
+  );
+}

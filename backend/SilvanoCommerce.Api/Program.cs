@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SilvanoCommerce.Api.Auth;
+using SilvanoCommerce.Api.Tenancy;
+using SilvanoCommerce.Application.Stores;
+using SilvanoCommerce.Infrastructure.Tenancy;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
@@ -37,6 +40,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
+builder.Services.AddScoped<ITenantContext, TenantContext>();
+builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();
@@ -113,7 +118,7 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/openapi/v1.json", "SilvanoCommerce.Api v1");
     });
     using var devScope = app.Services.CreateScope();
-    await DbSeeder.SeedAsync(devScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>());
+    await DbSeeder.SeedAsync(await DefaultStoreDbContextAsync(devScope));
 }
 
 // Bootstraps the first admin account in every environment (idempotent - a no-op once that
@@ -128,7 +133,7 @@ if (app.Environment.IsDevelopment())
     if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
     {
         await DbSeeder.SeedAdminAsync(
-            adminScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>(),
+            await DefaultStoreDbContextAsync(adminScope),
             adminScope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             adminEmail,
             adminPassword);
@@ -138,9 +143,23 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
+// After authentication (it checks the token's store claim), before authorization and endpoints.
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+// Startup seeding runs outside any request, so it has no store until one is set explicitly. The
+// default store is created by the AddStores migration (existing single-store data was backfilled
+// into it).
+async Task<SilvanoCommerceDbContext> DefaultStoreDbContextAsync(IServiceScope scope)
+{
+    var slug = app.Configuration["Tenancy:DefaultStoreSlug"] ?? "silvano";
+    var store = await scope.ServiceProvider.GetRequiredService<StoreService>().GetBySlugAsync(slug)
+        ?? throw new InvalidOperationException($"Default store '{slug}' does not exist.");
+    scope.ServiceProvider.GetRequiredService<ITenantContext>().SetStore(store.Id);
+    return scope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>();
+}
 
 // Makes the top-level-statement Program type referenceable by WebApplicationFactory<Program>
 // in SilvanoCommerce.IntegrationTests - no runtime behavior change.

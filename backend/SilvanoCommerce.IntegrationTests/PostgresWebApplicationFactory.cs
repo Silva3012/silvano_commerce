@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using SilvanoCommerce.Infrastructure.Persistence;
+using SilvanoCommerce.Infrastructure.Tenancy;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -17,6 +18,18 @@ namespace SilvanoCommerce.IntegrationTests
     public class PostgresWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16").Build();
+
+        /// <summary>The store the AddStores migration creates and dev seeding fills.</summary>
+        public const string DefaultStoreSlug = "silvano";
+
+        /// <summary>Every store-scoped API call must name its store; tests target the default one unless they say otherwise.</summary>
+        protected override void ConfigureClient(HttpClient client)
+        {
+            base.ConfigureClient(client);
+            client.DefaultRequestHeaders.Add("X-Store", DefaultStoreSlug);
+        }
+
+        public string ConnectionString => _postgres.GetConnectionString();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -39,7 +52,7 @@ namespace SilvanoCommerce.IntegrationTests
             var options = new DbContextOptionsBuilder<SilvanoCommerceDbContext>()
                 .UseNpgsql(_postgres.GetConnectionString())
                 .Options;
-            await using var db = new SilvanoCommerceDbContext(options);
+            await using var db = new SilvanoCommerceDbContext(options, new TenantContext());
             await db.Database.MigrateAsync();
         }
 

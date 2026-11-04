@@ -3,7 +3,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { CartItem } from "@/types/cart";
 
-const STORAGE_KEY = "silvano-cart";
+// One cart per store: items (and their prices) only make sense in the store they came from.
+function storageKey(store: string) {
+  return `silvano-cart:${store}`;
+}
 
 interface CartContextValue {
   items: CartItem[];
@@ -17,24 +20,24 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-function loadCart(): CartItem[] {
+function loadCart(store: string): CartItem[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey(store));
     return raw ? (JSON.parse(raw) as CartItem[]) : [];
   } catch {
     return [];
   }
 }
 
-function saveCart(items: CartItem[]) {
+function saveCart(store: string, items: CartItem[]) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    window.localStorage.setItem(storageKey(store), JSON.stringify(items));
   } catch {
     // ignore (private browsing, storage disabled, etc.)
   }
 }
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ store, children }: { store: string; children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const hasLoaded = useRef(false);
 
@@ -43,15 +46,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // which doesn't exist when this client component is executed during SSR - this has to
     // stay deferred to an effect, which only ever runs after mount on the client.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setItems(loadCart());
+    setItems(loadCart(store));
     hasLoaded.current = true;
-  }, []);
+  }, [store]);
 
   useEffect(() => {
     if (hasLoaded.current) {
-      saveCart(items);
+      saveCart(store, items);
     }
-  }, [items]);
+  }, [store, items]);
 
   function addItem(item: CartItem) {
     setItems((current) => {

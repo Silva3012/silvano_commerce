@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Product } from "@/types/product";
+import { storePath } from "@/lib/store-path";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ store, product }: { store: string; product: Product }) {
   return (
-    <Link href={`/products/${product.id}`} className="block w-full text-ink">
+    <Link href={storePath(store, `/products/${product.id}`)} className="block w-full text-ink">
       {product.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- remote blob storage URLs, not a local/optimizable asset
         <img

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { storePath } from "@/lib/store-path";
 import { requireAdminToken } from "./require-token";
 import {
   createProduct as apiCreateProduct,
@@ -53,73 +54,74 @@ function readProductInput(formData: FormData): ProductInput {
   };
 }
 
-export async function createProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const token = await requireAdminToken();
+export async function createProductAction(store: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireAdminToken(store);
   let product;
   try {
-    product = await apiCreateProduct(token, readProductInput(formData));
+    product = await apiCreateProduct(session, readProductInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
   // Straight to the edit page, not the list - image upload and variants both require a product
   // id to already exist, so this is the first point either becomes possible.
-  redirect(`/admin/products/${product.id}/edit`);
+  redirect(storePath(store, `/admin/products/${product.id}/edit`));
 }
 
-export async function updateProductAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const token = await requireAdminToken();
+export async function updateProductAction(store: string, id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireAdminToken(store);
   try {
-    await apiUpdateProduct(token, id, readProductInput(formData));
+    await apiUpdateProduct(session, id, readProductInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect("/admin/products");
+  redirect(storePath(store, "/admin/products"));
 }
 
-export async function deactivateProductAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function deactivateProductAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const id = String(formData.get("id") ?? "");
-  await apiDeactivateProduct(token, id);
-  redirect("/admin/products");
+  await apiDeactivateProduct(session, id);
+  redirect(storePath(store, "/admin/products"));
 }
 
-export async function reactivateProductAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function reactivateProductAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const id = String(formData.get("id") ?? "");
   // The backend rejects reactivation while the product's category is inactive - show that
   // message on the list instead of letting the throw become Next's error page.
   let error: string | undefined;
   try {
-    await apiReactivateProduct(token, id);
+    await apiReactivateProduct(session, id);
   } catch (err) {
     error = errorMessage(err);
   }
-  redirect(error ? `/admin/products?error=${encodeURIComponent(error)}` : "/admin/products");
+  redirect(storePath(store, error ? `/admin/products?error=${encodeURIComponent(error)}` : "/admin/products"));
 }
 
 export async function uploadProductImageAction(
+  store: string,
   productId: string,
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const token = await requireAdminToken();
+  const session = await requireAdminToken(store);
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     return { error: "Choose an image file first." };
   }
   try {
-    await apiUploadProductImage(token, productId, file);
+    await apiUploadProductImage(session, productId, file);
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect(`/admin/products/${productId}/edit`);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
-export async function removeProductImageAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function removeProductImageAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const productId = String(formData.get("productId") ?? "");
-  await apiRemoveProductImage(token, productId);
-  redirect(`/admin/products/${productId}/edit`);
+  await apiRemoveProductImage(session, productId);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
 function readCategoryInput(formData: FormData): CategoryInput {
@@ -129,28 +131,28 @@ function readCategoryInput(formData: FormData): CategoryInput {
   };
 }
 
-export async function createCategoryAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const token = await requireAdminToken();
+export async function createCategoryAction(store: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireAdminToken(store);
   try {
-    await apiCreateCategory(token, readCategoryInput(formData));
+    await apiCreateCategory(session, readCategoryInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect("/admin/categories");
+  redirect(storePath(store, "/admin/categories"));
 }
 
-export async function deactivateCategoryAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function deactivateCategoryAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const id = String(formData.get("id") ?? "");
-  await apiDeactivateCategory(token, id);
-  redirect("/admin/categories");
+  await apiDeactivateCategory(session, id);
+  redirect(storePath(store, "/admin/categories"));
 }
 
-export async function reactivateCategoryAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function reactivateCategoryAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const id = String(formData.get("id") ?? "");
-  await apiReactivateCategory(token, id);
-  redirect("/admin/categories");
+  await apiReactivateCategory(session, id);
+  redirect(storePath(store, "/admin/categories"));
 }
 
 function readVariantInput(formData: FormData): VariantInput {
@@ -164,78 +166,81 @@ function readVariantInput(formData: FormData): VariantInput {
 }
 
 export async function createVariantAction(
+  store: string,
   productId: string,
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const token = await requireAdminToken();
+  const session = await requireAdminToken(store);
   try {
-    await apiCreateVariant(token, productId, readVariantInput(formData));
+    await apiCreateVariant(session, productId, readVariantInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect(`/admin/products/${productId}/edit`);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
 export async function updateVariantAction(
+  store: string,
   productId: string,
   variantId: string,
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const token = await requireAdminToken();
+  const session = await requireAdminToken(store);
   try {
-    await apiUpdateVariant(token, productId, variantId, readVariantInput(formData));
+    await apiUpdateVariant(session, productId, variantId, readVariantInput(formData));
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect(`/admin/products/${productId}/edit`);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
-export async function deactivateVariantAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function deactivateVariantAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const productId = String(formData.get("productId") ?? "");
   const variantId = String(formData.get("variantId") ?? "");
-  await apiDeactivateVariant(token, productId, variantId);
-  redirect(`/admin/products/${productId}/edit`);
+  await apiDeactivateVariant(session, productId, variantId);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
-export async function reactivateVariantAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function reactivateVariantAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const productId = String(formData.get("productId") ?? "");
   const variantId = String(formData.get("variantId") ?? "");
-  await apiReactivateVariant(token, productId, variantId);
-  redirect(`/admin/products/${productId}/edit`);
+  await apiReactivateVariant(session, productId, variantId);
+  redirect(storePath(store, `/admin/products/${productId}/edit`));
 }
 
 export async function updateOrderStatusAction(
+  store: string,
   orderId: string,
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const token = await requireAdminToken();
+  const session = await requireAdminToken(store);
   const status = String(formData.get("status") ?? "");
   try {
-    await apiUpdateOrderStatus(token, orderId, status);
+    await apiUpdateOrderStatus(session, orderId, status);
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect(`/admin/orders/${orderId}`);
+  redirect(storePath(store, `/admin/orders/${orderId}`));
 }
 
-export async function updateStockAction(formData: FormData): Promise<void> {
-  const token = await requireAdminToken();
+export async function updateStockAction(store: string, formData: FormData): Promise<void> {
+  const session = await requireAdminToken(store);
   const productVariantId = String(formData.get("productVariantId") ?? "");
   const quantity = Number(formData.get("quantity"));
-  await apiUpdateStock(token, productVariantId, quantity);
-  redirect("/admin/inventory");
+  await apiUpdateStock(session, productVariantId, quantity);
+  redirect(storePath(store, "/admin/inventory"));
 }
 
-export async function updateStoreSettingsAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const token = await requireAdminToken();
+export async function updateStoreSettingsAction(store: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireAdminToken(store);
   const field = (name: string) => String(formData.get(name) ?? "").trim();
   try {
-    await apiUpdateStoreSettings(token, {
+    await apiUpdateStoreSettings(session, {
       storeName: field("storeName"),
       heroEyebrow: field("heroEyebrow"),
       heroHeadline: field("heroHeadline"),
@@ -246,20 +251,21 @@ export async function updateStoreSettingsAction(_prev: FormState, formData: Form
   } catch (err) {
     return { error: errorMessage(err) };
   }
-  redirect("/admin/settings?saved=1");
+  redirect(storePath(store, "/admin/settings?saved=1"));
 }
 
 export async function askAdminAssistantAction(
+  store: string,
   _prev: AdminAssistantFormState,
   formData: FormData
 ): Promise<AdminAssistantFormState> {
-  const token = await requireAdminToken();
+  const session = await requireAdminToken(store);
   const question = String(formData.get("question") ?? "").trim();
   if (!question) {
     return { error: "Enter a question first." };
   }
   try {
-    const result = await apiAskAdminAssistant(token, question);
+    const result = await apiAskAdminAssistant(session, question);
     return { answer: result.answer, toolCalls: result.toolCalls };
   } catch (err) {
     return { error: errorMessage(err) };

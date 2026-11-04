@@ -4,19 +4,20 @@ import { CartBadge } from "@/features/cart/CartBadge";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { MoreMenu } from "@/components/layout/MoreMenu";
 import { getStoreSettings } from "@/features/store-settings/api";
+import { storePath } from "@/lib/store-path";
 
 const MAX_INLINE_CATEGORIES = 3;
 
-export async function Header() {
+export async function Header({ store }: { store: string }) {
   const [categories, settings] = await Promise.all([
-    getCategories().catch(() => []),
-    getStoreSettings().catch(() => null),
+    getCategories(store).catch(() => []),
+    getStoreSettings(store).catch(() => null),
   ]);
 
-  const allProducts = { href: "/products", label: "All products" };
+  const allProducts = { href: storePath(store, "/products"), label: "All products" };
   // Sorted so which categories land inline vs. under "More" is stable - the API doesn't guarantee an order.
   const categoryLinks = [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat) => ({
-    href: `/products?category=${encodeURIComponent(cat.name)}`,
+    href: storePath(store, `/products?category=${encodeURIComponent(cat.name)}`),
     label: cat.name,
   }));
   const inlineCategories = categoryLinks.slice(0, MAX_INLINE_CATEGORIES);
@@ -28,7 +29,7 @@ export async function Header() {
   return (
     <header className="relative bg-surface border-b border-border">
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between gap-6">
-        <Link href="/" className="flex flex-col leading-none text-ink shrink-0 max-w-[14rem]">
+        <Link href={storePath(store, "/")} className="flex flex-col leading-none text-ink shrink-0 max-w-[14rem]">
           <span className="font-display text-2xl font-semibold tracking-tight truncate">{nameFirst}</span>
           {nameRest.length > 0 && (
             <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-ink-muted mt-0.5 truncate">
@@ -57,7 +58,7 @@ export async function Header() {
 
         <div className="flex items-center gap-4 shrink-0">
           <Link
-            href="/cart"
+            href={storePath(store, "/cart")}
             className="flex items-center gap-2 text-ink text-[15px] font-medium"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -71,7 +72,7 @@ export async function Header() {
           <span className="w-px h-6 bg-border hidden sm:block" aria-hidden="true" />
 
           <Link
-            href="/admin"
+            href={storePath(store, "/admin")}
             className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border text-ink text-[13px] font-medium"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -81,7 +82,7 @@ export async function Header() {
             Admin
           </Link>
 
-          <MobileNav links={[allProducts, ...categoryLinks, { href: "/admin", label: "Admin login" }]} />
+          <MobileNav links={[allProducts, ...categoryLinks, { href: storePath(store, "/admin"), label: "Admin login" }]} />
         </div>
       </div>
     </header>

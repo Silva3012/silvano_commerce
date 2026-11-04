@@ -24,6 +24,8 @@ namespace SilvanoCommerce.Api.Auth
                     new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                     new Claim(ClaimTypes.Email, user.Email),
                     new Claim(ClaimTypes.Role, user.Role.ToString()),
+                    // Binds the token to one store; TenantResolutionMiddleware rejects it on any other.
+                    new Claim(TenantClaims.StoreId, user.StoreId.ToString()),
                 ]),
                 Issuer = _options.Issuer,
                 Audience = _options.Audience,

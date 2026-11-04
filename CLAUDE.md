@@ -279,6 +279,32 @@ logo, and all three AI system prompts hardcoded it (the prompts also broke this 
 - Reactivating a product in an inactive category is rejected (`ValidationException` → 400), same rule create/update already enforced. The admin products list shows the message, and badges active products hidden by an inactive category ("Hidden: category inactive").
 - Known, not fixed here: the product detail page blocks for the full AI recommendations call (measured 2–5s vs 0.02s for the list page), which also makes the `products`/`cart` e2e specs flaky when Anthropic is slow (their 5s URL check times out).
 
+**Post-roadmap: onboarding (multi-tenant platform), Phase 1 of 4 — tenancy foundation, complete.** The approved
+plan (self-service store signup, Owner + Staff roles, optional per-store customer accounts, real email via Azure
+Communication Services, path-based `/s/{slug}` store URLs, no platform super-admin yet) ships in four phases:
+1 tenancy foundation, 2 email, 3 store-owner signup/roles/invites/admin password reset, 4 customer accounts.
+Phase 1 (see ADR-011):
+- `Store` entity (`Slug`, `Name`, `Status` PendingVerification/Active); `StoreId` on 9 entities via `IStoreOwned`.
+  Uniqueness per store: (StoreId, Sku), (StoreId, Email) for customers and users, StoreId on StoreSettings.
+  Migration `AddStores` backfills all existing rows into default store `silvano` (id `5110a000-…-000000000001`).
+- Isolation lives in `SilvanoCommerceDbContext`: global query filter on every `IStoreOwned` (fails closed with no
+  store), and a `SaveChanges` guard that stamps `StoreId` and refuses cross-store writes. Scoped `ITenantContext`.
+  Code outside a request (seeding, admin bootstrap) must set the store explicitly — `Program.cs`'s
+  `DefaultStoreDbContextAsync` does this.
+- `TenantResolutionMiddleware` (after authentication, before authorization): `X-Store` header required on `/api/*`
+  except `/api/stores` (400 missing / 404 unknown-or-inactive / 403 token `store_id` mismatch). JWT carries
+  `store_id`. New public `GET /api/stores/{slug}`.
+- Frontend: everything moved under `app/s/[store]/`; root `/` redirects to `DEFAULT_STORE_SLUG` (default `silvano`)
+  until Phase 3's landing page. `apiFetch(store, path)` sends `X-Store`; admin API helpers take an
+  `AdminSession { store, token }`; server actions take the store as their first, bound argument;
+  `storePath(store, path)` for links, `useStore()` in client components. Admin cookie path-scoped to `/s/{slug}`;
+  proxy matcher `/s/:store/admin/:path*`; cart `localStorage` key per store; store layout 404s unknown stores.
+- Tests: 9 `TenantIsolationTests` on real Postgres (second store reusing a SKU and the admin email; list/detail/
+  update/deactivate/order-status/orders/inventory isolation, cross-store token 403, unknown 404, missing header
+  400, new-row stamping, AI admin tools only see their store). Mutation-checked: disabling the query filter fails
+  10 of 17. Totals: 116 unit + 17 integration, all passing; all 4 Playwright specs pass on the Docker stack.
+- Existing admin tokens lack `store_id`, so admins must sign in again after deploying this.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

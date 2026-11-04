@@ -1,10 +1,12 @@
 "use client";
 
+import { useStore } from "@/lib/use-store";
 import { useActionState } from "react";
 import { FormState, createCategoryAction } from "./actions";
 
 export function CategoryForm() {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(createCategoryAction, {});
+  const store = useStore();
+  const [state, formAction, pending] = useActionState<FormState, FormData>(createCategoryAction.bind(null, store), {});
 
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
