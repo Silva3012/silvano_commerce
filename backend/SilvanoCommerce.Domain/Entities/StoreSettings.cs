@@ -1,8 +1,9 @@
 namespace SilvanoCommerce.Domain.Entities
 {
-    public class StoreSettings
+    public class StoreSettings : IStoreOwned
     {
         public Guid Id { get; set; }
+        public Guid StoreId { get; set; }
         public string StoreName { get; set; } = string.Empty;
         public string HeroEyebrow { get; set; } = string.Empty;
         public string HeroHeadline { get; set; } = string.Empty;

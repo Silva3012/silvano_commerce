@@ -33,15 +33,13 @@ param ghcrPat string
 @secure()
 param jwtSecret string
 
-param adminEmail string
-
-@secure()
-param adminPassword string
-
 @secure()
 param anthropicApiKey string
 
 param anthropicModel string = 'claude-opus-5-5'
+
+@description('Where Azure Communication Services stores email data at rest. Must be the same for the email service and the communication service.')
+param emailDataLocation string = 'Africa'
 
 var namePrefix = 'silvano-${environmentName}'
 
@@ -76,6 +74,35 @@ resource productImagesContainer 'Microsoft.Storage/storageAccounts/blobServices/
 }
 
 var storageConnectionString = 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
+
+// Transactional email (verification, password reset, invites). An Azure-managed sending domain
+// (DoNotReply@<guid>.azurecomm.net) needs no DNS setup; a custom domain can replace it later.
+resource emailService 'Microsoft.Communication/emailServices@2023-04-01' = {
+  name: 'email-${namePrefix}'
+  location: 'global'
+  properties: {
+    dataLocation: emailDataLocation
+  }
+}
+
+resource emailDomain 'Microsoft.Communication/emailServices/domains@2023-04-01' = {
+  parent: emailService
+  name: 'AzureManagedDomain'
+  location: 'global'
+  properties: {
+    domainManagement: 'AzureManaged'
+    userEngagementTracking: 'Disabled'
+  }
+}
+
+resource communicationService 'Microsoft.Communication/communicationServices@2023-04-01' = {
+  name: 'acs-${namePrefix}'
+  location: 'global'
+  properties: {
+    dataLocation: emailDataLocation
+    linkedDomains: [emailDomain.id]
+  }
+}
 
 resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: 'cae-${namePrefix}'
@@ -152,9 +179,9 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         { name: 'ghcr-pat', value: ghcrPat }
         { name: 'db-connection-string', value: 'Host=${postgresServerFqdn};Port=5432;Database=${postgresDatabaseName};Username=${postgresAdminLogin};Password=${postgresAdminPassword};Ssl Mode=Require' }
         { name: 'jwt-secret', value: jwtSecret }
-        { name: 'admin-password', value: adminPassword }
         { name: 'anthropic-api-key', value: anthropicApiKey }
         { name: 'storage-connection-string', value: storageConnectionString }
+        { name: 'email-connection-string', value: communicationService.listKeys().primaryConnectionString }
       ]
     }
     template: {
@@ -170,13 +197,16 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ConnectionStrings__Default', secretRef: 'db-connection-string' }
             { name: 'Jwt__Secret', secretRef: 'jwt-secret' }
-            { name: 'Admin__Email', value: adminEmail }
-            { name: 'Admin__Password', secretRef: 'admin-password' }
+            // Emailed links (store verification, staff invites, password resets) open the frontend.
+            { name: 'Frontend__BaseUrl', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
             { name: 'Ai__Provider', value: 'Anthropic' }
             { name: 'Ai__Model', value: anthropicModel }
             { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }
             { name: 'Storage__ConnectionString', secretRef: 'storage-connection-string' }
             { name: 'Storage__ContainerName', value: 'product-images' }
+            { name: 'Email__Provider', value: 'AzureCommunicationServices' }
+            { name: 'Email__AzureCommunicationServices__ConnectionString', secretRef: 'email-connection-string' }
+            { name: 'Email__FromAddress', value: 'DoNotReply@${emailDomain.properties.mailFromSenderDomain}' }
             // Resolved from the frontend app declared above - Bicep orders this deployment
             // so the frontend app's FQDN is known before the API app is created/updated.
             { name: 'Cors__AllowedOrigins__0', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }

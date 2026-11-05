@@ -1,8 +1,8 @@
 import { getRecommendations } from "@/features/ai-recommendations/api";
 import { ProductCard } from "@/features/products/ProductCard";
 
-export async function RecommendedProducts({ productId }: { productId: string }) {
-  const products = await getRecommendations(productId).catch(() => []);
+export async function RecommendedProducts({ store, productId }: { store: string; productId: string }) {
+  const products = await getRecommendations(store, productId).catch(() => []);
 
   if (products.length === 0) {
     return null;
@@ -13,7 +13,7 @@ export async function RecommendedProducts({ productId }: { productId: string }) 
       <h2 className="font-display text-2xl font-medium">You may also like</h2>
       <div className="grid gap-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard store={store} key={product.id} product={product} />
         ))}
       </div>
     </section>

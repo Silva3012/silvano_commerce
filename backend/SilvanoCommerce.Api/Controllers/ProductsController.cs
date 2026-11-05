@@ -1,8 +1,8 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
 {
@@ -23,18 +23,18 @@ namespace SilvanoCommerce.Api.Controllers
         {
             var filter = new ProductFilter(
                 category, colour, texture, minLength, maxLength, maxPrice,
-                IncludeInactive: includeInactive && User.IsInRole("Admin"));
+                IncludeInactive: includeInactive && User.IsStoreAdmin());
             return Ok(await productService.GetAllProductsAsync(filter, cancellationToken));
         }
 
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<ProductDetailDto>> GetProductById(Guid id, [FromQuery] bool includeInactive, CancellationToken cancellationToken)
         {
-            var product = await productService.GetProductByIdAsync(id, includeInactive && User.IsInRole("Admin"), cancellationToken);
+            var product = await productService.GetProductByIdAsync(id, includeInactive && User.IsStoreAdmin(), cancellationToken);
             return product is null ? NotFound() : Ok(product);
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPost]
         public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductRequest request, CancellationToken cancellationToken)
         {
@@ -49,7 +49,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPut("{id:guid}")]
         public async Task<ActionResult<ProductDto>> UpdateProduct(Guid id, UpdateProductRequest request, CancellationToken cancellationToken)
         {
@@ -67,7 +67,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeactivateProduct(Guid id, CancellationToken cancellationToken)
         {
@@ -82,7 +82,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPost("{id:guid}/reactivate")]
         public async Task<IActionResult> ReactivateProduct(Guid id, CancellationToken cancellationToken)
         {
@@ -101,7 +101,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPost("{id:guid}/image")]
         [RequestSizeLimit(5_000_000)]
         public async Task<ActionResult<ProductDto>> UploadProductImage(Guid id, IFormFile file, CancellationToken cancellationToken)
@@ -127,7 +127,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpDelete("{id:guid}/image")]
         public async Task<IActionResult> DeleteProductImage(Guid id, CancellationToken cancellationToken)
         {

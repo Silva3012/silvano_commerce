@@ -1,28 +1,29 @@
 import { apiFetch } from "@/lib/api-client";
+import { AdminSession } from "@/types/auth";
 import { Order } from "@/types/order";
 
-function authHeaders(token: string) {
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(session: AdminSession) {
+  return { Authorization: `Bearer ${session.token}` };
 }
 
-export function getAdminOrders(token: string): Promise<Order[]> {
-  return apiFetch<Order[]>("/api/orders", {
-    headers: authHeaders(token),
+export function getAdminOrders(session: AdminSession): Promise<Order[]> {
+  return apiFetch<Order[]>(session.store, "/api/orders", {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
 
-export function getAdminOrder(token: string, id: string): Promise<Order> {
-  return apiFetch<Order>(`/api/orders/${id}`, {
-    headers: authHeaders(token),
+export function getAdminOrder(session: AdminSession, id: string): Promise<Order> {
+  return apiFetch<Order>(session.store, `/api/orders/${id}`, {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
 
-export function updateOrderStatus(token: string, id: string, status: string): Promise<Order> {
-  return apiFetch<Order>(`/api/orders/${id}/status`, {
+export function updateOrderStatus(session: AdminSession, id: string, status: string): Promise<Order> {
+  return apiFetch<Order>(session.store, `/api/orders/${id}/status`, {
     method: "PUT",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify({ status }),
   });
 }

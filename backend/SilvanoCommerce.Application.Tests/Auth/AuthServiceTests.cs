@@ -12,7 +12,7 @@ namespace SilvanoCommerce.Application.Tests.Auth
     {
         private class FakeTokenGenerator : ITokenGenerator
         {
-            public AccessToken Generate(User user) => new($"token-for-{user.Email}", DateTime.UtcNow.AddHours(1));
+            public AccessToken Generate(TokenSubject subject) => new($"token-for-{subject.Email}", DateTime.UtcNow.AddHours(1));
         }
 
         private static IAppDbContext CreateContext(string dbName)
@@ -34,7 +34,7 @@ namespace SilvanoCommerce.Application.Tests.Auth
                 Id = Guid.NewGuid(),
                 Email = email,
                 PasswordHash = hasher.Hash(password),
-                Role = UserRole.Admin,
+                Role = UserRole.Owner,
             });
             await dbContext.SaveChangesAsync();
 
@@ -50,7 +50,7 @@ namespace SilvanoCommerce.Application.Tests.Auth
 
             Assert.NotNull(result);
             Assert.Equal("token-for-admin@example.com", result!.AccessToken);
-            Assert.Equal("Admin", result.Role);
+            Assert.Equal("Owner", result.Role);
         }
 
         [Fact]

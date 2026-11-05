@@ -1,10 +1,8 @@
 import "server-only";
-import { redirect } from "next/navigation";
-import { getAdminToken, requireAdmin } from "@/features/auth/session";
+import { requireAdmin } from "@/features/auth/session";
+import { AdminSession } from "@/types/auth";
 
-export async function requireAdminToken(): Promise<string> {
-  await requireAdmin();
-  const token = await getAdminToken();
-  if (!token) redirect("/admin/login");
-  return token;
+export async function requireAdminToken(store: string): Promise<AdminSession> {
+  const { token } = await requireAdmin(store);
+  return { store, token };
 }

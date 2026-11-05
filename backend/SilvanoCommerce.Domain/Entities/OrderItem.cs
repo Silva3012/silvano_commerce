@@ -1,9 +1,10 @@
 
 namespace SilvanoCommerce.Domain.Entities
 {
-    public class OrderItem
+    public class OrderItem : IStoreOwned
     {
         public Guid Id { get; set; }
+        public Guid StoreId { get; set; }
         public Guid OrderId { get; set; }
         public Guid ProductVariantId { get; set; }
         public int Quantity { get; set; }

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("admin functionality: unauthenticated redirect, login, and real product list", async ({ page }) => {
-  await page.goto("/admin");
+  await page.goto("/s/silvano/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
 
   // Seeded dev-only admin credential, already committed in appsettings.Development.json.

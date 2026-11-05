@@ -279,6 +279,103 @@ logo, and all three AI system prompts hardcoded it (the prompts also broke this 
 - Reactivating a product in an inactive category is rejected (`ValidationException` → 400), same rule create/update already enforced. The admin products list shows the message, and badges active products hidden by an inactive category ("Hidden: category inactive").
 - Known, not fixed here: the product detail page blocks for the full AI recommendations call (measured 2–5s vs 0.02s for the list page), which also makes the `products`/`cart` e2e specs flaky when Anthropic is slow (their 5s URL check times out).
 
+**Post-roadmap: onboarding (multi-tenant platform), Phase 1 of 4 — tenancy foundation, complete.** The approved
+plan (self-service store signup, Owner + Staff roles, optional per-store customer accounts, real email via Azure
+Communication Services, path-based `/s/{slug}` store URLs, no platform super-admin yet) ships in four phases:
+1 tenancy foundation, 2 email, 3 store-owner signup/roles/invites/admin password reset, 4 customer accounts.
+Phase 1 (see ADR-011):
+- `Store` entity (`Slug`, `Name`, `Status` PendingVerification/Active); `StoreId` on 9 entities via `IStoreOwned`.
+  Uniqueness per store: (StoreId, Sku), (StoreId, Email) for customers and users, StoreId on StoreSettings.
+  Migration `AddStores` backfills all existing rows into default store `silvano` (id `5110a000-…-000000000001`).
+- Isolation lives in `SilvanoCommerceDbContext`: global query filter on every `IStoreOwned` (fails closed with no
+  store), and a `SaveChanges` guard that stamps `StoreId` and refuses cross-store writes. Scoped `ITenantContext`.
+  Code outside a request (seeding, admin bootstrap) must set the store explicitly — `Program.cs`'s
+  `DefaultStoreDbContextAsync` does this.
+- `TenantResolutionMiddleware` (after authentication, before authorization): `X-Store` header required on `/api/*`
+  except `/api/stores` (400 missing / 404 unknown-or-inactive / 403 token `store_id` mismatch). JWT carries
+  `store_id`. New public `GET /api/stores/{slug}`.
+- Frontend: everything moved under `app/s/[store]/`; root `/` redirects to `DEFAULT_STORE_SLUG` (default `silvano`)
+  until Phase 3's landing page. `apiFetch(store, path)` sends `X-Store`; admin API helpers take an
+  `AdminSession { store, token }`; server actions take the store as their first, bound argument;
+  `storePath(store, path)` for links, `useStore()` in client components. Admin cookie path-scoped to `/s/{slug}`;
+  proxy matcher `/s/:store/admin/:path*`; cart `localStorage` key per store; store layout 404s unknown stores.
+- Tests: 9 `TenantIsolationTests` on real Postgres (second store reusing a SKU and the admin email; list/detail/
+  update/deactivate/order-status/orders/inventory isolation, cross-store token 403, unknown 404, missing header
+  400, new-row stamping, AI admin tools only see their store). Mutation-checked: disabling the query filter fails
+  10 of 17. Totals: 116 unit + 17 integration, all passing; all 4 Playwright specs pass on the Docker stack.
+- Existing admin tokens lack `store_id`, so admins must sign in again after deploying this.
+
+**Onboarding Phase 2 — email service, complete** (branch `feat/email-service`, PR targets
+`feat/multi-tenant-foundation`, not `develop`; see ADR-012):
+- `Application/Email/`: `IEmailSender`, `EmailMessage` (text + HTML), `EmailLayout.Build(...)` (the one shared
+  layout; HTML-encodes everything), `EmailUnavailableException`. No concrete templates yet — Phase 3/4 add them.
+- `Infrastructure/Email/`: `SmtpEmailSender` (MailKit), `AzureCommunicationEmailSender` (`WaitUntil.Started`),
+  `UnconfiguredEmailSender`; chosen in `Program.cs` by `Email:Provider` (`Smtp` | `AzureCommunicationServices` |
+  unset). Dev: `appsettings.Development.json` → `localhost:1025`; docker-compose adds `mailpit` (UI
+  `localhost:8025`) and overrides `Email__Smtp__Host=mailpit`.
+- `OneTimeToken` entity + `OneTimeTokenService` (`Application/Tokens/`): SHA-256-hashed, single-use (UsedAt is a
+  concurrency token), per-purpose, expiring; re-issuing cancels the previous token for that subject. Not
+  `IStoreOwned` on purpose (redeemed before sign-in). Migration `AddOneTimeTokens`. `TimeProvider` registered.
+- Bicep: Communication Service + Email Service + Azure-managed domain, connection string via `listKeys()`, API env
+  `Email__*`. Compiles with `~/.azure/bin/bicep.exe` (no `az` CLI on this machine); the subscription needs
+  `az provider register --namespace Microsoft.Communication` once (documented in `infra/README.md`).
+- Tests: 12 unit (`OneTimeTokenServiceTests`, `EmailLayoutTests`) + 4 integration (`EmailDeliveryTests` sends real
+  SMTP into a Mailpit Testcontainer and reads it back; `OneTimeTokenPersistenceTests` proves the concurrent-redeem
+  rejection on Postgres). Totals: 128 unit + 21 integration.
+
+**Onboarding Phase 3 — store signup, Owner/Staff, invites, admin password reset, complete** (branch
+`feat/store-signup`, based on `feat/email-service`; PR targets `feat/multi-tenant-foundation`; see ADR-013):
+- Roles: `UserRole { Owner, Staff }` (migration `OwnerAndStaffRoles` turns existing `Admin` rows into `Owner`, makes
+  `User.PasswordHash` nullable = "invited"). Policies in `Api/Auth/Policies.cs`: `StoreAdmin` (Owner|Staff) on the
+  catalogue/stock/orders/AI, `StoreOwner` on store settings + team. `User.IsStoreAdmin()` for public endpoints that
+  show more to staff (`includeInactive`).
+- `StoreSignupService` (`POST /api/stores`, `GET /api/stores/slug-availability/{slug}`, `POST /api/stores/verify`):
+  store starts PendingVerification; store + owner + settings + token saved together; on email failure everything
+  is deleted again. Slug: 3–63 chars, lowercase letters/digits/single hyphens.
+- `AccountService` (`/api/auth/forgot-password` always 202, `reset-password`, `accept-invite`); tokens are only
+  honoured for the request's store (`OneTimeTokenService.RedeemAsync(..., expectedStoreId)` — a mismatch doesn't
+  use the token up). `TeamService` + `TeamController` (`/api/team`, Owner): list, invite (re-invite re-issues),
+  remove (deletes the user; owner can't be removed).
+- `TenantResolutionMiddleware` now also 401s a signed-in request whose user no longer exists in the store.
+- Emailed links go to the frontend via `IAccountLinks` (Application port) → `FrontendAccountLinks` (Api) using
+  `Frontend:BaseUrl` (required at startup; dev `http://localhost:3000`, Bicep sets the frontend FQDN).
+- Rate limit `email-sending` (5 per IP per 15 min; dev 30; tests 1000) on signup + forgot-password, with
+  `UseForwardedHeaders` for the Container Apps ingress IP. `Admin__Email` bootstrap now Development-only; the
+  `adminEmail`/`adminPassword` Bicep params, workflow args and GitHub secret/variable docs are removed.
+- Frontend: `/` is now a platform landing page and `/signup`, `/signup/verify` live in route group `app/(platform)`
+  (own header, no store). `platformFetch` for store-less calls. Store admin gained `forgot-password`,
+  `reset-password`, `accept-invite` (all public in `proxy.ts`) and owner-only `team`; settings is owner-only
+  (`requireOwner`). `startAdminSession` sets the path-scoped cookie for login/verify/accept. Emailed links open a
+  form with a confirm button (scanner-safe). Incidental fix: `apiFetch` now treats any empty body as no content
+  (a `202` with no body used to throw on `.json()`).
+- Tests: 29 unit (`StoreSignupServiceTests`, `AccountServiceTests`, `TeamServiceTests`) + 7 integration
+  (`StoreOnboardingTests`, `RateLimitTests`) — mutation-checked: disabling the removed-user check fails the staff
+  test. New Playwright `onboarding.spec.ts` follows real Mailpit emails end to end. Totals: 157 unit + 28
+  integration + 5 e2e, all passing.
+
+**Onboarding Phase 4 — customer accounts, complete** (branch `feat/customer-accounts`, PR targets
+`feat/multi-tenant-foundation`; see ADR-014). With it, all four onboarding phases are done; the foundation branch
+then goes to `develop` via PR #26.
+- `Customer` gains nullable `PasswordHash` + `EmailVerifiedAt` (migration `CustomerAccounts`). An account is the
+  existing guest customer row (matched case-insensitively by email, same as checkout) plus a password, so past
+  guest orders appear automatically.
+- Email-first registration: `CustomerAccountService.RegisterAsync` takes only name + email and emails a
+  set-password link (purpose `CustomerEmailVerification`, 24h); an existing account gets a sign-in reminder with a
+  reset link instead. Register/login/forgot never reveal whether an address has an account.
+- `ITokenGenerator.Generate(TokenSubject)` (was `Generate(User)`), `TokenSubject.For(User|Customer)`; role
+  `Roles.Customer`; `Customer` policy. `TenantResolutionMiddleware` checks customers (with a password) for customer
+  tokens, users otherwise. `OrderService.GetOrdersForCustomerAsync`. `CustomerAccountController` at `/api/account`
+  (register + forgot-password rate-limited).
+- Frontend: `features/account/` (session: separate `silvano-customer-token` cookie path-scoped to `/s/{slug}`;
+  `getCustomer`, `requireCustomer`; actions; `CustomerContext` filled by the store layout). Pages
+  `/s/[store]/account` (orders, sign out), `/account/login|register|set-password|forgot-password|reset-password`.
+  Header shows "Sign in" or the shopper's first name; checkout prefills name and fixes email when signed in.
+  `LoginForm`/`ForgotPasswordForm` now take their action as a prop (shared by admin and customer pages).
+- Tests: 12 unit (`CustomerAccountServiceTests`) + 6 integration (`CustomerAccountTests`: guest order appears only
+  after the link is used, own orders only, customer token 403 on staff endpoints and vice versa, reset). New
+  Playwright `customer-account.spec.ts`; Mailpit helpers shared in `e2e/helpers/mailpit.ts`. Totals: 169 unit +
+  34 integration + 6 e2e, all passing.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

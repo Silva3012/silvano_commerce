@@ -1,5 +1,6 @@
 "use client";
 
+import { useStore } from "@/lib/use-store";
 import { useActionState } from "react";
 import { uploadProductImageAction, removeProductImageAction, FormState } from "./actions";
 
@@ -10,8 +11,9 @@ export function ProductImageUpload({
   productId: string;
   imageUrl: string | null;
 }) {
+  const store = useStore();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    uploadProductImageAction.bind(null, productId),
+    uploadProductImageAction.bind(null, store, productId),
     {}
   );
 
@@ -21,7 +23,7 @@ export function ProductImageUpload({
         <div className="flex items-start gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset */}
           <img src={imageUrl} alt="" className="w-28 aspect-[4/5] rounded object-cover border" />
-          <form action={removeProductImageAction}>
+          <form action={removeProductImageAction.bind(null, store)}>
             <input type="hidden" name="productId" value={productId} />
             <button type="submit" className="text-sm text-gray-500 hover:text-red-600">
               Remove image

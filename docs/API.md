@@ -11,16 +11,74 @@ Deactivating a category hides its products without changing their own status, so
 category brings back exactly the ones that were showing before. A product can't be reactivated
 while its category is inactive (`400`).
 
-**Auth convention:** endpoints with no note are public. `Admin` means
-`[Authorize(Policy = "Admin")]` — a valid JWT bearer token with the `Admin` role, obtained from
-`POST /api/auth/login`.
+**Stores (multi-tenancy):** every endpoint except `/api/stores` belongs to one store and requires
+an `X-Store: {slug}` header (missing → `400`, unknown or inactive store → `404`). Each request only
+sees and changes its own store's data. A signed-in token is issued for one store (`store_id`
+claim), and using it with a different store's `X-Store` returns `403`. See
+[ADR-011](./decisions/ADR-011-multi-tenancy-shared-database.md).
+
+**Auth convention:** endpoints with no note are public. Tokens come from `POST /api/auth/login`
+(or from verifying a new store / accepting an invite) and belong to one store.
+- `Admin` means the `StoreAdmin` policy: the store's **Owner or Staff**.
+- `Owner` means the `StoreOwner` policy: the store's **Owner** only (store settings, team).
+- `Customer` means the `Customer` policy: a signed-in **shopper** (`/api/account`). Customer tokens
+  never satisfy `Admin` or `Owner`, and staff tokens never satisfy `Customer`.
+
+A signed-in request is also rejected (`401`) once its user no longer exists in the store, so
+removing a staff member ends their access immediately rather than when their token expires.
+
+**Rate limits:** the public endpoints that send email to a typed-in address (`POST /api/stores`,
+`POST /api/auth/forgot-password`, `POST /api/account/register`, `POST /api/account/forgot-password`)
+allow 5 requests per client IP per 15 minutes (`429` beyond
+that; `RateLimiting:EmailSendingPerWindow` configures it).
+
+## Stores — `/api/stores`
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/stores/{slug}` | — | `{slug, name}` of an active store; `404` otherwise |
+| GET | `/api/stores/slug-availability/{slug}` | — | `{available, reason}`: whether a store address is free and well-formed |
+| POST | `/api/stores` | — | Self-service signup `{storeName, slug, email, password}` → `202 {slug}`. Creates the store (PendingVerification, so its storefront 404s), its owner and its settings, and emails a verification link. `400` for a taken/invalid address or short password; `503` if the email can't be sent (nothing is kept) |
+| POST | `/api/stores/verify` | — | `{token}` from the emailed link → `{slug, login}`: opens the store and signs the owner in. `400` if the link is invalid, expired or used |
+
+None of these need an `X-Store` header: they're platform-level, not any one store's.
 
 ## Auth — `/api/auth`
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/login` | — | `{email, password}` → `{accessToken, expiresAt, email, role}` |
-| GET | `/api/auth/me` | Admin | Verify a token is still valid |
+| POST | `/api/auth/login` | — | `{email, password}` → `{accessToken, expiresAt, email, role}`; signs in to the `X-Store` store only |
+| GET | `/api/auth/me` | Admin | Verify a token is still valid; returns `{email, role}` (`Owner` or `Staff`) |
+| POST | `/api/auth/forgot-password` | — | `{email}` → always `202`; emails a reset link (valid 1 hour) only if the address is someone in this store |
+| POST | `/api/auth/reset-password` | — | `{token, password}` → `204`; `400` for a bad/expired/used link or one from another store |
+| POST | `/api/auth/accept-invite` | — | `{token, password}` → login: sets an invited staff member's password and signs them in |
+
+## Customer accounts — `/api/account`
+
+Optional shopper accounts, one per store. Guest checkout is unchanged: an order creates or reuses a
+customer by email, and an account is that same customer with a password, so orders placed as a
+guest appear in the account. A password can only be set through an emailed link, so order history
+is only ever opened by whoever controls the email address.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/account/register` | — | `{name, email}` → always `202`. Emails a link to choose a password (valid 24 hours), or, if the address already has an account, a sign-in reminder with a reset link. The response never reveals which |
+| POST | `/api/account/set-password` | — | `{token, password}` from the emailed link → login (role `Customer`); `400` for a bad/expired/used link |
+| POST | `/api/account/login` | — | `{email, password}` → login; `401` for a wrong password, an unknown email, or a guest with no password |
+| POST | `/api/account/forgot-password` | — | `{email}` → always `202`; emails a reset link (valid 1 hour) to account holders only |
+| POST | `/api/account/reset-password` | — | `{token, password}` → `204`; `400` for a bad link |
+| GET | `/api/account/me` | Customer | `{name, email}` |
+| GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
+
+## Team — `/api/team`
+
+All endpoints Owner-only.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/team` | Owner | Members `{id, email, role, status, createdAt}`; `status` is `Invited` until they accept |
+| POST | `/api/team/invites` | Owner | `{email}` → invite as Staff and email a link (valid 7 days). Re-inviting a pending address sends a fresh link; `400` if they're already a member; `503` if the email fails (the invite is kept, so it can be resent) |
+| DELETE | `/api/team/{userId}` | Owner | Remove staff or cancel a pending invite; `400` for the owner |
 
 ## Products — `/api/products`
 
@@ -79,7 +137,7 @@ All endpoints Admin-only.
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description). Returns business-agnostic defaults if nothing has been configured yet |
-| PUT | `/api/store-settings` | Admin | Update all settings (every field required) |
+| PUT | `/api/store-settings` | Owner | Update all settings (every field required) |
 
 ## AI — `/api/ai`
 

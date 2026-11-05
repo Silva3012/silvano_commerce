@@ -1,14 +1,14 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
 {
     [ApiController]
     [Route("api/products/{productId:guid}/variants")]
-    [Authorize(Policy = "Admin")]
+    [Authorize(Policy = Policies.StoreAdmin)]
     public class ProductVariantsController(ProductVariantService variantService) : ControllerBase
     {
         [HttpPost]

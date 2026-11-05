@@ -12,7 +12,7 @@ namespace SilvanoCommerce.Api.Auth
     {
         private readonly JwtOptions _options = options.Value;
 
-        public AccessToken Generate(User user)
+        public AccessToken Generate(TokenSubject subject)
         {
             var expiresAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes);
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Secret));
@@ -21,9 +21,11 @@ namespace SilvanoCommerce.Api.Auth
             {
                 Subject = new ClaimsIdentity(
                 [
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                    new Claim(ClaimTypes.Email, user.Email),
-                    new Claim(ClaimTypes.Role, user.Role.ToString()),
+                    new Claim(ClaimTypes.NameIdentifier, subject.Id.ToString()),
+                    new Claim(ClaimTypes.Email, subject.Email),
+                    new Claim(ClaimTypes.Role, subject.Role),
+                    // Binds the token to one store; TenantResolutionMiddleware rejects it on any other.
+                    new Claim(TenantClaims.StoreId, subject.StoreId.ToString()),
                 ]),
                 Issuer = _options.Issuer,
                 Audience = _options.Audience,

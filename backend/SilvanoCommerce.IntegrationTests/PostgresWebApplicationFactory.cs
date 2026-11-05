@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using SilvanoCommerce.Infrastructure.Persistence;
+using SilvanoCommerce.Infrastructure.Tenancy;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -18,9 +19,24 @@ namespace SilvanoCommerce.IntegrationTests
     {
         private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16").Build();
 
+        /// <summary>The store the AddStores migration creates and dev seeding fills.</summary>
+        public const string DefaultStoreSlug = "silvano";
+
+        /// <summary>Every store-scoped API call must name its store; tests target the default one unless they say otherwise.</summary>
+        protected override void ConfigureClient(HttpClient client)
+        {
+            base.ConfigureClient(client);
+            client.DefaultRequestHeaders.Add("X-Store", DefaultStoreSlug);
+        }
+
+        public string ConnectionString => _postgres.GetConnectionString();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            // Every test client shares one IP, so the per-IP email limit would trip across tests.
+            // RateLimitTests lowers it again to check the limit itself.
+            builder.UseSetting("RateLimiting:EmailSendingPerWindow", "1000");
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
@@ -39,7 +55,7 @@ namespace SilvanoCommerce.IntegrationTests
             var options = new DbContextOptionsBuilder<SilvanoCommerceDbContext>()
                 .UseNpgsql(_postgres.GetConnectionString())
                 .Options;
-            await using var db = new SilvanoCommerceDbContext(options);
+            await using var db = new SilvanoCommerceDbContext(options, new TenantContext());
             await db.Database.MigrateAsync();
         }
 

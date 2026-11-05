@@ -1,20 +1,21 @@
 import { apiFetch } from "@/lib/api-client";
+import { AdminSession } from "@/types/auth";
 import { Product, ProductDetail, ProductVariant } from "@/types/product";
 
-function authHeaders(token: string) {
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(session: AdminSession) {
+  return { Authorization: `Bearer ${session.token}` };
 }
 
-export function getAdminProducts(token: string): Promise<Product[]> {
-  return apiFetch<Product[]>("/api/products?includeInactive=true", {
-    headers: authHeaders(token),
+export function getAdminProducts(session: AdminSession): Promise<Product[]> {
+  return apiFetch<Product[]>(session.store, "/api/products?includeInactive=true", {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
 
-export function getAdminProduct(token: string, id: string): Promise<ProductDetail> {
-  return apiFetch<ProductDetail>(`/api/products/${id}?includeInactive=true`, {
-    headers: authHeaders(token),
+export function getAdminProduct(session: AdminSession, id: string): Promise<ProductDetail> {
+  return apiFetch<ProductDetail>(session.store, `/api/products/${id}?includeInactive=true`, {
+    headers: authHeaders(session),
     cache: "no-store",
   });
 }
@@ -26,50 +27,50 @@ export interface ProductInput {
   basePrice: number;
 }
 
-export function createProduct(token: string, input: ProductInput): Promise<Product> {
-  return apiFetch<Product>("/api/products", {
+export function createProduct(session: AdminSession, input: ProductInput): Promise<Product> {
+  return apiFetch<Product>(session.store, "/api/products", {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify(input),
   });
 }
 
-export function updateProduct(token: string, id: string, input: ProductInput): Promise<Product> {
-  return apiFetch<Product>(`/api/products/${id}`, {
+export function updateProduct(session: AdminSession, id: string, input: ProductInput): Promise<Product> {
+  return apiFetch<Product>(session.store, `/api/products/${id}`, {
     method: "PUT",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify(input),
   });
 }
 
-export function deactivateProduct(token: string, id: string): Promise<void> {
-  return apiFetch<void>(`/api/products/${id}`, {
+export function deactivateProduct(session: AdminSession, id: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/products/${id}`, {
     method: "DELETE",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }
 
-export function reactivateProduct(token: string, id: string): Promise<void> {
-  return apiFetch<void>(`/api/products/${id}/reactivate`, {
+export function reactivateProduct(session: AdminSession, id: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/products/${id}/reactivate`, {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }
 
-export function uploadProductImage(token: string, id: string, file: File): Promise<Product> {
+export function uploadProductImage(session: AdminSession, id: string, file: File): Promise<Product> {
   const formData = new FormData();
   formData.set("file", file);
-  return apiFetch<Product>(`/api/products/${id}/image`, {
+  return apiFetch<Product>(session.store, `/api/products/${id}/image`, {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: formData,
   });
 }
 
-export function removeProductImage(token: string, id: string): Promise<void> {
-  return apiFetch<void>(`/api/products/${id}/image`, {
+export function removeProductImage(session: AdminSession, id: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/products/${id}/image`, {
     method: "DELETE",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }
 
@@ -81,37 +82,37 @@ export interface VariantInput {
   price: number;
 }
 
-export function createVariant(token: string, productId: string, input: VariantInput): Promise<ProductVariant> {
-  return apiFetch<ProductVariant>(`/api/products/${productId}/variants`, {
+export function createVariant(session: AdminSession, productId: string, input: VariantInput): Promise<ProductVariant> {
+  return apiFetch<ProductVariant>(session.store, `/api/products/${productId}/variants`, {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify(input),
   });
 }
 
 export function updateVariant(
-  token: string,
+  session: AdminSession,
   productId: string,
   variantId: string,
   input: VariantInput
 ): Promise<ProductVariant> {
-  return apiFetch<ProductVariant>(`/api/products/${productId}/variants/${variantId}`, {
+  return apiFetch<ProductVariant>(session.store, `/api/products/${productId}/variants/${variantId}`, {
     method: "PUT",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify(input),
   });
 }
 
-export function deactivateVariant(token: string, productId: string, variantId: string): Promise<void> {
-  return apiFetch<void>(`/api/products/${productId}/variants/${variantId}`, {
+export function deactivateVariant(session: AdminSession, productId: string, variantId: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/products/${productId}/variants/${variantId}`, {
     method: "DELETE",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }
 
-export function reactivateVariant(token: string, productId: string, variantId: string): Promise<void> {
-  return apiFetch<void>(`/api/products/${productId}/variants/${variantId}/reactivate`, {
+export function reactivateVariant(session: AdminSession, productId: string, variantId: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/products/${productId}/variants/${variantId}/reactivate`, {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
   });
 }

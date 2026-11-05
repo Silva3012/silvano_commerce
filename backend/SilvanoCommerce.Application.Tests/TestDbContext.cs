@@ -17,5 +17,7 @@ namespace SilvanoCommerce.Application.Tests
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
         public DbSet<User> Users => Set<User>();
         public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
+        public DbSet<Store> Stores => Set<Store>();
+        public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
     }
 }

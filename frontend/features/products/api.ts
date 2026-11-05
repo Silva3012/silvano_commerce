@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { Product, ProductDetail, ProductFilters } from "@/types/product";
 
-export function getProducts(filters?: ProductFilters): Promise<Product[]> {
+export function getProducts(store: string, filters?: ProductFilters): Promise<Product[]> {
   const params = new URLSearchParams();
 
   if (filters?.category) params.set("category", filters.category);
@@ -11,9 +11,9 @@ export function getProducts(filters?: ProductFilters): Promise<Product[]> {
   if (filters?.maxLength !== undefined) params.set("maxLength", String(filters.maxLength));
 
   const query = params.toString();
-  return apiFetch<Product[]>(`/api/products${query ? `?${query}` : ""}`);
+  return apiFetch<Product[]>(store, `/api/products${query ? `?${query}` : ""}`);
 }
 
-export function getProduct(id: string): Promise<ProductDetail> {
-  return apiFetch<ProductDetail>(`/api/products/${id}`);
+export function getProduct(store: string, id: string): Promise<ProductDetail> {
+  return apiFetch<ProductDetail>(store, `/api/products/${id}`);
 }

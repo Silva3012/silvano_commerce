@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Application.Auth
 {
@@ -19,7 +20,13 @@ namespace SilvanoCommerce.Application.Auth
                 return null;
             }
 
-            var token = tokenGenerator.Generate(user);
+            return SignIn(user);
+        }
+
+        /// <summary>Issues a session for a user whose identity was already proven another way (e.g. an emailed link).</summary>
+        public LoginResponse SignIn(User user)
+        {
+            var token = tokenGenerator.Generate(TokenSubject.For(user));
             return new LoginResponse(token.Token, token.ExpiresAt, user.Email, user.Role.ToString());
         }
     }

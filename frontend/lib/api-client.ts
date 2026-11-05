@@ -9,7 +9,23 @@ const API_BASE_URL = typeof window === "undefined"
     ? (process.env.API_BASE_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172")
     : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5172");
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * Every store-scoped API call names its store: the backend resolves the X-Store header to the
+ * store whose data the request may see, and rejects a sign-in token from a different store.
+ */
+export function apiFetch<T>(store: string, path: string, init?: RequestInit): Promise<T> {
+    return request<T>(path, init, { "X-Store": store });
+}
+
+/**
+ * Platform-level calls that belong to no store yet (store signup and its email verification).
+ * The backend serves these under /api/stores without an X-Store header.
+ */
+export function platformFetch<T>(path: string, init?: RequestInit): Promise<T> {
+    return request<T>(path, init, {});
+}
+
+async function request<T>(path: string, init: RequestInit | undefined, scopeHeaders: Record<string, string>): Promise<T> {
     // A FormData body (file uploads) must NOT get an explicit Content-Type - the browser sets
     // its own multipart boundary, which we'd otherwise override and break.
     const isFormData = init?.body instanceof FormData;
@@ -23,6 +39,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
         ...init,
         headers: {
             ...(isFormData ? {} : { "Content-Type": "application/json" }),
+            ...scopeHeaders,
             ...init?.headers,
         },
     });
@@ -32,9 +49,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
         throw new Error(`API error ${response.status}: ${body || response.statusText}`);
     }
 
-    if (response.status === 204) {
-        return undefined as T;
-    }
-
-    return response.json() as Promise<T>;
+    // 204 No Content, or 202 Accepted with no body (e.g. forgot-password) - nothing to parse.
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
 }

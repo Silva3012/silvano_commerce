@@ -1,14 +1,14 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Inventories;
+using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
 {
     [ApiController]
     [Route("api/inventory")]
-    [Authorize(Policy = "Admin")]
+    [Authorize(Policy = Policies.StoreAdmin)]
     public class InventoryController(InventoryService inventoryService) : ControllerBase
     {
         [HttpGet]

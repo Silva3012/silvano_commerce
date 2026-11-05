@@ -88,6 +88,4 @@ jobs:
             ghcrUsername=${{ github.actor }}
             ghcrPat=${{ secrets.GHCR_PAT }}
             jwtSecret=${{ secrets.JWT_SECRET }}
-            adminEmail=${{ vars.ADMIN_EMAIL }}
-            adminPassword=${{ secrets.ADMIN_PASSWORD }}
             anthropicApiKey=${{ secrets.ANTHROPIC_API_KEY }}

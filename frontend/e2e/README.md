@@ -9,3 +9,7 @@ These exercise the real app against the real backend - no mocking. Before runnin
 The AI search spec hits the real `/api/ai/product-search` endpoint and only asserts on structure (a results view or the graceful-unavailable fallback), never on specific AI-generated wording - consistent with SRS section 26.
 
 The admin spec logs in with the seeded dev-only admin credential (`admin@silvano.local` / `ChangeMe-Dev-123!`), already committed in `backend/SilvanoCommerce.Api/appsettings.Development.json` - not a real secret.
+
+The customer-account spec checks out as a guest on the demo store with a fresh email, creates an account with it through the emailed link, and checks the order appears in the account. Like the onboarding spec, it reads emails from Mailpit (shared helper: `e2e/helpers/mailpit.ts`).
+
+The onboarding spec signs up a brand-new store each run (a unique address like `e2e-shop-<timestamp>`), follows the verification, staff-invite and password-reset links from the real emails, and needs **Mailpit** running: it's part of `docker compose up`, and the spec reads it at `http://localhost:8025` (override with `MAILPIT_URL`). Each run leaves its test store behind in the local database; that's harmless locally.

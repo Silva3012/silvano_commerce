@@ -7,7 +7,7 @@ export function MoreMenu({ links }: { links: { href: string; label: string }[] }
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // The header lives in the root layout and survives client-side navigations, so the menu
+  // The header lives in the store layout and survives client-side navigations, so the menu
   // has to close itself on outside clicks and Escape rather than relying on a page reload.
   useEffect(() => {
     if (!open) return;

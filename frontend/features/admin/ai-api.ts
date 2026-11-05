@@ -1,14 +1,15 @@
 import { apiFetch } from "@/lib/api-client";
+import { AdminSession } from "@/types/auth";
 import { AdminAssistantResponse } from "@/types/admin-assistant";
 
-function authHeaders(token: string) {
-  return { Authorization: `Bearer ${token}` };
+function authHeaders(session: AdminSession) {
+  return { Authorization: `Bearer ${session.token}` };
 }
 
-export function askAdminAssistant(token: string, question: string): Promise<AdminAssistantResponse> {
-  return apiFetch<AdminAssistantResponse>("/api/ai/admin-assistant", {
+export function askAdminAssistant(session: AdminSession, question: string): Promise<AdminAssistantResponse> {
+  return apiFetch<AdminAssistantResponse>(session.store, "/api/ai/admin-assistant", {
     method: "POST",
-    headers: authHeaders(token),
+    headers: authHeaders(session),
     body: JSON.stringify({ question }),
   });
 }

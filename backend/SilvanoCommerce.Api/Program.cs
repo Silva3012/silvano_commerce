@@ -1,21 +1,34 @@
 
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using DotNetEnv;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using SilvanoCommerce.Api.Accounts;
 using SilvanoCommerce.Api.Auth;
+using SilvanoCommerce.Domain.Entities;
+using SilvanoCommerce.Api.Tenancy;
+using SilvanoCommerce.Application.Stores;
+using SilvanoCommerce.Infrastructure.Tenancy;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Accounts;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Categories;
+using SilvanoCommerce.Application.Customers;
+using SilvanoCommerce.Application.Email;
 using SilvanoCommerce.Application.Images;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Application.Settings;
+using SilvanoCommerce.Application.Team;
+using SilvanoCommerce.Application.Tokens;
 using SilvanoCommerce.Infrastructure.Ai;
+using SilvanoCommerce.Infrastructure.Email;
 using SilvanoCommerce.Infrastructure.Persistence;
 using SilvanoCommerce.Infrastructure.Storage;
 
@@ -37,6 +50,12 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCommerceDbContext>());
+builder.Services.AddScoped<ITenantContext, TenantContext>();
+builder.Services.AddScoped<StoreService>();
+builder.Services.AddScoped<StoreSignupService>();
+builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<TeamService>();
+builder.Services.AddScoped<CustomerAccountService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();
@@ -51,6 +70,32 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions
 builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
 builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection(ImageStorageOptions.SectionName));
 builder.Services.AddSingleton<IImageStorage, AzureBlobImageStorage>();
+builder.Services.AddSingleton(TimeProvider.System);
+// Emailed links point at the frontend; without its URL every link would be broken, so fail fast.
+var frontendBaseUrl = builder.Configuration[$"{FrontendOptions.SectionName}:BaseUrl"];
+if (!Uri.TryCreate(frontendBaseUrl, UriKind.Absolute, out _))
+{
+    throw new InvalidOperationException(
+        "Frontend:BaseUrl must be the storefront's absolute URL (set the Frontend__BaseUrl environment variable).");
+}
+builder.Services.Configure<FrontendOptions>(builder.Configuration.GetSection(FrontendOptions.SectionName));
+builder.Services.AddSingleton<IAccountLinks, FrontendAccountLinks>();
+builder.Services.AddScoped<OneTimeTokenService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+// Mailpit (SMTP) locally, Azure Communication Services in staging/production. Unset → the app still
+// starts and only sending fails, the same posture as an unset AI key.
+switch (builder.Configuration[$"{EmailOptions.SectionName}:Provider"])
+{
+    case "Smtp":
+        builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        break;
+    case "AzureCommunicationServices":
+        builder.Services.AddSingleton<IEmailSender, AzureCommunicationEmailSender>();
+        break;
+    default:
+        builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+        break;
+}
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddScoped<AiRecommendationService>();
 builder.Services.AddScoped<AiAdminAssistantService>();
@@ -82,7 +127,29 @@ builder.Services
         };
     });
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("Admin", policy => policy.RequireAuthenticatedUser().RequireRole("Admin"));
+    .AddPolicy(Policies.StoreAdmin, policy => policy.RequireAuthenticatedUser()
+        .RequireRole(nameof(UserRole.Owner), nameof(UserRole.Staff)))
+    .AddPolicy(Policies.StoreOwner, policy => policy.RequireAuthenticatedUser()
+        .RequireRole(nameof(UserRole.Owner)))
+    .AddPolicy(Policies.Customer, policy => policy.RequireAuthenticatedUser()
+        .RequireRole(Roles.Customer));
+
+// Azure Container Apps' ingress is the only way in and appends the caller's IP to X-Forwarded-For,
+// so the last hop it adds is trustworthy (ForwardLimit = 1). Used by the per-IP rate limits below.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+var emailPermitLimit = builder.Configuration.GetValue("RateLimiting:EmailSendingPerWindow", 5);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.EmailSending, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = emailPermitLimit, Window = TimeSpan.FromMinutes(15) }));
+});
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
@@ -113,14 +180,13 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/openapi/v1.json", "SilvanoCommerce.Api v1");
     });
     using var devScope = app.Services.CreateScope();
-    await DbSeeder.SeedAsync(devScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>());
+    await DbSeeder.SeedAsync(await DefaultStoreDbContextAsync(devScope));
 }
 
-// Bootstraps the first admin account in every environment (idempotent - a no-op once that
-// email already exists), not just Development. Previously Development-only, which meant a
-// freshly deployed Staging/Production environment had no way to create its first admin user
-// at all (flagged during the Slice 6 PR review, picked up now that Slice 13 actually deploys
-// beyond local dev).
+// Local dev only: gives the default store an owner login from appsettings (Admin:Email/Password).
+// Everywhere else, stores and their owners come from self-service signup, and staff from invites.
+// Idempotent - a no-op once that email already exists in the store.
+if (app.Environment.IsDevelopment())
 {
     using var adminScope = app.Services.CreateScope();
     var adminEmail = app.Configuration["Admin:Email"];
@@ -128,19 +194,35 @@ if (app.Environment.IsDevelopment())
     if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
     {
         await DbSeeder.SeedAdminAsync(
-            adminScope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>(),
+            await DefaultStoreDbContextAsync(adminScope),
             adminScope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             adminEmail,
             adminPassword);
     }
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
+// After authentication (it checks the token's store claim), before authorization and endpoints.
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.Run();
+
+// Startup seeding runs outside any request, so it has no store until one is set explicitly. The
+// default store is created by the AddStores migration (existing single-store data was backfilled
+// into it).
+async Task<SilvanoCommerceDbContext> DefaultStoreDbContextAsync(IServiceScope scope)
+{
+    var slug = app.Configuration["Tenancy:DefaultStoreSlug"] ?? "silvano";
+    var store = await scope.ServiceProvider.GetRequiredService<StoreService>().GetBySlugAsync(slug)
+        ?? throw new InvalidOperationException($"Default store '{slug}' does not exist.");
+    scope.ServiceProvider.GetRequiredService<ITenantContext>().SetStore(store.Id);
+    return scope.ServiceProvider.GetRequiredService<SilvanoCommerceDbContext>();
+}
 
 // Makes the top-level-statement Program type referenceable by WebApplicationFactory<Program>
 // in SilvanoCommerce.IntegrationTests - no runtime behavior change.

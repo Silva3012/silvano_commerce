@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("cart behaviour: add an item, see it on /cart, remove it, see the empty state", async ({ page }) => {
-  await page.goto("/products");
+  await page.goto("/s/silvano/products");
   await page.getByRole("link", { name: /Straight Bundle/ }).click();
 
   await page.getByRole("button", { name: "Add to cart" }).click();

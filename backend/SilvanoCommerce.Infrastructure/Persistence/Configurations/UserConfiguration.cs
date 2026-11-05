@@ -9,10 +9,10 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<User> builder)
         {
             builder.Property(u => u.Email).IsRequired().HasMaxLength(320);
-            builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
+            builder.Property(u => u.PasswordHash).HasMaxLength(500);
             builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
 
-            builder.HasIndex(u => u.Email).IsUnique();
+            builder.HasIndex(u => new { u.StoreId, u.Email }).IsUnique();
         }
     }
 }
