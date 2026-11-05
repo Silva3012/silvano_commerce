@@ -33,11 +33,6 @@ param ghcrPat string
 @secure()
 param jwtSecret string
 
-param adminEmail string
-
-@secure()
-param adminPassword string
-
 @secure()
 param anthropicApiKey string
 
@@ -184,7 +179,6 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         { name: 'ghcr-pat', value: ghcrPat }
         { name: 'db-connection-string', value: 'Host=${postgresServerFqdn};Port=5432;Database=${postgresDatabaseName};Username=${postgresAdminLogin};Password=${postgresAdminPassword};Ssl Mode=Require' }
         { name: 'jwt-secret', value: jwtSecret }
-        { name: 'admin-password', value: adminPassword }
         { name: 'anthropic-api-key', value: anthropicApiKey }
         { name: 'storage-connection-string', value: storageConnectionString }
         { name: 'email-connection-string', value: communicationService.listKeys().primaryConnectionString }
@@ -203,8 +197,8 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ConnectionStrings__Default', secretRef: 'db-connection-string' }
             { name: 'Jwt__Secret', secretRef: 'jwt-secret' }
-            { name: 'Admin__Email', value: adminEmail }
-            { name: 'Admin__Password', secretRef: 'admin-password' }
+            // Emailed links (store verification, staff invites, password resets) open the frontend.
+            { name: 'Frontend__BaseUrl', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
             { name: 'Ai__Provider', value: 'Anthropic' }
             { name: 'Ai__Model', value: anthropicModel }
             { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }

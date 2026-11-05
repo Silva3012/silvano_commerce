@@ -34,6 +34,9 @@ namespace SilvanoCommerce.IntegrationTests
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            // Every test client shares one IP, so the per-IP email limit would trip across tests.
+            // RateLimitTests lowers it again to check the limit itself.
+            builder.UseSetting("RateLimiting:EmailSendingPerWindow", "1000");
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>

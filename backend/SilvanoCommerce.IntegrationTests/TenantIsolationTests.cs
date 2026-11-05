@@ -63,7 +63,7 @@ namespace SilvanoCommerce.IntegrationTests
                     Id = Guid.NewGuid(),
                     Email = OtherAdminEmail,
                     PasswordHash = new Pbkdf2PasswordHasher().Hash(OtherAdminPassword),
-                    Role = UserRole.Admin,
+                    Role = UserRole.Owner,
                 });
                 await db.SaveChangesAsync();
 

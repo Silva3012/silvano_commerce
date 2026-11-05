@@ -407,7 +407,6 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .HasColumnType("character varying(320)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 

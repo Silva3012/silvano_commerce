@@ -1,0 +1,20 @@
+using Microsoft.Extensions.Options;
+using SilvanoCommerce.Application.Accounts;
+
+namespace SilvanoCommerce.Api.Accounts
+{
+    /// <summary>Emailed links point at the frontend pages that handle them (each shows a confirm button).</summary>
+    public class FrontendAccountLinks(IOptions<FrontendOptions> options) : IAccountLinks
+    {
+        private string Base => options.Value.BaseUrl.TrimEnd('/');
+
+        public string StoreVerification(string token) =>
+            $"{Base}/signup/verify?token={Uri.EscapeDataString(token)}";
+
+        public string StaffInvite(string storeSlug, string token) =>
+            $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/admin/accept-invite?token={Uri.EscapeDataString(token)}";
+
+        public string PasswordReset(string storeSlug, string token) =>
+            $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/admin/reset-password?token={Uri.EscapeDataString(token)}";
+    }
+}

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { storePath } from "@/lib/store-path";
-import { AdminIdentity, AdminSession } from "@/types/auth";
+import { AdminIdentity, AdminSession, LoginResponse } from "@/types/auth";
 
 export const ADMIN_COOKIE = "silvano-admin-token";
 
@@ -38,4 +38,25 @@ export async function requireAdmin(store: string): Promise<AdminIdentity & Admin
   } catch {
     redirect(loginPath);
   }
+}
+
+/** Owner-only pages (settings, team): staff are sent back to the admin home. */
+export async function requireOwner(store: string): Promise<AdminIdentity & AdminSession> {
+  const admin = await requireAdmin(store);
+  if (admin.role !== "Owner") redirect(storePath(store, "/admin"));
+  return admin;
+}
+
+/**
+ * Stores a signed-in session for one store: an httpOnly cookie scoped to that store's path. Used by
+ * sign-in, store verification and accepting a staff invite.
+ */
+export async function startAdminSession(store: string, login: LoginResponse): Promise<void> {
+  (await cookies()).set(ADMIN_COOKIE, login.accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: adminCookiePath(store),
+    expires: new Date(login.expiresAt),
+  });
 }

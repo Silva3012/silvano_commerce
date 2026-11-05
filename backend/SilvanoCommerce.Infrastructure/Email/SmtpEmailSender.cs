@@ -25,7 +25,7 @@ public class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<SmtpEmailSe
             await client.ConnectAsync(settings.Smtp.Host, settings.Smtp.Port, SecureSocketOptions.Auto, cancellationToken);
             if (!string.IsNullOrEmpty(settings.Smtp.Username))
             {
-                await client.AuthenticateAsync(settings.Smtp.Username, settings.Smtp.Password, cancellationToken);
+                await client.AuthenticateAsync(settings.Smtp.Username, settings.Smtp.Password ?? string.Empty, cancellationToken);
             }
             await client.SendAsync(mime, cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
