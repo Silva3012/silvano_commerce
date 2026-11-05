@@ -39,6 +39,38 @@ A slice is not complete just because its backend compiles. The amount of work in
 13. **Docker + CI/CD + Deployment** — consistent local run via Docker (Next.js → ASP.NET Core → PostgreSQL, AI provider external); eventual push → build → test → docker build → deploy pipeline. Secrets via env vars, never committed.
 14. **Documentation + Portfolio** — README, architecture diagram, PRD, SRS, ADRs, API docs, setup/testing docs, screenshots, AI architecture notes. The repo should read as a software-engineering POC, not just a website.
 
+## Beta Roadmap (current)
+
+Goal: put the platform in front of **potential retailers as beta testers on staging** (`develop`), gather
+feedback, and let that feedback decide the next roadmap. No retailer is signed yet and **no real money moves**
+in the beta — payments, delivery and production are explicitly out of scope until testers have used it.
+Production (`main`) stays unpromoted. Same working method as the slices: one item at a time, its own
+`feat/*` branch and PR, verified before moving on.
+
+1. **B1 Cost + abuse protection** — rate-limit the public AI endpoints (`POST /api/ai/product-search`,
+   `POST /api/ai/recommendations`, both currently unthrottled) and the admin assistant; set a monthly spend
+   limit in the Anthropic console (manual, outside the code). **Must resolve first:** the storefront calls the
+   API from the Next.js server (Server Components and Server Actions), and nothing forwards the shopper's IP,
+   so the API sees the frontend container's IP for everyone. Per-IP limits therefore act as one shared bucket —
+   this already applies to the existing `email-sending` limit (5 per 15 min in staging), which could block
+   testers signing up at the same time. Decide how to identify the caller (forward the client IP from the
+   frontend and trust it only from the frontend, or partition per store/user) before adding new limits.
+   Consider caching recommendations per product, since they run on every product page view.
+2. **B2 Demo store** — one polished sample store on staging with realistic products, variants, stock, photos
+   and store settings, so testers see a store that looks real before building their own.
+3. **B3 Order emails** — order confirmation to the shopper and a new-order alert to the store owner, using the
+   existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
+4. **B4 Beta labelling** — a visible beta banner on the platform and every store, and clear checkout copy that
+   orders are test orders and no payment is taken.
+5. **B5 Feedback** — an in-app feedback link (an external form is fine — no new backend needed) and a short
+   tester guide: what to try (sign up a store, add products, place a test order, try AI search, the admin
+   assistant) and what to report.
+6. **B6 Monitoring** — API health check endpoint wired to Container Apps probes, and error alerts from Log
+   Analytics, so problems surface before testers report them.
+7. **B7 Invite testers** — send the staging link with the guide, collect feedback, then write the next roadmap
+   from it (expected candidates: payments, stock reservation/concurrency, delivery, order lifecycle, legal pages,
+   production bootstrap).
+
 ## Development Rules for Agents
 
 1. **Continue from the existing repository.** Inspect current structure, existing implementations, PRD/SRS, and any ADRs before changing code. Don't recreate existing work or assume a file exists without checking.
