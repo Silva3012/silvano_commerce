@@ -1,12 +1,12 @@
 import { BackLink } from "@/components/layout/BackLink";
-import { requireAdminToken } from "@/features/admin/require-token";
+import { requireOwner } from "@/features/auth/session";
 import { getStoreSettings } from "@/features/store-settings/api";
 import { StoreSettingsForm } from "@/features/admin/StoreSettingsForm";
 import { storePath } from "@/lib/store-path";
 
 export default async function StoreSettingsPage({ params, searchParams }: PageProps<"/s/[store]/admin/settings">) {
   const { store } = await params;
-  await requireAdminToken(store);
+  await requireOwner(store);
   const [settings, { saved }] = await Promise.all([getStoreSettings(store), searchParams]);
 
   return (

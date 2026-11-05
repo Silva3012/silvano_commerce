@@ -19,3 +19,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-010](./ADR-010-azure-blob-storage-images.md) | Azure Blob Storage for product images |
 | [ADR-011](./ADR-011-multi-tenancy-shared-database.md) | Multi-tenancy: shared database, store-scoped rows |
 | [ADR-012](./ADR-012-email-acs-and-mailpit.md) | Azure Communication Services for email, Mailpit locally |
+| [ADR-013](./ADR-013-store-onboarding-and-roles.md) | Self-service store onboarding, Owner/Staff roles |

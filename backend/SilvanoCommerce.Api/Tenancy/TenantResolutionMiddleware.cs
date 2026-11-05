@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Stores;
 using SilvanoCommerce.Domain.Entities;
@@ -7,14 +9,15 @@ namespace SilvanoCommerce.Api.Tenancy
     /// <summary>
     /// Decides which store every API request is for. Store-scoped routes must send the store's slug in
     /// the <c>X-Store</c> header; an unknown or inactive store is a 404, and a signed-in user's token
-    /// must belong to that same store (otherwise 403). Platform-level routes (<c>/api/stores</c>) run
-    /// without a store.
+    /// must belong to that same store (otherwise 403), and its user must still exist there (otherwise
+    /// 401 - a removed staff member's token stops working straight away rather than at expiry).
+    /// Platform-level routes (<c>/api/stores</c>) run without a store.
     /// </summary>
     public class TenantResolutionMiddleware(RequestDelegate next)
     {
         public const string HeaderName = "X-Store";
 
-        public async Task InvokeAsync(HttpContext context, ITenantContext tenant, StoreService stores)
+        public async Task InvokeAsync(HttpContext context, ITenantContext tenant, StoreService stores, IAppDbContext db)
         {
             var path = context.Request.Path;
             if (!path.StartsWithSegments("/api") || path.StartsWithSegments("/api/stores"))
@@ -45,6 +48,18 @@ namespace SilvanoCommerce.Api.Tenancy
             }
 
             tenant.SetStore(store.Id);
+
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                var userId = context.User.UserId();
+                // Filtered to this store by the query filter, now that the store is set.
+                if (userId is null || !await db.Users.AnyAsync(u => u.Id == userId, context.RequestAborted))
+                {
+                    await WriteProblem(context, StatusCodes.Status401Unauthorized, "This sign-in is no longer valid.");
+                    return;
+                }
+            }
+
             await next(context);
         }
 

@@ -151,7 +151,7 @@ namespace SilvanoCommerce.Infrastructure.Persistence
                 Id = Guid.NewGuid(),
                 Email = normalised,
                 PasswordHash = hasher.Hash(password),
-                Role = UserRole.Admin,
+                Role = UserRole.Owner,
                 CreatedAt = DateTime.UtcNow,
             });
             await db.SaveChangesAsync();

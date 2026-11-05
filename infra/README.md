@@ -119,13 +119,11 @@ gh secret set AZURE_CLIENT_ID --body '<appId from step 4>'
 gh secret set AZURE_TENANT_ID --body "$(az account show --query tenantId -o tsv)"
 gh secret set AZURE_SUBSCRIPTION_ID --body "$(az account show --query id -o tsv)"
 gh secret set JWT_SECRET --body '<a random 32+ byte string - e.g. openssl rand -base64 48>'
-gh secret set ADMIN_PASSWORD --body '<choose a real admin password for the deployed app>'
 gh secret set ANTHROPIC_API_KEY --body '<your real Anthropic API key>'
 gh secret set POSTGRES_ADMIN_PASSWORD --body '<the password you chose in step 3>'
 
 gh variable set POSTGRES_SERVER_FQDN --body '<serverFqdn output from step 3>'
 gh variable set POSTGRES_ADMIN_LOGIN --body 'silvanoadmin'
-gh variable set ADMIN_EMAIL --body 'admin@silvano-commerce.example'
 ```
 
 Per-environment (`API_BASE_URL` can't be known until the API Container App exists once -
@@ -158,7 +156,7 @@ az deployment group create -g rg-silvano-commerce-staging -f infra/environment.b
   apiImage=ghcr.io/silva3012/silvano-commerce-api:staging-bootstrap \
   frontendImage=ghcr.io/silva3012/silvano-commerce-api:staging-bootstrap \
   ghcrUsername='<your GitHub username>' ghcrPat='<a GitHub PAT with read:packages>' \
-  jwtSecret='<from step 6>' adminEmail='<from step 6>' adminPassword='<from step 6>' \
+  jwtSecret='<from step 6>' \
   anthropicApiKey='<from step 6>'
 
 az containerapp show -g rg-silvano-commerce-staging -n ca-silvano-staging-api \

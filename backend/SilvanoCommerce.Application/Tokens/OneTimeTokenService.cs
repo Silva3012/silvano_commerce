@@ -16,10 +16,22 @@ public record RedeemedToken(Guid StoreId, Guid SubjectId);
 public class OneTimeTokenService(IAppDbContext db, TimeProvider clock)
 {
     /// <summary>
-    /// Creates a token and returns the raw value to put in the link. Any earlier unused token for the
-    /// same purpose and subject stops working, so only the most recent email's link is valid.
+    /// Creates a token, saves it, and returns the raw value to put in the link. Any earlier unused
+    /// token for the same purpose and subject stops working, so only the most recent email's link is valid.
     /// </summary>
     public async Task<string> IssueAsync(
+        Guid storeId, OneTimeTokenPurpose purpose, Guid subjectId, TimeSpan lifetime, CancellationToken cancellationToken = default)
+    {
+        var raw = await AddAsync(storeId, purpose, subjectId, lifetime, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return raw;
+    }
+
+    /// <summary>
+    /// Like <see cref="IssueAsync"/> but leaves saving to the caller, so the token can be saved in the
+    /// same unit of work as the rows it belongs to (e.g. a new store and its owner).
+    /// </summary>
+    public async Task<string> AddAsync(
         Guid storeId, OneTimeTokenPurpose purpose, Guid subjectId, TimeSpan lifetime, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;
@@ -43,17 +55,17 @@ public class OneTimeTokenService(IAppDbContext db, TimeProvider clock)
             CreatedAt = now,
             ExpiresAt = now.Add(lifetime),
         });
-        await db.SaveChangesAsync(cancellationToken);
         return raw;
     }
 
     /// <summary>
     /// Marks the token used and returns who it was for, or null when it doesn't exist, is for a
-    /// different purpose, has expired, or was already used. Callers shouldn't tell these apart to
-    /// the user ("this link is invalid or has expired").
+    /// different purpose, belongs to a store other than <paramref name="expectedStoreId"/> (when given),
+    /// has expired, or was already used. A failed check leaves the token untouched. Callers shouldn't
+    /// tell these cases apart to the user ("this link is invalid or has expired").
     /// </summary>
     public async Task<RedeemedToken?> RedeemAsync(
-        OneTimeTokenPurpose purpose, string rawToken, CancellationToken cancellationToken = default)
+        OneTimeTokenPurpose purpose, string rawToken, Guid? expectedStoreId = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(rawToken))
         {
@@ -63,7 +75,11 @@ public class OneTimeTokenService(IAppDbContext db, TimeProvider clock)
         var now = clock.GetUtcNow().UtcDateTime;
         var hash = Hash(rawToken);
         var token = await db.OneTimeTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
-        if (token is null || token.Purpose != purpose || token.UsedAt is not null || token.ExpiresAt <= now)
+        if (token is null
+            || token.Purpose != purpose
+            || (expectedStoreId is not null && token.StoreId != expectedStoreId)
+            || token.UsedAt is not null
+            || token.ExpiresAt <= now)
         {
             return null;
         }

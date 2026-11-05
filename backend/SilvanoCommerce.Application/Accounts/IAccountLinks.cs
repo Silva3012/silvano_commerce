@@ -1,0 +1,12 @@
+namespace SilvanoCommerce.Application.Accounts;
+
+/// <summary>
+/// Builds the absolute frontend URLs that account emails link to. The frontend's routes are an API
+/// concern (implemented in Api from configuration), so Application only asks for "the link".
+/// </summary>
+public interface IAccountLinks
+{
+    string StoreVerification(string token);
+    string StaffInvite(string storeSlug, string token);
+    string PasswordReset(string storeSlug, string token);
+}

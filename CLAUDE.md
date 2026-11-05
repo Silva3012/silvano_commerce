@@ -323,6 +323,36 @@ Phase 1 (see ADR-011):
   SMTP into a Mailpit Testcontainer and reads it back; `OneTimeTokenPersistenceTests` proves the concurrent-redeem
   rejection on Postgres). Totals: 128 unit + 21 integration.
 
+**Onboarding Phase 3 — store signup, Owner/Staff, invites, admin password reset, complete** (branch
+`feat/store-signup`, based on `feat/email-service`; PR targets `feat/multi-tenant-foundation`; see ADR-013):
+- Roles: `UserRole { Owner, Staff }` (migration `OwnerAndStaffRoles` turns existing `Admin` rows into `Owner`, makes
+  `User.PasswordHash` nullable = "invited"). Policies in `Api/Auth/Policies.cs`: `StoreAdmin` (Owner|Staff) on the
+  catalogue/stock/orders/AI, `StoreOwner` on store settings + team. `User.IsStoreAdmin()` for public endpoints that
+  show more to staff (`includeInactive`).
+- `StoreSignupService` (`POST /api/stores`, `GET /api/stores/slug-availability/{slug}`, `POST /api/stores/verify`):
+  store starts PendingVerification; store + owner + settings + token saved together; on email failure everything
+  is deleted again. Slug: 3–63 chars, lowercase letters/digits/single hyphens.
+- `AccountService` (`/api/auth/forgot-password` always 202, `reset-password`, `accept-invite`); tokens are only
+  honoured for the request's store (`OneTimeTokenService.RedeemAsync(..., expectedStoreId)` — a mismatch doesn't
+  use the token up). `TeamService` + `TeamController` (`/api/team`, Owner): list, invite (re-invite re-issues),
+  remove (deletes the user; owner can't be removed).
+- `TenantResolutionMiddleware` now also 401s a signed-in request whose user no longer exists in the store.
+- Emailed links go to the frontend via `IAccountLinks` (Application port) → `FrontendAccountLinks` (Api) using
+  `Frontend:BaseUrl` (required at startup; dev `http://localhost:3000`, Bicep sets the frontend FQDN).
+- Rate limit `email-sending` (5 per IP per 15 min; dev 30; tests 1000) on signup + forgot-password, with
+  `UseForwardedHeaders` for the Container Apps ingress IP. `Admin__Email` bootstrap now Development-only; the
+  `adminEmail`/`adminPassword` Bicep params, workflow args and GitHub secret/variable docs are removed.
+- Frontend: `/` is now a platform landing page and `/signup`, `/signup/verify` live in route group `app/(platform)`
+  (own header, no store). `platformFetch` for store-less calls. Store admin gained `forgot-password`,
+  `reset-password`, `accept-invite` (all public in `proxy.ts`) and owner-only `team`; settings is owner-only
+  (`requireOwner`). `startAdminSession` sets the path-scoped cookie for login/verify/accept. Emailed links open a
+  form with a confirm button (scanner-safe). Incidental fix: `apiFetch` now treats any empty body as no content
+  (a `202` with no body used to throw on `.json()`).
+- Tests: 29 unit (`StoreSignupServiceTests`, `AccountServiceTests`, `TeamServiceTests`) + 7 integration
+  (`StoreOnboardingTests`, `RateLimitTests`) — mutation-checked: disabling the removed-user check fails the staff
+  test. New Playwright `onboarding.spec.ts` follows real Mailpit emails end to end. Totals: 157 unit + 28
+  integration + 5 e2e, all passing.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

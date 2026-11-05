@@ -1,8 +1,8 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Products;
+using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
 {
@@ -46,7 +46,7 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPost("admin-assistant")]
         public async Task<ActionResult<AiAdminAssistantResponseDto>> AdminAssistant(AiAdminAssistantRequest request, CancellationToken cancellationToken)
         {

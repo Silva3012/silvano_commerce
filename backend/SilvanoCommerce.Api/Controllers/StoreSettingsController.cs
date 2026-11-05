@@ -1,3 +1,4 @@
+using SilvanoCommerce.Api.Auth;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,7 @@ namespace SilvanoCommerce.Api.Controllers
             return Ok(await storeSettingsService.GetAsync(cancellationToken));
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreOwner)]
         [HttpPut]
         public async Task<ActionResult<StoreSettingsDto>> UpdateStoreSettings(UpdateStoreSettingsRequest request, CancellationToken cancellationToken)
         {

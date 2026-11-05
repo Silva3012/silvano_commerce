@@ -34,9 +34,16 @@ export default async function AdminPage({ params }: PageProps<"/s/[store]/admin"
         <Link href={storePath(store, "/admin/ai")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           AI assistant
         </Link>
-        <Link href={storePath(store, "/admin/settings")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
-          Store settings
-        </Link>
+        {admin.role === "Owner" && (
+          <>
+            <Link href={storePath(store, "/admin/settings")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
+              Store settings
+            </Link>
+            <Link href={storePath(store, "/admin/team")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
+              Team
+            </Link>
+          </>
+        )}
       </div>
     </main>
   );

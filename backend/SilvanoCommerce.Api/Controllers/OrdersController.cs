@@ -1,8 +1,8 @@
-
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Orders;
+using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
 {
@@ -24,14 +24,14 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpGet]
         public async Task<ActionResult<List<OrderDto>>> GetAllOrders(CancellationToken cancellationToken)
         {
             return Ok(await orderService.GetAllOrdersAsync(cancellationToken));
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<OrderDto>> GetOrderById(Guid id, CancellationToken cancellationToken)
         {
@@ -39,7 +39,7 @@ namespace SilvanoCommerce.Api.Controllers
             return order is null ? NotFound() : Ok(order);
         }
 
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPut("{id:guid}/status")]
         public async Task<ActionResult<OrderDto>> UpdateOrderStatus(Guid id, UpdateOrderStatusRequest request, CancellationToken cancellationToken)
         {
