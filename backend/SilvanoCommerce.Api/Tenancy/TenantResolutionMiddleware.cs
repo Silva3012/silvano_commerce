@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Stores;
 using SilvanoCommerce.Domain.Entities;
 
@@ -52,8 +53,12 @@ namespace SilvanoCommerce.Api.Tenancy
             if (context.User.Identity?.IsAuthenticated == true)
             {
                 var userId = context.User.UserId();
-                // Filtered to this store by the query filter, now that the store is set.
-                if (userId is null || !await db.Users.AnyAsync(u => u.Id == userId, context.RequestAborted))
+                // Filtered to this store by the query filter, now that the store is set. Shoppers are
+                // customers with a password; everyone else signed in is store staff.
+                var stillValid = userId is not null && (context.User.IsInRole(Roles.Customer)
+                    ? await db.Customers.AnyAsync(c => c.Id == userId && c.PasswordHash != null, context.RequestAborted)
+                    : await db.Users.AnyAsync(u => u.Id == userId, context.RequestAborted));
+                if (!stillValid)
                 {
                     await WriteProblem(context, StatusCodes.Status401Unauthorized, "This sign-in is no longer valid.");
                     return;

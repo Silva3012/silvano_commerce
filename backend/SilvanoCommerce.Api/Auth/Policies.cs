@@ -7,5 +7,8 @@ namespace SilvanoCommerce.Api.Auth
 
         /// <summary>The store's owner only: store settings and the team.</summary>
         public const string StoreOwner = "StoreOwner";
+
+        /// <summary>A signed-in shopper: their own profile and order history.</summary>
+        public const string Customer = "Customer";
     }
 }

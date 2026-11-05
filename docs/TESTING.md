@@ -39,7 +39,9 @@ preconditions (Postgres + backend running) and what each spec covers; in short: 
 browsing, cart behaviour, AI search (asserts only on structure — a results view or the graceful
 fallback — never exact AI-generated wording), admin functionality (login → real product list),
 and onboarding (store signup → verification email → owner signed in → staff invite accepted in a
-second browser → owner password reset). The onboarding spec reads the real emails from the
+second browser → owner password reset), and customer accounts (guest checkout → create an account
+with that email via the emailed link → the guest order is in the account → checkout prefilled). The
+onboarding and customer-account specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 
 ## What's deliberately not automated, and why

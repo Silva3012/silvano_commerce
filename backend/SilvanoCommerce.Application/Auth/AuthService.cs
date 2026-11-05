@@ -26,7 +26,7 @@ namespace SilvanoCommerce.Application.Auth
         /// <summary>Issues a session for a user whose identity was already proven another way (e.g. an emailed link).</summary>
         public LoginResponse SignIn(User user)
         {
-            var token = tokenGenerator.Generate(user);
+            var token = tokenGenerator.Generate(TokenSubject.For(user));
             return new LoginResponse(token.Token, token.ExpiresAt, user.Email, user.Role.ToString());
         }
     }

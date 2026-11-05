@@ -18,6 +18,7 @@ using SilvanoCommerce.Application.Accounts;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Categories;
+using SilvanoCommerce.Application.Customers;
 using SilvanoCommerce.Application.Email;
 using SilvanoCommerce.Application.Images;
 using SilvanoCommerce.Application.Inventories;
@@ -54,6 +55,7 @@ builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<StoreSignupService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<TeamService>();
+builder.Services.AddScoped<CustomerAccountService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();
@@ -128,7 +130,9 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.StoreAdmin, policy => policy.RequireAuthenticatedUser()
         .RequireRole(nameof(UserRole.Owner), nameof(UserRole.Staff)))
     .AddPolicy(Policies.StoreOwner, policy => policy.RequireAuthenticatedUser()
-        .RequireRole(nameof(UserRole.Owner)));
+        .RequireRole(nameof(UserRole.Owner)))
+    .AddPolicy(Policies.Customer, policy => policy.RequireAuthenticatedUser()
+        .RequireRole(Roles.Customer));
 
 // Azure Container Apps' ingress is the only way in and appends the caller's IP to X-Forwarded-For,
 // so the last hop it adds is trustworthy (ForwardLimit = 1). Used by the per-IP rate limits below.

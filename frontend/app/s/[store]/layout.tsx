@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { CartProvider } from "@/features/cart/CartContext";
+import { CustomerProvider } from "@/features/account/CustomerContext";
+import { getCustomer } from "@/features/account/session";
 import { getStore } from "@/features/stores/api";
 import { getStoreSettings } from "@/features/store-settings/api";
 
@@ -18,12 +20,15 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/s/
   const { store } = await params;
   // Unknown or not-yet-active stores get a 404 rather than a half-rendered page of API errors.
   if (!(await getStore(store))) notFound();
+  const customer = await getCustomer(store);
 
   return (
     // Keyed by store so moving between stores starts a fresh provider with that store's own cart.
-    <CartProvider key={store} store={store}>
-      <Header store={store} />
-      {children}
-    </CartProvider>
+    <CustomerProvider customer={customer}>
+      <CartProvider key={store} store={store}>
+        <Header store={store} customer={customer} />
+        {children}
+      </CartProvider>
+    </CustomerProvider>
   );
 }

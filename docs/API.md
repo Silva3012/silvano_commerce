@@ -21,12 +21,15 @@ claim), and using it with a different store's `X-Store` returns `403`. See
 (or from verifying a new store / accepting an invite) and belong to one store.
 - `Admin` means the `StoreAdmin` policy: the store's **Owner or Staff**.
 - `Owner` means the `StoreOwner` policy: the store's **Owner** only (store settings, team).
+- `Customer` means the `Customer` policy: a signed-in **shopper** (`/api/account`). Customer tokens
+  never satisfy `Admin` or `Owner`, and staff tokens never satisfy `Customer`.
 
 A signed-in request is also rejected (`401`) once its user no longer exists in the store, so
 removing a staff member ends their access immediately rather than when their token expires.
 
 **Rate limits:** the public endpoints that send email to a typed-in address (`POST /api/stores`,
-`POST /api/auth/forgot-password`) allow 5 requests per client IP per 15 minutes (`429` beyond
+`POST /api/auth/forgot-password`, `POST /api/account/register`, `POST /api/account/forgot-password`)
+allow 5 requests per client IP per 15 minutes (`429` beyond
 that; `RateLimiting:EmailSendingPerWindow` configures it).
 
 ## Stores — `/api/stores`
@@ -49,6 +52,23 @@ None of these need an `X-Store` header: they're platform-level, not any one stor
 | POST | `/api/auth/forgot-password` | — | `{email}` → always `202`; emails a reset link (valid 1 hour) only if the address is someone in this store |
 | POST | `/api/auth/reset-password` | — | `{token, password}` → `204`; `400` for a bad/expired/used link or one from another store |
 | POST | `/api/auth/accept-invite` | — | `{token, password}` → login: sets an invited staff member's password and signs them in |
+
+## Customer accounts — `/api/account`
+
+Optional shopper accounts, one per store. Guest checkout is unchanged: an order creates or reuses a
+customer by email, and an account is that same customer with a password, so orders placed as a
+guest appear in the account. A password can only be set through an emailed link, so order history
+is only ever opened by whoever controls the email address.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/account/register` | — | `{name, email}` → always `202`. Emails a link to choose a password (valid 24 hours), or, if the address already has an account, a sign-in reminder with a reset link. The response never reveals which |
+| POST | `/api/account/set-password` | — | `{token, password}` from the emailed link → login (role `Customer`); `400` for a bad/expired/used link |
+| POST | `/api/account/login` | — | `{email, password}` → login; `401` for a wrong password, an unknown email, or a guest with no password |
+| POST | `/api/account/forgot-password` | — | `{email}` → always `202`; emails a reset link (valid 1 hour) to account holders only |
+| POST | `/api/account/reset-password` | — | `{token, password}` → `204`; `400` for a bad link |
+| GET | `/api/account/me` | Customer | `{name, email}` |
+| GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
 
 ## Team — `/api/team`
 

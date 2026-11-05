@@ -9,4 +9,6 @@ public interface IAccountLinks
     string StoreVerification(string token);
     string StaffInvite(string storeSlug, string token);
     string PasswordReset(string storeSlug, string token);
+    string CustomerSetPassword(string storeSlug, string token);
+    string CustomerPasswordReset(string storeSlug, string token);
 }
