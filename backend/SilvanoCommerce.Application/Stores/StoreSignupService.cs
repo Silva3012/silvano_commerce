@@ -70,6 +70,7 @@ public partial class StoreSignupService(
         var owner = new User
         {
             Id = Guid.NewGuid(),
+            StoreId = store.Id,
             Email = ownerEmail,
             PasswordHash = passwordHasher.Hash(request.Password),
             Role = UserRole.Owner,
@@ -78,6 +79,7 @@ public partial class StoreSignupService(
         var settings = new StoreSettings
         {
             Id = Guid.NewGuid(),
+            StoreId = store.Id,
             StoreName = storeName,
             HeroEyebrow = defaults.HeroEyebrow,
             HeroHeadline = defaults.HeroHeadline,

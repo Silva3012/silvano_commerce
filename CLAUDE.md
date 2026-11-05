@@ -277,7 +277,7 @@ logo, and all three AI system prompts hardcoded it (the prompts also broke this 
 - Products and variants can be reactivated (`POST /api/products/{id}/reactivate`, `POST /api/products/{productId}/variants/{variantId}/reactivate`), matching categories.
 - **Visibility rule**: a product is public (list, detail, AI search, recommendation candidates) and orderable only if the product **and** its category are active. Before this, every public path checked only the product — and `GetProductByIdAsync` checked nothing at all, so a deactivated product's detail page loaded publicly by URL, and `OrderService.CreateOrderAsync` checked only the variant, so a variant of a deactivated product (or one in an inactive category) could still be ordered. `GetProductByIdAsync`'s parameter is renamed `includeInactiveVariants` → `includeInactive` since it now gates the product too. Deactivating a category deliberately does **not** cascade to its products' own `IsActive`, so reactivating the category restores exactly what was visible before.
 - Reactivating a product in an inactive category is rejected (`ValidationException` → 400), same rule create/update already enforced. The admin products list shows the message, and badges active products hidden by an inactive category ("Hidden: category inactive").
-- Known, not fixed here: the product detail page blocks for the full AI recommendations call (measured 2–5s vs 0.02s for the list page), which also makes the `products`/`cart` e2e specs flaky when Anthropic is slow (their 5s URL check times out).
+- ~~Known: the product detail page blocks for the full AI recommendations call~~ — fixed later: `RecommendedProducts` is wrapped in `<Suspense fallback={null}>`, so the page streams (first byte 0.03–0.16s vs 2.0–2.6s before, measured on the Docker stack) and recommendations arrive ~2s later.
 
 **Post-roadmap: onboarding (multi-tenant platform), Phase 1 of 4 — tenancy foundation, complete.** The approved
 plan (self-service store signup, Owner + Staff roles, optional per-store customer accounts, real email via Azure
@@ -375,6 +375,18 @@ then goes to `develop` via PR #26.
   after the link is used, own orders only, customer token 403 on staff endpoints and vice versa, reset). New
   Playwright `customer-account.spec.ts`; Mailpit helpers shared in `e2e/helpers/mailpit.ts`. Totals: 169 unit +
   34 integration + 6 e2e, all passing.
+
+**Post-onboarding: faster product pages + abandoned signup cleanup** (branch `feat/faster-pages-and-signup-cleanup`):
+- Product detail page streams instead of waiting for the AI recommendations call (see the Suspense note above).
+  Gotcha found while measuring: `docker compose up --build` once served a stale frontend build (cached layers);
+  `docker compose build --no-cache frontend` fixed it. Check the change is actually in the container before
+  measuring.
+- `AbandonedSignupService` (Application) + `AbandonedSignupCleanup` hourly `BackgroundService` (Api): deletes
+  PendingVerification stores whose 24h verification link expired (store, owner, settings, links), each in its own
+  scope with that store set as current; skips any that hold catalogue/customer/order data. Queries name the store
+  explicitly on top of the store filter. `StoreSignupService` now sets `StoreId` explicitly on the owner and
+  settings. Tests: 7 unit (`AbandonedSignupServiceTests`), 2 integration (`AbandonedSignupCleanupTests`, runs the
+  real job once against Postgres). Totals: 176 unit + 36 integration + 6 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

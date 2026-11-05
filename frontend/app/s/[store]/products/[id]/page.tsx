@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getProduct } from "@/features/products/api";
 import { RecommendedProducts } from "@/features/products/RecommendedProducts";
 import { VariantSelector } from "@/features/products/VariantSelector";
@@ -67,7 +68,11 @@ export default async function ProductDetailPage({ params }: PageProps<"/s/[store
         </div>
       </div>
 
-      <RecommendedProducts store={store} productId={product.id} />
+      {/* The AI call takes seconds; streaming it in keeps the rest of the page from waiting on it.
+          No fallback: if there turn out to be no recommendations, nothing appears and then vanishes. */}
+      <Suspense fallback={null}>
+        <RecommendedProducts store={store} productId={product.id} />
+      </Suspense>
     </main>
   );
 }
