@@ -24,6 +24,7 @@ namespace SilvanoCommerce.Infrastructure.Persistence
         public DbSet<User> Users => Set<User>();
         public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
         public DbSet<Store> Stores => Set<Store>();
+        public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
 
         // Read by the global query filters per query. Guid.Empty when no store is set, which no row
         // has - so an un-scoped context sees nothing rather than everything (fail closed).

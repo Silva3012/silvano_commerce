@@ -18,3 +18,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-009](./ADR-009-shared-postgres-server.md) | One shared PostgreSQL server across Staging and Production |
 | [ADR-010](./ADR-010-azure-blob-storage-images.md) | Azure Blob Storage for product images |
 | [ADR-011](./ADR-011-multi-tenancy-shared-database.md) | Multi-tenancy: shared database, store-scoped rows |
+| [ADR-012](./ADR-012-email-acs-and-mailpit.md) | Azure Communication Services for email, Mailpit locally |
