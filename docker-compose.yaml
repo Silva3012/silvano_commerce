@@ -21,6 +21,13 @@ services:
     ports:
       - "10000:10000"
 
+  # Catches every email the app sends - nothing leaves this machine. Inbox UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
   api:
     build:
       context: ./backend
@@ -44,12 +51,16 @@ services:
       # API clients needs the host-mapped port instead, since the browser viewing product images
       # is outside the Docker network entirely - same localhost-vs-service-name split as above.
       Storage__PublicBaseUrl: http://localhost:10000/devstoreaccount1
+      # Same service-name-vs-localhost split: inside Docker, Mailpit is reachable as "mailpit".
+      Email__Smtp__Host: mailpit
     ports:
       - "5172:8080"
     depends_on:
       postgres:
         condition: service_healthy
       azurite:
+        condition: service_started
+      mailpit:
         condition: service_started
 
   frontend:

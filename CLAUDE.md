@@ -305,6 +305,24 @@ Phase 1 (see ADR-011):
   10 of 17. Totals: 116 unit + 17 integration, all passing; all 4 Playwright specs pass on the Docker stack.
 - Existing admin tokens lack `store_id`, so admins must sign in again after deploying this.
 
+**Onboarding Phase 2 — email service, complete** (branch `feat/email-service`, PR targets
+`feat/multi-tenant-foundation`, not `develop`; see ADR-012):
+- `Application/Email/`: `IEmailSender`, `EmailMessage` (text + HTML), `EmailLayout.Build(...)` (the one shared
+  layout; HTML-encodes everything), `EmailUnavailableException`. No concrete templates yet — Phase 3/4 add them.
+- `Infrastructure/Email/`: `SmtpEmailSender` (MailKit), `AzureCommunicationEmailSender` (`WaitUntil.Started`),
+  `UnconfiguredEmailSender`; chosen in `Program.cs` by `Email:Provider` (`Smtp` | `AzureCommunicationServices` |
+  unset). Dev: `appsettings.Development.json` → `localhost:1025`; docker-compose adds `mailpit` (UI
+  `localhost:8025`) and overrides `Email__Smtp__Host=mailpit`.
+- `OneTimeToken` entity + `OneTimeTokenService` (`Application/Tokens/`): SHA-256-hashed, single-use (UsedAt is a
+  concurrency token), per-purpose, expiring; re-issuing cancels the previous token for that subject. Not
+  `IStoreOwned` on purpose (redeemed before sign-in). Migration `AddOneTimeTokens`. `TimeProvider` registered.
+- Bicep: Communication Service + Email Service + Azure-managed domain, connection string via `listKeys()`, API env
+  `Email__*`. Compiles with `~/.azure/bin/bicep.exe` (no `az` CLI on this machine); the subscription needs
+  `az provider register --namespace Microsoft.Communication` once (documented in `infra/README.md`).
+- Tests: 12 unit (`OneTimeTokenServiceTests`, `EmailLayoutTests`) + 4 integration (`EmailDeliveryTests` sends real
+  SMTP into a Mailpit Testcontainer and reads it back; `OneTimeTokenPersistenceTests` proves the concurrent-redeem
+  rejection on Postgres). Totals: 128 unit + 21 integration.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

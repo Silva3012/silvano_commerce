@@ -13,12 +13,15 @@ using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Categories;
+using SilvanoCommerce.Application.Email;
 using SilvanoCommerce.Application.Images;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Application.Settings;
+using SilvanoCommerce.Application.Tokens;
 using SilvanoCommerce.Infrastructure.Ai;
+using SilvanoCommerce.Infrastructure.Email;
 using SilvanoCommerce.Infrastructure.Persistence;
 using SilvanoCommerce.Infrastructure.Storage;
 
@@ -56,6 +59,23 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions
 builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
 builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection(ImageStorageOptions.SectionName));
 builder.Services.AddSingleton<IImageStorage, AzureBlobImageStorage>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<OneTimeTokenService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+// Mailpit (SMTP) locally, Azure Communication Services in staging/production. Unset → the app still
+// starts and only sending fails, the same posture as an unset AI key.
+switch (builder.Configuration[$"{EmailOptions.SectionName}:Provider"])
+{
+    case "Smtp":
+        builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        break;
+    case "AzureCommunicationServices":
+        builder.Services.AddSingleton<IEmailSender, AzureCommunicationEmailSender>();
+        break;
+    default:
+        builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+        break;
+}
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddScoped<AiRecommendationService>();
 builder.Services.AddScoped<AiAdminAssistantService>();

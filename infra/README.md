@@ -22,6 +22,19 @@ az login
 az account show --query id -o tsv   # note this - it's AZURE_SUBSCRIPTION_ID below
 ```
 
+Transactional email uses Azure Communication Services, whose resource provider isn't registered
+on a subscription by default. Register it once (it takes a minute or two), otherwise the next
+deployment fails on the `Microsoft.Communication/*` resources:
+
+```bash
+az provider register --namespace Microsoft.Communication
+az provider show -n Microsoft.Communication --query registrationState -o tsv   # wait for "Registered"
+```
+
+Email costs are per message (fractions of a cent) with no standing charge. The Azure-managed
+sending domain (`DoNotReply@<guid>.azurecomm.net`) needs no DNS setup but has low sending limits,
+which is fine for verification and reset emails. Switch to a custom domain before real volume.
+
 ## 2. Resource groups
 
 ```bash
