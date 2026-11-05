@@ -353,6 +353,29 @@ Phase 1 (see ADR-011):
   test. New Playwright `onboarding.spec.ts` follows real Mailpit emails end to end. Totals: 157 unit + 28
   integration + 5 e2e, all passing.
 
+**Onboarding Phase 4 — customer accounts, complete** (branch `feat/customer-accounts`, PR targets
+`feat/multi-tenant-foundation`; see ADR-014). With it, all four onboarding phases are done; the foundation branch
+then goes to `develop` via PR #26.
+- `Customer` gains nullable `PasswordHash` + `EmailVerifiedAt` (migration `CustomerAccounts`). An account is the
+  existing guest customer row (matched case-insensitively by email, same as checkout) plus a password, so past
+  guest orders appear automatically.
+- Email-first registration: `CustomerAccountService.RegisterAsync` takes only name + email and emails a
+  set-password link (purpose `CustomerEmailVerification`, 24h); an existing account gets a sign-in reminder with a
+  reset link instead. Register/login/forgot never reveal whether an address has an account.
+- `ITokenGenerator.Generate(TokenSubject)` (was `Generate(User)`), `TokenSubject.For(User|Customer)`; role
+  `Roles.Customer`; `Customer` policy. `TenantResolutionMiddleware` checks customers (with a password) for customer
+  tokens, users otherwise. `OrderService.GetOrdersForCustomerAsync`. `CustomerAccountController` at `/api/account`
+  (register + forgot-password rate-limited).
+- Frontend: `features/account/` (session: separate `silvano-customer-token` cookie path-scoped to `/s/{slug}`;
+  `getCustomer`, `requireCustomer`; actions; `CustomerContext` filled by the store layout). Pages
+  `/s/[store]/account` (orders, sign out), `/account/login|register|set-password|forgot-password|reset-password`.
+  Header shows "Sign in" or the shopper's first name; checkout prefills name and fixes email when signed in.
+  `LoginForm`/`ForgotPasswordForm` now take their action as a prop (shared by admin and customer pages).
+- Tests: 12 unit (`CustomerAccountServiceTests`) + 6 integration (`CustomerAccountTests`: guest order appears only
+  after the link is used, own orders only, customer token 403 on staff endpoints and vice versa, reset). New
+  Playwright `customer-account.spec.ts`; Mailpit helpers shared in `e2e/helpers/mailpit.ts`. Totals: 169 unit +
+  34 integration + 6 e2e, all passing.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

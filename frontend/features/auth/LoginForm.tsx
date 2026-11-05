@@ -1,12 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
-import { useStore } from "@/lib/use-store";
-import { login, LoginState } from "./actions";
+import type { LoginState } from "./actions";
 
-export function LoginForm() {
-  const store = useStore();
-  const [state, action, pending] = useActionState<LoginState, FormData>(login.bind(null, store), {});
+/** Email + password sign-in, for store staff (/admin/login) and shoppers (/account/login). */
+export function LoginForm({ action: signIn }: { action: (prev: LoginState, formData: FormData) => Promise<LoginState> }) {
+  const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
 
   return (
     <form action={action} className="flex flex-col gap-4 max-w-sm">

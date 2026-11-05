@@ -20,3 +20,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-011](./ADR-011-multi-tenancy-shared-database.md) | Multi-tenancy: shared database, store-scoped rows |
 | [ADR-012](./ADR-012-email-acs-and-mailpit.md) | Azure Communication Services for email, Mailpit locally |
 | [ADR-013](./ADR-013-store-onboarding-and-roles.md) | Self-service store onboarding, Owner/Staff roles |
+| [ADR-014](./ADR-014-customer-accounts.md) | Optional customer accounts, email first |

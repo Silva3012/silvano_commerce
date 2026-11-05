@@ -12,7 +12,7 @@ namespace SilvanoCommerce.Application.Tests.Auth
     {
         private class FakeTokenGenerator : ITokenGenerator
         {
-            public AccessToken Generate(User user) => new($"token-for-{user.Email}", DateTime.UtcNow.AddHours(1));
+            public AccessToken Generate(TokenSubject subject) => new($"token-for-{subject.Email}", DateTime.UtcNow.AddHours(1));
         }
 
         private static IAppDbContext CreateContext(string dbName)

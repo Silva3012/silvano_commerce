@@ -1,18 +1,21 @@
 "use client";
 
 import { useActionState } from "react";
-import { useStore } from "@/lib/use-store";
-import { AccountFormState, forgotPasswordAction } from "./actions";
+import type { AccountFormState } from "./actions";
 
-export function ForgotPasswordForm() {
-  const store = useStore();
-  const [state, action, pending] = useActionState<AccountFormState, FormData>(forgotPasswordAction.bind(null, store), {});
+/** Asks for an email and sends a reset link; the same confirmation shows whether or not the address has an account. */
+export function ForgotPasswordForm({
+  action: requestReset,
+}: {
+  action: (prev: AccountFormState, formData: FormData) => Promise<AccountFormState>;
+}) {
+  const [state, action, pending] = useActionState<AccountFormState, FormData>(requestReset, {});
 
   if (state.done) {
     return (
       <p role="status" className="text-sm text-ink-muted max-w-sm">
-        If that address belongs to someone in this store, we&apos;ve emailed them a link to choose a new password.
-        It expires in 1 hour.
+        If that address has an account here, we&apos;ve emailed it a link to choose a new password. It expires in 1
+        hour.
       </p>
     );
   }

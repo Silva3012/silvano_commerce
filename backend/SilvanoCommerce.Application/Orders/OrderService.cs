@@ -95,6 +95,19 @@ namespace SilvanoCommerce.Application.Orders
             return orders.Select(o => ToDto(o, o.Customer)).ToList();
         }
 
+        /// <summary>One customer's orders, newest first (their account's order history).</summary>
+        public async Task<List<OrderDto>> GetOrdersForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default)
+        {
+            var orders = await dbContext.Orders
+                .Include(o => o.Customer)
+                .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Product)
+                .Where(o => o.CustomerId == customerId)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync(cancellationToken);
+
+            return orders.Select(o => ToDto(o, o.Customer)).ToList();
+        }
+
         public async Task<OrderDto?> GetOrderByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             var order = await dbContext.Orders

@@ -4,6 +4,7 @@ import { useStore } from "@/lib/use-store";
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/features/cart/CartContext";
+import { useCustomer } from "@/features/account/CustomerContext";
 import { createOrder } from "@/features/orders/api";
 import { Order } from "@/types/order";
 import { storePath } from "@/lib/store-path";
@@ -15,8 +16,10 @@ export default function CartPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
+  const customer = useCustomer();
+  const [customerName, setCustomerName] = useState(customer?.name ?? "");
+  // A signed-in shopper's orders go to their account, so their email isn't editable here.
+  const [customerEmail, setCustomerEmail] = useState(customer?.email ?? "");
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -137,6 +140,17 @@ export default function CartPage() {
       ) : (
         <form onSubmit={handleCheckout} className="mt-6 border border-border rounded-lg bg-surface p-5 space-y-3.5">
           <h2 className="font-medium">Your details</h2>
+          {customer ? (
+            <p className="text-sm text-ink-muted">Signed in as {customer.email}. This order will appear in your account.</p>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              Checking out as a guest.{" "}
+              <Link href={storePath(store, "/account/login")} className="font-medium text-ink hover:text-accent">
+                Sign in
+              </Link>{" "}
+              to see this order in your account later.
+            </p>
+          )}
           <div>
             <label htmlFor="customerName" className="block text-sm text-ink-muted mb-1">
               Name
@@ -159,8 +173,9 @@ export default function CartPage() {
               type="email"
               required
               value={customerEmail}
+              readOnly={customer !== null}
               onChange={(e) => setCustomerEmail(e.target.value)}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm read-only:bg-stone read-only:text-ink-muted"
             />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}

@@ -1,4 +1,5 @@
 import { BackLink } from "@/components/layout/BackLink";
+import { forgotPasswordAction } from "@/features/auth/actions";
 import { ForgotPasswordForm } from "@/features/auth/ForgotPasswordForm";
 import { storePath } from "@/lib/store-path";
 
@@ -11,7 +12,7 @@ export default async function ForgotPasswordPage({ params }: PageProps<"/s/[stor
       <p className="text-sm text-ink-muted mb-6 max-w-sm">
         Enter the email you sign in with and we&apos;ll send you a reset link.
       </p>
-      <ForgotPasswordForm />
+      <ForgotPasswordForm action={forgotPasswordAction.bind(null, store)} />
     </main>
   );
 }

@@ -37,4 +37,37 @@ public static class AccountEmails
         ],
         new EmailAction("Choose a new password", link),
         "Didn't ask for this? You can ignore this email; your password won't change.");
+
+    public static EmailMessage CustomerSetPassword(string to, string storeName, string link) => EmailLayout.Build(
+        to,
+        $"Finish creating your {storeName} account",
+        "Create your account",
+        [
+            $"Choose a password to finish creating your {storeName} account. You'll be able to see your orders, including any you've already placed with this email.",
+            "This link works once and expires in 24 hours.",
+        ],
+        new EmailAction("Choose a password", link),
+        "Didn't ask for an account? You can ignore this email; nothing will be created.");
+
+    public static EmailMessage CustomerAccountExists(string to, string storeName, string link) => EmailLayout.Build(
+        to,
+        $"You already have a {storeName} account",
+        "You already have an account",
+        [
+            $"Someone tried to create a {storeName} account with this email, but you already have one. You can sign in with your existing password.",
+            "Forgotten it? Use this link to choose a new one. It works once and expires in 1 hour.",
+        ],
+        new EmailAction("Choose a new password", link),
+        "Didn't try to sign up? You can ignore this email; nothing has changed.");
+
+    public static EmailMessage CustomerPasswordReset(string to, string storeName, string link) => EmailLayout.Build(
+        to,
+        $"Reset your {storeName} password",
+        "Reset your password",
+        [
+            $"Someone asked to reset the password for your {storeName} account.",
+            "This link works once and expires in 1 hour.",
+        ],
+        new EmailAction("Choose a new password", link),
+        "Didn't ask for this? You can ignore this email; your password won't change.");
 }

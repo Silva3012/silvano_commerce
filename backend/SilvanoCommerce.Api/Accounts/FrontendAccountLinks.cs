@@ -16,5 +16,11 @@ namespace SilvanoCommerce.Api.Accounts
 
         public string PasswordReset(string storeSlug, string token) =>
             $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/admin/reset-password?token={Uri.EscapeDataString(token)}";
+
+        public string CustomerSetPassword(string storeSlug, string token) =>
+            $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/account/set-password?token={Uri.EscapeDataString(token)}";
+
+        public string CustomerPasswordReset(string storeSlug, string token) =>
+            $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/account/reset-password?token={Uri.EscapeDataString(token)}";
     }
 }

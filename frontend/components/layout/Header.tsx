@@ -5,10 +5,11 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { MoreMenu } from "@/components/layout/MoreMenu";
 import { getStoreSettings } from "@/features/store-settings/api";
 import { storePath } from "@/lib/store-path";
+import { CustomerProfile } from "@/types/customer";
 
 const MAX_INLINE_CATEGORIES = 3;
 
-export async function Header({ store }: { store: string }) {
+export async function Header({ store, customer }: { store: string; customer: CustomerProfile | null }) {
   const [categories, settings] = await Promise.all([
     getCategories(store).catch(() => []),
     getStoreSettings(store).catch(() => null),
@@ -69,6 +70,14 @@ export async function Header({ store }: { store: string }) {
             <CartBadge />
           </Link>
 
+          <Link
+            href={storePath(store, customer ? "/account" : "/account/login")}
+            title={customer ? customer.email : undefined}
+            className="hidden sm:block max-w-[9rem] truncate text-ink text-[15px] font-medium"
+          >
+            {customer ? customer.name.split(" ")[0] : "Sign in"}
+          </Link>
+
           <span className="w-px h-6 bg-border hidden sm:block" aria-hidden="true" />
 
           <Link
@@ -82,7 +91,16 @@ export async function Header({ store }: { store: string }) {
             Admin
           </Link>
 
-          <MobileNav links={[allProducts, ...categoryLinks, { href: storePath(store, "/admin"), label: "Admin login" }]} />
+          <MobileNav
+            links={[
+              allProducts,
+              ...categoryLinks,
+              customer
+                ? { href: storePath(store, "/account"), label: "My account" }
+                : { href: storePath(store, "/account/login"), label: "Sign in" },
+              { href: storePath(store, "/admin"), label: "Admin login" },
+            ]}
+          />
         </div>
       </div>
     </header>

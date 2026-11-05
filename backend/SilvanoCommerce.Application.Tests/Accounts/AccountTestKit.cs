@@ -41,11 +41,13 @@ namespace SilvanoCommerce.Application.Tests.Accounts
             public string StoreVerification(string token) => $"https://shop.test/signup/verify?token={token}";
             public string StaffInvite(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/admin/accept-invite?token={token}";
             public string PasswordReset(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/admin/reset-password?token={token}";
+            public string CustomerSetPassword(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/set-password?token={token}";
+            public string CustomerPasswordReset(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/reset-password?token={token}";
         }
 
         private class FakeTokenGenerator : ITokenGenerator
         {
-            public AccessToken Generate(User user) => new($"session-for-{user.Email}", DateTime.UtcNow.AddHours(1));
+            public AccessToken Generate(TokenSubject subject) => new($"session-for-{subject.Email}", DateTime.UtcNow.AddHours(1));
         }
 
         public TestDbContext Db { get; } = new(new DbContextOptionsBuilder<TestDbContext>()
@@ -60,6 +62,9 @@ namespace SilvanoCommerce.Application.Tests.Accounts
         public StoreSignupService Signup() => new(Db, Tenant, Hasher, Tokens, Email, new FakeLinks(), Auth);
         public AccountService Accounts() => new(Db, Tenant, Hasher, Tokens, Email, new FakeLinks(), Auth, NullLogger<AccountService>.Instance);
         public TeamService Team() => new(Db, Tenant, Tokens, Email, new FakeLinks());
+        public Customers.CustomerAccountService Customers() => new(
+            Db, Tenant, Hasher, new FakeTokenGenerator(), Tokens, Email, new FakeLinks(), TimeProvider.System,
+            NullLogger<Customers.CustomerAccountService>.Instance);
 
         /// <summary>An open store with an owner, set as the current store.</summary>
         public async Task<(Store Store, User Owner)> AddStoreWithOwnerAsync(string slug = "crumb-and-co", string password = "owner-password-1")
