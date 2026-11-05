@@ -45,8 +45,13 @@ the demo store so the e2e suite and manual testing have a login.
 ## Consequences
 
 - Anyone can create a store. There's no approval step or platform admin yet (deliberately out of
-  scope for now), and an unverified signup holds its address until someone cleans it up; there's
-  no automatic expiry of abandoned pending stores yet.
+  scope for now).
+- An unverified signup holds its address only until its 24-hour link expires. An hourly background
+  job (`AbandonedSignupCleanup`) then deletes the pending store, its owner, settings and links, so
+  the address can be taken again. It deletes each store in its own scope with that store set as
+  current, so the DbContext's store guard still applies, and it skips (and logs) any pending store
+  that somehow holds catalogue or order data rather than deleting it. Abandoned addresses become
+  free between 24 and 25 hours after signup.
 - Forgot-password always answers `202`, and a failed reset email is only logged, so the response
   never reveals whether an address has an account.
 - Resetting a password doesn't sign out sessions already open elsewhere; they expire within an hour.

@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using SilvanoCommerce.Api.Accounts;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Domain.Entities;
+using SilvanoCommerce.Api.Stores;
 using SilvanoCommerce.Api.Tenancy;
 using SilvanoCommerce.Application.Stores;
 using SilvanoCommerce.Infrastructure.Tenancy;
@@ -53,6 +54,10 @@ builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<SilvanoCom
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<StoreSignupService>();
+builder.Services.AddScoped<AbandonedSignupService>();
+// Registered as itself too, so tests can resolve it and run one pass directly.
+builder.Services.AddSingleton<AbandonedSignupCleanup>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AbandonedSignupCleanup>());
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<TeamService>();
 builder.Services.AddScoped<CustomerAccountService>();
