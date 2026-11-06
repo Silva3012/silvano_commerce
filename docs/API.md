@@ -27,10 +27,18 @@ claim), and using it with a different store's `X-Store` returns `403`. See
 A signed-in request is also rejected (`401`) once its user no longer exists in the store, so
 removing a staff member ends their access immediately rather than when their token expires.
 
-**Rate limits:** the public endpoints that send email to a typed-in address (`POST /api/stores`,
-`POST /api/auth/forgot-password`, `POST /api/account/register`, `POST /api/account/forgot-password`)
-allow 5 requests per client IP per 15 minutes (`429` beyond
-that; `RateLimiting:EmailSendingPerWindow` configures it).
+**Rate limits** (`429` beyond them; each is configurable under `RateLimiting:*`):
+
+| Endpoints | Limit | Setting |
+|---|---|---|
+| Email-sending: `POST /api/stores`, `/api/auth/forgot-password`, `/api/account/register`, `/api/account/forgot-password` | 5 per client IP per 15 min | `EmailSendingPerWindow` |
+| `POST /api/ai/product-search` | 10 per client IP per minute, **and** 200 per store per hour | `AiSearchPerMinute`, `AiSearchPerStorePerHour` |
+| `POST /api/ai/recommendations` | 30 per client IP per minute (results cached per product for 1 hour, so a store makes at most one AI call per product per hour) | `RecommendationsPerMinute` |
+| `POST /api/ai/admin-assistant` | 30 per signed-in user per hour | `AdminAssistantPerHour` |
+
+"Client IP" is the shopper's, not the frontend server's: server-side storefront calls send it in
+`X-Client-IP` with `X-Frontend-Key`, and the API only believes it when the key matches
+(`Frontend:ProxyKey`). See [ADR-015](./decisions/ADR-015-trusted-client-ip.md).
 
 ## Stores — `/api/stores`
 

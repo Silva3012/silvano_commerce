@@ -53,6 +53,9 @@ services:
       Storage__PublicBaseUrl: http://localhost:10000/devstoreaccount1
       # Same service-name-vs-localhost split: inside Docker, Mailpit is reachable as "mailpit".
       Email__Smtp__Host: mailpit
+      # Lets the frontend pass each shopper's IP on server-side calls (see TrustedClientIpMiddleware).
+      # Dev-only value; Azure generates a real one per deployment.
+      Frontend__ProxyKey: dev-only-frontend-proxy-key
     ports:
       - "5172:8080"
     depends_on:
@@ -73,6 +76,8 @@ services:
       # Server-only, read at runtime - Server Components run inside this container and must
       # reach the API over the Docker network, not via the host-mapped port.
       API_BASE_URL_INTERNAL: http://api:8080
+      # Must match the api service's Frontend__ProxyKey.
+      FRONTEND_PROXY_KEY: dev-only-frontend-proxy-key
     ports:
       - "3000:8080"
     depends_on:

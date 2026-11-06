@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Ai;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Api.Auth;
+using SilvanoCommerce.Api.RateLimiting;
 
 namespace SilvanoCommerce.Api.Controllers
 {
@@ -14,6 +15,7 @@ namespace SilvanoCommerce.Api.Controllers
         AiAdminAssistantService aiAdminAssistantService) : ControllerBase
     {
         [HttpPost("product-search")]
+        [AiRateLimit(AiEndpoint.ProductSearch)]
         public async Task<ActionResult<AiProductSearchResponseDto>> ProductSearch(AiProductSearchRequest request, CancellationToken cancellationToken)
         {
             try
@@ -29,6 +31,7 @@ namespace SilvanoCommerce.Api.Controllers
         }
 
         [HttpPost("recommendations")]
+        [AiRateLimit(AiEndpoint.Recommendations)]
         public async Task<ActionResult<List<ProductDto>>> Recommendations(AiRecommendationRequest request, CancellationToken cancellationToken)
         {
             try
@@ -48,6 +51,7 @@ namespace SilvanoCommerce.Api.Controllers
 
         [Authorize(Policy = Policies.StoreAdmin)]
         [HttpPost("admin-assistant")]
+        [AiRateLimit(AiEndpoint.AdminAssistant)]
         public async Task<ActionResult<AiAdminAssistantResponseDto>> AdminAssistant(AiAdminAssistantRequest request, CancellationToken cancellationToken)
         {
             try

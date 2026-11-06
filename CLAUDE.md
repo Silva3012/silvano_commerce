@@ -47,7 +47,8 @@ in the beta — payments, delivery and production are explicitly out of scope un
 Production (`main`) stays unpromoted. Same working method as the slices: one item at a time, its own
 `feat/*` branch and PR, verified before moving on.
 
-1. **B1 Cost + abuse protection** — rate-limit the public AI endpoints (`POST /api/ai/product-search`,
+1. ✅ **B1 Cost + abuse protection** (done, branch `feat/beta-cost-abuse-protection`, see ADR-015 and the state
+   entry at the end of this file; the Anthropic console spend limit is still a manual step) — rate-limit the public AI endpoints (`POST /api/ai/product-search`,
    `POST /api/ai/recommendations`, both currently unthrottled) and the admin assistant; set a monthly spend
    limit in the Anthropic console (manual, outside the code). **Must resolve first:** the storefront calls the
    API from the Next.js server (Server Components and Server Actions), and nothing forwards the shopper's IP,
@@ -419,6 +420,25 @@ then goes to `develop` via PR #26.
   explicitly on top of the store filter. `StoreSignupService` now sets `StoreId` explicitly on the owner and
   settings. Tests: 7 unit (`AbandonedSignupServiceTests`), 2 integration (`AbandonedSignupCleanupTests`, runs the
   real job once against Postgres). Totals: 176 unit + 36 integration + 6 e2e.
+
+**Beta B1 — cost + abuse protection, complete** (branch `feat/beta-cost-abuse-protection`; ADR-015):
+- Caller identification decided with the user: the frontend forwards the shopper's IP (`X-Client-IP`, last
+  `X-Forwarded-For` entry) with `X-Frontend-Key` from server-side calls (`shopperHeaders()` in
+  `lib/api-client.ts`, env `FRONTEND_PROXY_KEY`); `Api/RateLimiting/TrustedClientIpMiddleware` honours it only when
+  the key matches `Frontend:ProxyKey` (constant-time). Bicep generates the key per deployment (`newGuid()` param
+  default) for both apps; docker-compose uses a dev-only value. This also fixes the email-sending limit, which had
+  been one shared bucket on staging.
+- `Api/RateLimiting/AiRateLimiting`: `[AiRateLimit(AiEndpoint.X)]` on the AI actions; a chained global limiter —
+  per caller (IP for search 10/min and recommendations 30/min; user for the admin assistant 30/hour) plus a per-store
+  ceiling for AI search (200/hour). All configurable under `RateLimiting:*`.
+- `IRecommendationCache` (Application, optional constructor param on `AiRecommendationService`) →
+  `MemoryRecommendationCache` (Infrastructure, `IMemoryCache`, 1h, key = store + product): caches only the AI's chosen
+  ids; products are reloaded fresh each time; failures aren't cached.
+- Search page shows "searched a lot... wait a minute" on 429 instead of the outage message.
+- Tests: 4 unit (`AiRecommendationCacheTests`), 6 integration (`AbuseProtectionTests`: forwarded IP honoured only
+  with the key, per-shopper and per-store AI search limits, per-user assistant limit, recommendations cached).
+  Mutation-checked (removing the middleware fails 2). Verified through the real frontend on Docker with a
+  temporarily lowered limit: shopper A limited, shopper B not. Totals: 180 unit + 42 integration + 6 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

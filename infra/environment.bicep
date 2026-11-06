@@ -38,6 +38,10 @@ param anthropicApiKey string
 
 param anthropicModel string = 'claude-opus-5-5'
 
+@description('Shared by the frontend and API so the API can trust the shopper IP the frontend forwards. A fresh random value each deployment is fine: both apps get the same one.')
+@secure()
+param frontendProxyKey string = newGuid()
+
 @description('Where Azure Communication Services stores email data at rest. Must be the same for the email service and the communication service.')
 param emailDataLocation string = 'Africa'
 
@@ -137,6 +141,7 @@ resource frontendApp 'Microsoft.App/containerApps@2024-03-01' = {
       ]
       secrets: [
         { name: 'ghcr-pat', value: ghcrPat }
+        { name: 'frontend-proxy-key', value: frontendProxyKey }
       ]
     }
     template: {
@@ -148,6 +153,10 @@ resource frontendApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
+          env: [
+            // Server-side API calls forward the shopper's IP with this key (see lib/api-client.ts).
+            { name: 'FRONTEND_PROXY_KEY', secretRef: 'frontend-proxy-key' }
+          ]
         }
       ]
       scale: {
@@ -182,6 +191,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         { name: 'anthropic-api-key', value: anthropicApiKey }
         { name: 'storage-connection-string', value: storageConnectionString }
         { name: 'email-connection-string', value: communicationService.listKeys().primaryConnectionString }
+        { name: 'frontend-proxy-key', value: frontendProxyKey }
       ]
     }
     template: {
@@ -199,6 +209,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'Jwt__Secret', secretRef: 'jwt-secret' }
             // Emailed links (store verification, staff invites, password resets) open the frontend.
             { name: 'Frontend__BaseUrl', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
+            { name: 'Frontend__ProxyKey', secretRef: 'frontend-proxy-key' }
             { name: 'Ai__Provider', value: 'Anthropic' }
             { name: 'Ai__Model', value: anthropicModel }
             { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }

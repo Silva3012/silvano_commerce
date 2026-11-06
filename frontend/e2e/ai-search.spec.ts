@@ -12,6 +12,6 @@ test("AI search: submitting a query renders results or a graceful fallback, neve
   await expect(page).toHaveURL(/\/search\?q=/);
   await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
 
-  const resultsOrFallback = page.getByText(/Searching for:|AI search is temporarily unavailable/);
+  const resultsOrFallback = page.getByText(/Searching for:|AI search is temporarily unavailable|searched a lot in a short time/);
   await expect(resultsOrFallback).toBeVisible({ timeout: 30_000 });
 });
