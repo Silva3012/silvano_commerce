@@ -5,7 +5,11 @@ using SilvanoCommerce.Application.Settings;
 
 namespace SilvanoCommerce.Application.Ai
 {
-    public class AiRecommendationService(IAiProvider aiProvider, ProductService productService, StoreSettingsService storeSettingsService)
+    public class AiRecommendationService(
+        IAiProvider aiProvider,
+        ProductService productService,
+        StoreSettingsService storeSettingsService,
+        IRecommendationCache? cache = null)
     {
         private const int MaxRecommendations = 3;
 
@@ -23,6 +27,12 @@ namespace SilvanoCommerce.Application.Ai
             if (candidates.Count == 0)
             {
                 return [];
+            }
+            var candidatesById = candidates.ToDictionary(c => c.Id);
+
+            if (cache is not null && cache.TryGet(productId, out var cachedIds))
+            {
+                return ToProducts(cachedIds, candidatesById);
             }
 
             var userMessage = JsonSerializer.Serialize(new
@@ -62,14 +72,26 @@ namespace SilvanoCommerce.Application.Ai
                 throw new AiRecommendationUnavailableException("AI recommendations returned an unexpected response.");
             }
 
-            var candidatesById = candidates.ToDictionary(c => c.Id);
-
-            return result.ProductIds
+            // Only ids that are real candidates survive: the AI can't introduce a product that doesn't exist.
+            var recommendedIds = result.ProductIds
                 .Where(id => Guid.TryParse(id, out _))
                 .Select(id => Guid.Parse(id))
                 .Distinct()
                 .Where(candidatesById.ContainsKey)
                 .Take(MaxRecommendations)
+                .ToList();
+            cache?.Set(productId, recommendedIds);
+
+            return ToProducts(recommendedIds, candidatesById);
+        }
+
+        /// <summary>
+        /// Current data for each id that's still a candidate (still active, in an active category). A cached
+        /// id for a product deactivated since is simply dropped.
+        /// </summary>
+        private static List<ProductDto> ToProducts(IEnumerable<Guid> ids, Dictionary<Guid, ProductDetailDto> candidatesById) =>
+            ids
+                .Where(candidatesById.ContainsKey)
                 .Select(id =>
                 {
                     var c = candidatesById[id];
@@ -77,7 +99,6 @@ namespace SilvanoCommerce.Application.Ai
                     return new ProductDto(c.Id, c.Name, c.Description, c.BasePrice, c.CategoryId, c.CategoryName, c.IsActive, c.ImageUrl, isAvailable);
                 })
                 .ToList();
-        }
 
         private static ProductSummary ToSummary(ProductDetailDto product) => new(
             product.Id,

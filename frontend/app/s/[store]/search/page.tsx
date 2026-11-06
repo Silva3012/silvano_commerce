@@ -44,11 +44,16 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/s
   let result;
   try {
     result = await searchProducts(store, query);
-  } catch {
+  } catch (err) {
+    const tooMany = err instanceof Error && err.message.startsWith("API error 429");
     return (
       <main className="flex-1 max-w-6xl mx-auto px-6 md:px-12 py-10 w-full">
         <h1 className="font-display text-2xl font-medium mb-4">Search</h1>
-        <p className="text-ink-muted">AI search is temporarily unavailable.</p>
+        <p className="text-ink-muted">
+          {tooMany
+            ? "You've searched a lot in a short time. Please wait a minute and try again."
+            : "AI search is temporarily unavailable."}
+        </p>
         <Link href={storePath(store, "/products")} className="inline-block mt-4 text-sm underline">
           Browse all products instead
         </Link>

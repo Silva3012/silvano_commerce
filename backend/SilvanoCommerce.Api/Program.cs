@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using SilvanoCommerce.Api.Accounts;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Domain.Entities;
+using SilvanoCommerce.Api.RateLimiting;
 using SilvanoCommerce.Api.Stores;
 using SilvanoCommerce.Api.Tenancy;
 using SilvanoCommerce.Application.Stores;
@@ -102,6 +103,8 @@ switch (builder.Configuration[$"{EmailOptions.SectionName}:Provider"])
         break;
 }
 builder.Services.AddScoped<AiSearchService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IRecommendationCache, MemoryRecommendationCache>();
 builder.Services.AddScoped<AiRecommendationService>();
 builder.Services.AddScoped<AiAdminAssistantService>();
 
@@ -151,6 +154,8 @@ var emailPermitLimit = builder.Configuration.GetValue("RateLimiting:EmailSending
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // AI endpoints cost money per call: per-caller limits plus a per-store ceiling (see AiRateLimiting).
+    options.GlobalLimiter = AiRateLimiting.Create(builder.Configuration);
     options.AddPolicy(RateLimits.EmailSending, context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = emailPermitLimit, Window = TimeSpan.FromMinutes(15) }));
@@ -207,6 +212,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+// After the proxy's X-Forwarded-For: the frontend's own forwarded shopper IP is more specific.
+app.UseMiddleware<TrustedClientIpMiddleware>();
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
