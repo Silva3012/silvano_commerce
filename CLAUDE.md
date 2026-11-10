@@ -68,7 +68,7 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    `gh variable set FEEDBACK_URL` — see the state entry at the end of this file) — an in-app feedback link (an external form is fine — no new backend needed) and a short
    tester guide: what to try (sign up a store, add products, place a test order, try AI search, the admin
    assistant) and what to report.
-6. **B6 Monitoring** — API health check endpoint wired to Container Apps probes, and error alerts from Log
+6. ✅ **B6 Monitoring** (done, branch `feat/beta-monitoring`; see the state entry at the end of this file) — API health check endpoint wired to Container Apps probes, and error alerts from Log
    Analytics, so problems surface before testers report them.
 7. **B7 Invite testers** — send the staging link with the guide, collect feedback, then write the next roadmap
    from it (expected candidates: payments, stock reservation/concurrency, delivery, order lifecycle, legal pages,
@@ -537,6 +537,23 @@ were judged not worth caching at beta scale (admin edits would show late).
   original (75% smaller; full-size uploads shrink far more); blob header confirmed after re-upload; grid screenshot
   unchanged; 191 unit + 45 integration + 6 e2e pass. The production-build cache headers on `/_next/image` can only
   be confirmed on staging.
+
+**Beta B6 — monitoring, complete** (branch `feat/beta-monitoring`):
+- API health checks (`Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`): `/health/live` (no
+  checks — the process answers) and `/health/ready` (`database` check, tag `ready`), both outside `/api` (no
+  X-Store) and returning only Healthy/Unhealthy. Frontend `app/healthz/route.ts` (`{status:"ok"}`, doesn't call the
+  API).
+- Bicep probes: API Startup `/health/live` (5s × 60 = 5 min, migrations), Liveness `/health/live` (30s × 3),
+  Readiness `/health/ready` (15s × 3); frontend Startup/Liveness `/healthz`. A database outage fails readiness only,
+  so replicas leave rotation rather than restart-loop — verified locally by stopping Postgres (ready 503, live 200).
+- Alerts (only when `alertEmail` param != 'none'; workflows pass `${{ vars.ALERT_EMAIL || 'none' }}`; the GitHub
+  variable is set to silvanosolution@gmail.com): action group `ag-<prefix>`; `scheduledQueryRules` over
+  `ContainerAppConsoleLogs_CL` for the API's `fail:`/`crit:` lines (15 min, `skipQueryValidation` so a fresh
+  environment without the table yet deploys); `metricAlerts` for >5 `Requests` with `statusCodeCategory` 5xx in 15 min
+  on each app. Needs the `Microsoft.Insights` provider registered (documented in `infra/README.md`, "Monitoring").
+- Tests: 3 integration (`HealthCheckTests`: both endpoints healthy without a store header; a failing ready-tagged
+  check gives ready 503 / live 200). Totals: 191 unit + 48 integration + 6 e2e. The alert rules themselves can
+  only be verified in Azure after deploy.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

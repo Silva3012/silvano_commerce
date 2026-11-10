@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using DotNetEnv;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddControllers();
+// Probed by Azure Container Apps (see infra/environment.bicep). "ready" checks the database; "live" only
+// checks the process answers, so a database outage takes replicas out of rotation rather than restarting them.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<SilvanoCommerceDbContext>("database", tags: ["ready"]);
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<SilvanoCommerceDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
@@ -229,6 +234,9 @@ app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+// Outside /api, so no X-Store header is needed. They only say Healthy/Unhealthy: no details for the public.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.Run();
 
 // Startup seeding runs outside any request, so it has no store until one is set explicitly. The
