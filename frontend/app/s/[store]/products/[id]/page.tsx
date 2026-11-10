@@ -6,6 +6,7 @@ import { RecommendedProducts } from "@/features/products/RecommendedProducts";
 import { VariantSelector } from "@/features/products/VariantSelector";
 import { storePath } from "@/lib/store-path";
 import { sortVariants } from "@/features/products/variant-order";
+import { ProductImage } from "@/components/ProductImage";
 
 export default async function ProductDetailPage({ params }: PageProps<"/s/[store]/products/[id]">) {
   const { store, id } = await params;
@@ -32,11 +33,12 @@ export default async function ProductDetailPage({ params }: PageProps<"/s/[store
       <div className="flex flex-wrap gap-14 pb-16">
         <div className="w-full max-w-md shrink-0">
           {product.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset
-            <img
+            <ProductImage
               src={product.imageUrl}
               alt={product.name}
-              className="w-full aspect-[4/5] rounded-2xl border border-border object-cover"
+              sizes="(max-width: 768px) 100vw, 448px"
+              className="w-full aspect-[4/5] rounded-2xl border border-border"
+              priority
             />
           ) : (
             <div className="w-full aspect-[4/5] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">

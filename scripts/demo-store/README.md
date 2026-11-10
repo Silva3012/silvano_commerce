@@ -54,6 +54,8 @@ duplicated. By default it leaves alone things that may have changed since:
 - **Stock** is only set for newly created variants, so test orders don't get undone. Add
   `--reset-stock` to put every variant back to the catalogue's stock.
 - **Photos** are only uploaded for products without one. Add `--replace-images` to re-upload them all.
+  Do this once on any environment whose photos were uploaded before image caching was added, so they
+  get the year-long `Cache-Control` header that new uploads have.
 
 Nothing is ever deleted. A product removed from `catalogue.json` stays in the store until it's
 deactivated in the admin.

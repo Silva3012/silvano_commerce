@@ -4,6 +4,7 @@ import { getCategories } from "@/features/categories/api";
 import { ProductCard } from "@/features/products/ProductCard";
 import { getStoreSettings } from "@/features/store-settings/api";
 import { storePath } from "@/lib/store-path";
+import { ProductImage } from "@/components/ProductImage";
 
 export default async function Home({ params }: PageProps<"/s/[store]">) {
   const { store } = await params;
@@ -57,11 +58,13 @@ export default async function Home({ params }: PageProps<"/s/[store]">) {
           <div className="flex-1 min-w-[280px] basis-[440px]">
             {heroProduct?.imageUrl ? (
               <Link href={storePath(store, `/products/${heroProduct.id}`)} className="block" title={heroProduct.name}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset */}
-                <img
+                <ProductImage
                   src={heroProduct.imageUrl}
                   alt={heroProduct.name}
-                  className="w-full aspect-[4/3] rounded-2xl border border-border object-cover object-top"
+                  sizes="(max-width: 768px) 100vw, 500px"
+                  className="w-full aspect-[4/3] rounded-2xl border border-border"
+                  imageClassName="object-top"
+                  priority
                 />
               </Link>
             ) : (

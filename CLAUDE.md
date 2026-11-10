@@ -520,6 +520,24 @@ then goes to `develop` via PR #26.
 - Verified: screenshots of `/beta` (desktop + mobile) with a sample feedback URL; feedback buttons hidden and guide
   links present without one; all 6 e2e specs pass.
 
+**Post-beta-B5: image caching** (branch `feat/image-caching`), done at the user's request after reviewing what's
+cached. Deliberately unchanged: all API data stays `no-store` (live prices/stock/orders), recommendations already
+cache AI picks (B1), Next's hashed JS/CSS/fonts are already long-cached; store settings/categories/store lookup
+were judged not worth caching at beta scale (admin edits would show late).
+- `AzureBlobImageStorage` uploads with `Cache-Control: public, max-age=31536000, immutable` (safe: every upload gets
+  a new blob name and replacing a photo changes the URL). Photos uploaded earlier lack it until re-uploaded
+  (`seed.mjs --replace-images` for the demo store).
+- `components/ProductImage.tsx` wraps `next/image` (`fill`, `sizes`, optional `priority`): product cards
+  (`(max-width: 600px) 100vw, 300px`), product page (`priority`), homepage hero (`priority`, `object-top`), admin
+  thumbnail. `next.config.ts` `images`: remotePatterns for `**.blob.core.windows.net/product-images/**` and local
+  Azurite, `minimumCacheTTL` 31 days, `unoptimized` when `NEXT_IMAGE_UNOPTIMIZED=true` (Docker build arg, set in
+  docker-compose: the optimizer runs inside the container, where Azurite's `localhost:10000` isn't reachable), and
+  `dangerouslyAllowLocalIP` only under `next dev` (Next 16 blocks optimizing private-IP images).
+- Verified with `next dev` against local Azurite: a card photo came back as 28 KB WebP instead of the 112 KB JPEG
+  original (75% smaller; full-size uploads shrink far more); blob header confirmed after re-upload; grid screenshot
+  unchanged; 191 unit + 45 integration + 6 e2e pass. The production-build cache headers on `/_next/image` can only
+  be confirmed on staging.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

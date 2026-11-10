@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { Product } from "@/types/product";
 import { storePath } from "@/lib/store-path";
+import { ProductImage } from "@/components/ProductImage";
 
 export function ProductCard({ store, product }: { store: string; product: Product }) {
   return (
     <Link href={storePath(store, `/products/${product.id}`)} className="block w-full text-ink">
       {product.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- remote blob storage URLs, not a local/optimizable asset
-        <img
+        <ProductImage
           src={product.imageUrl}
           alt={product.name}
-          className={`aspect-[4/5] w-full rounded-lg border border-border object-cover ${
-            product.isAvailable ? "" : "opacity-55"
-          }`}
+          // Grids are 230px+ columns inside a 6xl page: one column on phones, ~300px on wider screens.
+          sizes="(max-width: 600px) 100vw, 300px"
+          className={`aspect-[4/5] w-full rounded-lg border border-border ${product.isAvailable ? "" : "opacity-55"}`}
         />
       ) : (
         <div
