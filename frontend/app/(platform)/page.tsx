@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getStore } from "@/features/stores/api";
-import { DEFAULT_STORE, storePath } from "@/lib/store-path";
+import { DEMO_STORE, storePath } from "@/lib/store-path";
 
 const FEATURES = [
   {
@@ -18,7 +18,7 @@ const FEATURES = [
 ];
 
 export default async function LandingPage() {
-  const demo = await getStore(DEFAULT_STORE).catch(() => null);
+  const demo = await getStore(DEMO_STORE).catch(() => null);
 
   return (
     <main className="flex-1">

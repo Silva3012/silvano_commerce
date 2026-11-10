@@ -3,5 +3,5 @@ export function storePath(store: string, path: string = "/"): string {
   return path === "/" ? `/s/${store}` : `/s/${store}${path}`;
 }
 
-/** The store new visitors land on until the platform has its own landing page. */
-export const DEFAULT_STORE = process.env.DEFAULT_STORE_SLUG ?? "silvano";
+/** The store the platform landing page links to as "See a demo store" (hidden if it doesn't exist). */
+export const DEMO_STORE = process.env.DEMO_STORE_SLUG ?? "marula-lane";

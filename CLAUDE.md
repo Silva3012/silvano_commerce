@@ -58,7 +58,7 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    frontend and trust it only from the frontend, or partition per store/user) before adding new limits.
    Consider caching recommendations per product, since they run on every product page view.
 2. ✅ **B2 Demo store** (done in code, branch `feat/beta-demo-store`; loading it onto staging is a manual run of
-   `scripts/demo-store/seed.mjs` after the deploy — see the state entry at the end of this file) — one polished sample store on staging with realistic products, variants, stock, photos
+   `scripts/demo-store/seed.mjs` against a `marula-lane` store signed up on staging, after the deploy — see the state entry at the end of this file) — one polished sample store on staging with realistic products, variants, stock, photos
    and store settings, so testers see a store that looks real before building their own.
 3. **B3 Order emails** — order confirmation to the shopper and a new-order alert to the store owner, using the
    existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
@@ -443,7 +443,11 @@ then goes to `develop` via PR #26.
 
 **Beta B2 — demo store, complete in code** (branch `feat/beta-demo-store`):
 - Decided with the user: a **fashion boutique** ("Marula Lane", fictional), **free stock photos**, loaded by a
-  **script through the admin API** (no demo-only code in the deployed app), into the existing **`silvano`** store.
+  **script through the admin API** (no demo-only code in the deployed app), into its **own store at
+  `/s/marula-lane`** (first planned for `silvano`; the user corrected that — the demo must not replace an existing
+  store). The landing page's "See a demo store" link reads `DEMO_STORE_SLUG` (default `marula-lane`; renamed from
+  `DEFAULT_STORE_SLUG`, which dated from Phase 1's root redirect), set in docker-compose and in Bicep
+  (`demoStoreSlug` param); the link is hidden when no such store exists.
 - Prerequisite found and fixed first: variants had no size. `ProductVariant.Size` (nullable, max 50; migration
   `AddVariantSize`), through `ProductVariantDto`, create/update requests (`Size` last, optional), `ProductFilter.Size`
   (+ `GET /api/products?size=`, exact case-insensitive like colour/texture), AI search criteria/prompt/schema, the
