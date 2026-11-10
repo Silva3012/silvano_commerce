@@ -5,7 +5,7 @@ import { ProductVariant } from "@/types/product";
 import { useCart } from "@/features/cart/CartContext";
 
 function variantLabel(variant: ProductVariant): string {
-  return [variant.length, variant.colour, variant.texture].filter(Boolean).join(" / ") || variant.sku;
+  return [variant.length, variant.colour, variant.texture, variant.size].filter(Boolean).join(" / ") || variant.sku;
 }
 
 function stockLabel(quantity: number): string {

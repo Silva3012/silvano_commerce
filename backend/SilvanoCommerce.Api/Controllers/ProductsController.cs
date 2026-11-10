@@ -15,6 +15,7 @@ namespace SilvanoCommerce.Api.Controllers
             [FromQuery] string? category,
             [FromQuery] string? colour,
             [FromQuery] string? texture,
+            [FromQuery] string? size,
             [FromQuery] decimal? minLength,
             [FromQuery] decimal? maxLength,
             [FromQuery] decimal? maxPrice,
@@ -23,7 +24,8 @@ namespace SilvanoCommerce.Api.Controllers
         {
             var filter = new ProductFilter(
                 category, colour, texture, minLength, maxLength, maxPrice,
-                IncludeInactive: includeInactive && User.IsStoreAdmin());
+                IncludeInactive: includeInactive && User.IsStoreAdmin(),
+                Size: size);
             return Ok(await productService.GetAllProductsAsync(filter, cancellationToken));
         }
 

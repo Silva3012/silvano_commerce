@@ -19,8 +19,8 @@ namespace SilvanoCommerce.Application.Ai
         private static readonly List<AiToolDefinition> Tools =
         [
             new("get_products",
-                "List products, optionally filtered by category, colour, texture, length range, or max price.",
-                """{"type":"object","properties":{"category":{"type":"string"},"colour":{"type":"string"},"texture":{"type":"string"},"minLength":{"type":"number"},"maxLength":{"type":"number"},"maxPrice":{"type":"number"}}}"""),
+                "List products, optionally filtered by category, colour, texture, size, length range, or max price.",
+                """{"type":"object","properties":{"category":{"type":"string"},"colour":{"type":"string"},"texture":{"type":"string"},"size":{"type":"string"},"minLength":{"type":"number"},"maxLength":{"type":"number"},"maxPrice":{"type":"number"}}}"""),
             new("get_product",
                 "Get full details (including variants and stock) for one product by its ID.",
                 """{"type":"object","properties":{"productId":{"type":"string","description":"The product's GUID id"}},"required":["productId"]}"""),
@@ -150,7 +150,8 @@ namespace SilvanoCommerce.Application.Ai
                 MinLength: GetDecimal("minLength"),
                 MaxLength: GetDecimal("maxLength"),
                 MaxPrice: GetDecimal("maxPrice"),
-                IncludeInactive: true);
+                IncludeInactive: true,
+                Size: GetString("size"));
         }
 
         private static bool TryGetGuid(string inputJson, string property, out Guid value)

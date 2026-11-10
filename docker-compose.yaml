@@ -78,6 +78,9 @@ services:
       API_BASE_URL_INTERNAL: http://api:8080
       # Must match the api service's Frontend__ProxyKey.
       FRONTEND_PROXY_KEY: dev-only-frontend-proxy-key
+      # The landing page's "See a demo store" link: the Marula Lane demo (create it with scripts/demo-store,
+      # see its README). The "silvano" store keeps the hair catalogue the tests rely on.
+      DEMO_STORE_SLUG: marula-lane
     ports:
       - "3000:8080"
     depends_on:

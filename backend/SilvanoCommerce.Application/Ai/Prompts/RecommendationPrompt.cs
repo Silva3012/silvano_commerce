@@ -12,7 +12,7 @@ public static class RecommendationPrompt
         questions, chat, or describe products - you only choose and rank candidates.
 
         Task: compare the viewed product's category, price, and variant attributes
-        (colour, texture, length) against each candidate's, and return the IDs of up
+        (colour, texture, size, length) against each candidate's, and return the IDs of up
         to 3 candidates, ordered from most to least similar.
 
         Data constraints:

@@ -14,6 +14,7 @@ export interface ProductFilters {
     category?: string;
     colour?: string;
     texture?: string;
+    size?: string;
     minLength?: number;
     maxLength?: number;
 }
@@ -24,6 +25,7 @@ export interface ProductVariant {
     length: string | null;
     colour: string | null;
     texture: string | null;
+    size: string | null;
     price: number;
     isActive: boolean;
     stockQuantity: number;

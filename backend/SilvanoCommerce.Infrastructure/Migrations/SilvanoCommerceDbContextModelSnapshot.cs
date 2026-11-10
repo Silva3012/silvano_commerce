@@ -295,6 +295,10 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Size")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Sku")
                         .IsRequired()
                         .HasMaxLength(50)

@@ -83,6 +83,9 @@ namespace SilvanoCommerce.Application.Products
             if (filter.Texture is not null && !string.Equals(variant.Texture, filter.Texture, StringComparison.OrdinalIgnoreCase))
                 return false;
 
+            if (filter.Size is not null && !string.Equals(variant.Size, filter.Size, StringComparison.OrdinalIgnoreCase))
+                return false;
+
             if (filter.MinLength is not null || filter.MaxLength is not null)
             {
                 var length = TryParseLeadingNumber(variant.Length);
@@ -130,6 +133,7 @@ namespace SilvanoCommerce.Application.Products
                             v.Length,
                             v.Colour,
                             v.Texture,
+                            v.Size,
                             v.Price,
                             v.IsActive,
                             v.Inventory != null ? v.Inventory.Quantity : 0
@@ -163,6 +167,7 @@ namespace SilvanoCommerce.Application.Products
                             v.Length,
                             v.Colour,
                             v.Texture,
+                            v.Size,
                             v.Price,
                             v.IsActive,
                             v.Inventory != null ? v.Inventory.Quantity : 0

@@ -6,5 +6,6 @@ public record AiSearchCriteriaDto(
     string? Texture,
     decimal? MinLength,
     decimal? MaxLength,
-    decimal? MaxPrice
+    decimal? MaxPrice,
+    string? Size = null
 );

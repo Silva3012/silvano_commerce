@@ -92,7 +92,7 @@ All endpoints Owner-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`minLength`/`maxLength`/`maxPrice` filters; `includeInactive` honored only for Admin callers |
+| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`size`/`minLength`/`maxLength`/`maxPrice` filters (variant filters must all match the same variant); `includeInactive` honored only for Admin callers |
 | GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
 | POST | `/api/products` | Admin | Create |
 | PUT | `/api/products/{id}` | Admin | Update |

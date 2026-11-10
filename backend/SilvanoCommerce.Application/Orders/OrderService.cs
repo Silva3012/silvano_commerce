@@ -210,7 +210,7 @@ namespace SilvanoCommerce.Application.Orders
 
         private static string BuildVariationLabel(ProductVariant variant)
         {
-            var parts = new[] { variant.Length, variant.Colour, variant.Texture }
+            var parts = new[] { variant.Length, variant.Colour, variant.Texture, variant.Size }
                 .Where(p => !string.IsNullOrWhiteSpace(p));
             var label = string.Join(" / ", parts);
             return string.IsNullOrEmpty(label) ? variant.Sku : label;

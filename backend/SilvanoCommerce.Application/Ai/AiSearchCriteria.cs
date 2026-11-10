@@ -11,5 +11,6 @@ public record AiSearchCriteria(
     string? Texture,
     decimal? MinLength,
     decimal? MaxLength,
-    decimal? MaxPrice
+    decimal? MaxPrice,
+    string? Size = null
 );

@@ -1,0 +1,505 @@
+{
+  "settings": {
+    "storeName": "Marula Lane",
+    "heroEyebrow": "New season",
+    "heroHeadline": "Easy pieces for warm days.",
+    "heroSubtext": "Linen, cotton and leather essentials, made to be worn on repeat and styled your way.",
+    "searchPlaceholder": "Try \"a linen dress in a medium under R1000\"",
+    "businessDescription": "a women's fashion boutique selling clothing, shoes and accessories"
+  },
+  "categories": [
+    {
+      "name": "Dresses",
+      "description": "Easy dresses for every day and the weekend."
+    },
+    {
+      "name": "Tops",
+      "description": "Tees, shirts and camisoles."
+    },
+    {
+      "name": "Knitwear",
+      "description": "Jumpers and cardigans for cooler evenings."
+    },
+    {
+      "name": "Jackets",
+      "description": "Leather and light layers."
+    },
+    {
+      "name": "Shoes",
+      "description": "Sneakers and sandals."
+    },
+    {
+      "name": "Accessories",
+      "description": "Bags, hats and sunglasses."
+    }
+  ],
+  "products": [
+    {
+      "name": "Linen Wrap Dress",
+      "category": "Dresses",
+      "description": "A relaxed, flowing dress in breathable washed linen, with a tie waist and a long hem.",
+      "basePrice": 899,
+      "image": "linen-wrap-dress.jpg",
+      "variants": [
+        {
+          "sku": "MAR-DRS-LWD-SAN-S",
+          "colour": "Sand",
+          "texture": "Linen",
+          "size": "S",
+          "price": 899,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-DRS-LWD-SAN-M",
+          "colour": "Sand",
+          "texture": "Linen",
+          "size": "M",
+          "price": 899,
+          "stock": 9
+        },
+        {
+          "sku": "MAR-DRS-LWD-SAN-L",
+          "colour": "Sand",
+          "texture": "Linen",
+          "size": "L",
+          "price": 899,
+          "stock": 4
+        },
+        {
+          "sku": "MAR-DRS-LWD-OLV-M",
+          "colour": "Olive",
+          "texture": "Linen",
+          "size": "M",
+          "price": 899,
+          "stock": 3
+        },
+        {
+          "sku": "MAR-DRS-LWD-OLV-L",
+          "colour": "Olive",
+          "texture": "Linen",
+          "size": "L",
+          "price": 899,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "name": "Floral Midi Dress",
+      "category": "Dresses",
+      "description": "A flowing midi in a soft floral print, with short sleeves and a smocked waist.",
+      "basePrice": 749,
+      "image": "floral-midi-dress.jpg",
+      "variants": [
+        {
+          "sku": "MAR-DRS-FMD-S",
+          "colour": "Floral",
+          "texture": "Viscose",
+          "size": "S",
+          "price": 749,
+          "stock": 5
+        },
+        {
+          "sku": "MAR-DRS-FMD-M",
+          "colour": "Floral",
+          "texture": "Viscose",
+          "size": "M",
+          "price": 749,
+          "stock": 7
+        },
+        {
+          "sku": "MAR-DRS-FMD-L",
+          "colour": "Floral",
+          "texture": "Viscose",
+          "size": "L",
+          "price": 749,
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "Little Black Dress",
+      "category": "Dresses",
+      "description": "A simple, fitted black dress with a square neckline. Goes anywhere.",
+      "basePrice": 999,
+      "image": "little-black-dress.jpg",
+      "variants": [
+        {
+          "sku": "MAR-DRS-LBD-XS",
+          "colour": "Black",
+          "texture": "Crepe",
+          "size": "XS",
+          "price": 999,
+          "stock": 3
+        },
+        {
+          "sku": "MAR-DRS-LBD-S",
+          "colour": "Black",
+          "texture": "Crepe",
+          "size": "S",
+          "price": 999,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-DRS-LBD-M",
+          "colour": "Black",
+          "texture": "Crepe",
+          "size": "M",
+          "price": 999,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-DRS-LBD-L",
+          "colour": "Black",
+          "texture": "Crepe",
+          "size": "L",
+          "price": 999,
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "Classic Cotton Tee",
+      "category": "Tops",
+      "description": "Our everyday crew-neck tee in heavyweight organic cotton.",
+      "basePrice": 249,
+      "image": "classic-cotton-tee.jpg",
+      "variants": [
+        {
+          "sku": "MAR-TOP-TEE-WHT-S",
+          "colour": "White",
+          "texture": "Cotton",
+          "size": "S",
+          "price": 249,
+          "stock": 20
+        },
+        {
+          "sku": "MAR-TOP-TEE-WHT-M",
+          "colour": "White",
+          "texture": "Cotton",
+          "size": "M",
+          "price": 249,
+          "stock": 25
+        },
+        {
+          "sku": "MAR-TOP-TEE-WHT-L",
+          "colour": "White",
+          "texture": "Cotton",
+          "size": "L",
+          "price": 249,
+          "stock": 18
+        },
+        {
+          "sku": "MAR-TOP-TEE-BLK-S",
+          "colour": "Black",
+          "texture": "Cotton",
+          "size": "S",
+          "price": 249,
+          "stock": 12
+        },
+        {
+          "sku": "MAR-TOP-TEE-BLK-M",
+          "colour": "Black",
+          "texture": "Cotton",
+          "size": "M",
+          "price": 249,
+          "stock": 15
+        },
+        {
+          "sku": "MAR-TOP-TEE-BLK-L",
+          "colour": "Black",
+          "texture": "Cotton",
+          "size": "L",
+          "price": 249,
+          "stock": 10
+        }
+      ]
+    },
+    {
+      "name": "Striped Breton Tee",
+      "category": "Tops",
+      "description": "A boat-neck tee in navy and white stripes, in soft heavyweight cotton.",
+      "basePrice": 399,
+      "image": "striped-breton-tee.jpg",
+      "variants": [
+        {
+          "sku": "MAR-TOP-BRT-S",
+          "colour": "Navy stripe",
+          "texture": "Cotton",
+          "size": "S",
+          "price": 399,
+          "stock": 7
+        },
+        {
+          "sku": "MAR-TOP-BRT-M",
+          "colour": "Navy stripe",
+          "texture": "Cotton",
+          "size": "M",
+          "price": 399,
+          "stock": 10
+        },
+        {
+          "sku": "MAR-TOP-BRT-L",
+          "colour": "Navy stripe",
+          "texture": "Cotton",
+          "size": "L",
+          "price": 399,
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "name": "Leather Biker Jacket",
+      "category": "Jackets",
+      "description": "A cropped biker jacket in soft black leather with silver zips. The one you'll wear for years.",
+      "basePrice": 2499,
+      "image": "leather-biker-jacket.jpg",
+      "variants": [
+        {
+          "sku": "MAR-JKT-BKR-S",
+          "colour": "Black",
+          "texture": "Leather",
+          "size": "S",
+          "price": 2499,
+          "stock": 3
+        },
+        {
+          "sku": "MAR-JKT-BKR-M",
+          "colour": "Black",
+          "texture": "Leather",
+          "size": "M",
+          "price": 2499,
+          "stock": 4
+        },
+        {
+          "sku": "MAR-JKT-BKR-L",
+          "colour": "Black",
+          "texture": "Leather",
+          "size": "L",
+          "price": 2499,
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "Chunky Knit Jumper",
+      "category": "Knitwear",
+      "description": "An oversized jumper in a soft wool blend, with dropped shoulders and ribbed cuffs.",
+      "basePrice": 849,
+      "image": "chunky-knit-jumper.jpg",
+      "variants": [
+        {
+          "sku": "MAR-KNT-JMP-OAT-S",
+          "colour": "Oatmeal",
+          "texture": "Wool blend",
+          "size": "S",
+          "price": 849,
+          "stock": 5
+        },
+        {
+          "sku": "MAR-KNT-JMP-OAT-M",
+          "colour": "Oatmeal",
+          "texture": "Wool blend",
+          "size": "M",
+          "price": 849,
+          "stock": 7
+        },
+        {
+          "sku": "MAR-KNT-JMP-CHR-M",
+          "colour": "Charcoal",
+          "texture": "Wool blend",
+          "size": "M",
+          "price": 849,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-KNT-JMP-CHR-L",
+          "colour": "Charcoal",
+          "texture": "Wool blend",
+          "size": "L",
+          "price": 849,
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "name": "Cotton Cardigan",
+      "category": "Knitwear",
+      "description": "A light, fine-knit cardigan with pearl buttons. Layers over everything.",
+      "basePrice": 699,
+      "image": "cotton-cardigan.jpg",
+      "variants": [
+        {
+          "sku": "MAR-KNT-CRD-CRM-S",
+          "colour": "Cream",
+          "texture": "Cotton",
+          "size": "S",
+          "price": 699,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-KNT-CRD-CRM-M",
+          "colour": "Cream",
+          "texture": "Cotton",
+          "size": "M",
+          "price": 699,
+          "stock": 8
+        },
+        {
+          "sku": "MAR-KNT-CRD-CRM-L",
+          "colour": "Cream",
+          "texture": "Cotton",
+          "size": "L",
+          "price": 699,
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "name": "White Canvas Sneakers",
+      "category": "Shoes",
+      "description": "Classic low-top sneakers in white canvas with a rubber sole. Go with everything.",
+      "basePrice": 699,
+      "image": "white-canvas-sneakers.jpg",
+      "variants": [
+        {
+          "sku": "MAR-SHO-SNK-4",
+          "colour": "White",
+          "texture": "Canvas",
+          "size": "4",
+          "price": 699,
+          "stock": 3
+        },
+        {
+          "sku": "MAR-SHO-SNK-5",
+          "colour": "White",
+          "texture": "Canvas",
+          "size": "5",
+          "price": 699,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-SHO-SNK-6",
+          "colour": "White",
+          "texture": "Canvas",
+          "size": "6",
+          "price": 699,
+          "stock": 8
+        },
+        {
+          "sku": "MAR-SHO-SNK-7",
+          "colour": "White",
+          "texture": "Canvas",
+          "size": "7",
+          "price": 699,
+          "stock": 5
+        },
+        {
+          "sku": "MAR-SHO-SNK-8",
+          "colour": "White",
+          "texture": "Canvas",
+          "size": "8",
+          "price": 699,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "name": "Braided Sandals",
+      "category": "Shoes",
+      "description": "Easy flat sandals with braided straps, made for beach days and long walks.",
+      "basePrice": 499,
+      "image": "braided-sandals.jpg",
+      "variants": [
+        {
+          "sku": "MAR-SHO-SDL-5",
+          "colour": "Beige",
+          "texture": "Braided",
+          "size": "5",
+          "price": 499,
+          "stock": 4
+        },
+        {
+          "sku": "MAR-SHO-SDL-6",
+          "colour": "Beige",
+          "texture": "Braided",
+          "size": "6",
+          "price": 499,
+          "stock": 6
+        },
+        {
+          "sku": "MAR-SHO-SDL-7",
+          "colour": "Beige",
+          "texture": "Braided",
+          "size": "7",
+          "price": 499,
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "Leather Satchel",
+      "category": "Accessories",
+      "description": "A structured satchel in full-grain leather with a long adjustable strap.",
+      "basePrice": 1499,
+      "image": "leather-satchel.jpg",
+      "variants": [
+        {
+          "sku": "MAR-ACC-SAT-BRN",
+          "colour": "Brown",
+          "texture": "Leather",
+          "size": "One size",
+          "price": 1499,
+          "stock": 5
+        },
+        {
+          "sku": "MAR-ACC-SAT-BLK",
+          "colour": "Black",
+          "texture": "Leather",
+          "size": "One size",
+          "price": 1499,
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "Woven Straw Hat",
+      "category": "Accessories",
+      "description": "A wide-brimmed sun hat in natural woven straw with a cotton band.",
+      "basePrice": 449,
+      "image": "woven-straw-hat.jpg",
+      "variants": [
+        {
+          "sku": "MAR-ACC-HAT-NAT",
+          "colour": "Natural",
+          "texture": "Straw",
+          "size": "One size",
+          "price": 449,
+          "stock": 9
+        }
+      ]
+    },
+    {
+      "name": "Retro Sunglasses",
+      "category": "Accessories",
+      "description": "Bold retro frames with UV400 lenses, for the brightest days.",
+      "basePrice": 549,
+      "image": "retro-sunglasses.jpg",
+      "variants": [
+        {
+          "sku": "MAR-ACC-SUN-YLW",
+          "colour": "Yellow",
+          "size": "One size",
+          "price": 549,
+          "stock": 7
+        },
+        {
+          "sku": "MAR-ACC-SUN-BLK",
+          "colour": "Black",
+          "size": "One size",
+          "price": 549,
+          "stock": 1
+        }
+      ]
+    }
+  ]
+}

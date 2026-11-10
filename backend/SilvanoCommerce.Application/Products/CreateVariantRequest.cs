@@ -7,5 +7,6 @@ public record CreateVariantRequest(
     [MaxLength(50)] string? Length,
     [MaxLength(50)] string? Colour,
     [MaxLength(50)] string? Texture,
-    [Range(0, double.MaxValue)] decimal Price
+    [Range(0, double.MaxValue)] decimal Price,
+    [MaxLength(50)] string? Size = null
 );

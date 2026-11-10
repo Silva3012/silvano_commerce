@@ -11,14 +11,14 @@ public static class ProductSearchPrompt
         products - you only extract search criteria.
 
         Task: read the customer's query and identify any of the following attributes
-        they mentioned: product category, colour, texture, a minimum/maximum length
-        (in inches), and a maximum price (in South African Rand).
+        they mentioned: product category, colour, texture, size (e.g. "M", "10"), a
+        minimum/maximum length (in inches), and a maximum price (in South African Rand).
 
         Data constraints:
         - Only extract an attribute if the customer actually mentioned it or clearly
           implied it (e.g. "affordable" implies a maxPrice, "around 18 inches" implies
-          both minLength and maxLength near 18). Never invent a category, colour, or
-          texture the customer did not reference.
+          both minLength and maxLength near 18). Never invent a category, colour,
+          texture or size the customer did not reference.
         - You have no access to the actual product catalogue, current prices, or stock.
           Do not guess specific numbers beyond what the customer's language reasonably
           implies - leave a field null rather than invent a precise value.
@@ -36,14 +36,15 @@ public static class ProductSearchPrompt
         {
           "type": "object",
           "properties": {
-            "category": { "type": ["string", "null"], "description": "Product category, e.g. Wigs, Bundles" },
+            "category": { "type": ["string", "null"], "description": "Product category, as the customer named it" },
             "colour": { "type": ["string", "null"] },
             "texture": { "type": ["string", "null"] },
+            "size": { "type": ["string", "null"], "description": "Size label, e.g. S, M, L, 10, 12" },
             "minLength": { "type": ["number", "null"], "description": "Minimum length in inches" },
             "maxLength": { "type": ["number", "null"], "description": "Maximum length in inches" },
             "maxPrice": { "type": ["number", "null"], "description": "Maximum price in South African Rand" }
           },
-          "required": ["category", "colour", "texture", "minLength", "maxLength", "maxPrice"],
+          "required": ["category", "colour", "texture", "size", "minLength", "maxLength", "maxPrice"],
           "additionalProperties": false
         }
         """;

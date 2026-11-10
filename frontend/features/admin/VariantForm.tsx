@@ -53,6 +53,16 @@ export function VariantForm({
         />
       </label>
       <label className="flex flex-col gap-1 text-xs">
+        Size
+        <input
+          name="size"
+          type="text"
+          defaultValue={initial?.size ?? ""}
+          placeholder="e.g. M, 10"
+          className="border rounded px-2 py-1 text-sm w-20"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
         Price (R)
         <input
           name="price"

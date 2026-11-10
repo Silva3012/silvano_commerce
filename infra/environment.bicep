@@ -38,6 +38,9 @@ param anthropicApiKey string
 
 param anthropicModel string = 'claude-opus-5-5'
 
+@description('Store the platform landing page links to as "See a demo store". If no store has this address, the link is hidden.')
+param demoStoreSlug string = 'marula-lane'
+
 @description('Shared by the frontend and API so the API can trust the shopper IP the frontend forwards. A fresh random value each deployment is fine: both apps get the same one.')
 @secure()
 param frontendProxyKey string = newGuid()
@@ -156,6 +159,7 @@ resource frontendApp 'Microsoft.App/containerApps@2024-03-01' = {
           env: [
             // Server-side API calls forward the shopper's IP with this key (see lib/api-client.ts).
             { name: 'FRONTEND_PROXY_KEY', secretRef: 'frontend-proxy-key' }
+            { name: 'DEMO_STORE_SLUG', value: demoStoreSlug }
           ]
         }
       ]

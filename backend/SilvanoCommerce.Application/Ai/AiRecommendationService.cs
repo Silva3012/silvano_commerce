@@ -105,11 +105,11 @@ namespace SilvanoCommerce.Application.Ai
             product.Name,
             product.CategoryName,
             product.BasePrice,
-            product.Variants.Select(v => new VariantSummary(v.Length, v.Colour, v.Texture)).ToList());
+            product.Variants.Select(v => new VariantSummary(v.Size, v.Length, v.Colour, v.Texture)).ToList());
 
         private record ProductSummary(Guid Id, string Name, string CategoryName, decimal BasePrice, List<VariantSummary> Variants);
 
-        private record VariantSummary(string? Length, string? Colour, string? Texture);
+        private record VariantSummary(string? Size, string? Length, string? Colour, string? Texture);
 
         private record AiRecommendationResult(List<string> ProductIds);
     }

@@ -9,6 +9,7 @@ function describeCriteria(criteria: AiSearchCriteria): string {
   if (criteria.category) parts.push(criteria.category);
   if (criteria.colour) parts.push(criteria.colour);
   if (criteria.texture) parts.push(criteria.texture);
+  if (criteria.size) parts.push(`size ${criteria.size}`);
   if (criteria.minLength !== null && criteria.maxLength !== null) {
     parts.push(`${criteria.minLength}"–${criteria.maxLength}"`);
   } else if (criteria.maxLength !== null) {

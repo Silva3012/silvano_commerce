@@ -7,6 +7,7 @@ export function getProducts(store: string, filters?: ProductFilters): Promise<Pr
   if (filters?.category) params.set("category", filters.category);
   if (filters?.colour) params.set("colour", filters.colour);
   if (filters?.texture) params.set("texture", filters.texture);
+  if (filters?.size) params.set("size", filters.size);
   if (filters?.minLength !== undefined) params.set("minLength", String(filters.minLength));
   if (filters?.maxLength !== undefined) params.set("maxLength", String(filters.maxLength));
 

@@ -13,6 +13,7 @@ import { ProductForm } from "@/features/admin/ProductForm";
 import { ProductImageUpload } from "@/features/admin/ProductImageUpload";
 import { VariantForm } from "@/features/admin/VariantForm";
 import { storePath } from "@/lib/store-path";
+import { sortVariants } from "@/features/products/variant-order";
 
 export default async function EditProductPage({ params }: PageProps<"/s/[store]/admin/products/[id]/edit">) {
   const { store, id } = await params;
@@ -36,7 +37,7 @@ export default async function EditProductPage({ params }: PageProps<"/s/[store]/
         {product.variants.length === 0 && (
           <p className="p-4 text-sm text-gray-500">No variants yet.</p>
         )}
-        {product.variants.map((variant) => (
+        {sortVariants(product.variants).map((variant) => (
           <div key={variant.id} className="p-4">
             <div className="flex items-start gap-3">
               <VariantForm action={updateVariantAction.bind(null, store, id, variant.id)} initial={variant} />
