@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getStore } from "@/features/stores/api";
+import { TESTER_GUIDE_PATH } from "@/lib/beta";
 import { DEMO_STORE, storePath } from "@/lib/store-path";
 
 const FEATURES = [
@@ -42,6 +43,13 @@ export default async function LandingPage() {
               </Link>
             )}
           </div>
+          <p className="text-sm text-ink-muted">
+            Testing the beta?{" "}
+            <Link href={TESTER_GUIDE_PATH} className="font-medium text-ink underline underline-offset-2 hover:text-accent">
+              Start with the tester guide
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
