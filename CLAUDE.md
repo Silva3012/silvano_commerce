@@ -62,7 +62,7 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    and store settings, so testers see a store that looks real before building their own.
 3. ✅ **B3 Order emails** (done, branch `feat/beta-order-emails`; see the state entry at the end of this file) — order confirmation to the shopper and a new-order alert to the store owner, using the
    existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
-4. **B4 Beta labelling** — a visible beta banner on the platform and every store, and clear checkout copy that
+4. ✅ **B4 Beta labelling** (done, branch `feat/beta-labelling`; see the state entry at the end of this file) — a visible beta banner on the platform and every store, and clear checkout copy that
    orders are test orders and no payment is taken.
 5. **B5 Feedback** — an in-app feedback link (an external form is fine — no new backend needed) and a short
    tester guide: what to try (sign up a store, add products, place a test order, try AI search, the admin
@@ -486,6 +486,21 @@ then goes to `develop` via PR #26.
   emails delivered through the real queue/worker, broken provider → order still 200, hanging provider → order
   still fast). `customer-account.spec.ts` now also waits for the real confirmation in Mailpit. Both emails reviewed
   as rendered in Mailpit. Totals: 191 unit + 45 integration + 6 e2e.
+
+**Beta B4 — beta labelling, complete** (branch `feat/beta-labelling`):
+- `components/layout/BetaBanner.tsx`, rendered at the top of the root layout, so it's on every page: the platform
+  landing/signup, every storefront, and admin. Amber (`warning` colours), one line on desktop, wraps on mobile:
+  "Beta · This is a test version of Silvano Commerce. Orders are test orders and no payment is taken."
+  `BETA_BANNER=off` on the frontend hides it; it calls `connection()` so the setting is read per request (no
+  rebuild), which also makes the few previously static pages (signup, verify) render dynamically. Not set
+  anywhere yet, so it's on everywhere by default.
+- Checkout: a note above the button ("This store is part of a beta: your order is a test order and no payment is
+  taken."), the button reads "Place test order", and the confirmation adds "This was a test order: no payment was
+  taken." Not toggleable on purpose: there's no payment provider, so it stays true until payments are built.
+  Order emails (B3) already say "No payment has been taken for this order."
+- Verified: screenshots (desktop, mobile, checkout), banner present on `/`, `/signup`, a store and admin login, and
+  absent on all of them with `BETA_BANNER=off` (no rebuild). `customer-account.spec.ts` updated for the new button
+  name; all 6 e2e specs pass.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

@@ -48,9 +48,10 @@ export default function CartPage() {
     return (
       <main className="flex-1 max-w-3xl mx-auto px-6 py-10 w-full">
         <h1 className="font-display text-2xl font-medium mb-2">Order confirmed</h1>
-        <p className="text-sm text-ink-muted mb-6">
+        <p className="text-sm text-ink-muted mb-2">
           Order {confirmedOrder.id} &middot; Status: {confirmedOrder.status}
         </p>
+        <p className="text-sm text-warning-text mb-6">This was a test order: no payment was taken.</p>
 
         <div className="divide-y divide-border border border-border rounded-lg bg-surface">
           {confirmedOrder.items.map((item) => (
@@ -179,12 +180,15 @@ export default function CartPage() {
             />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
+          <p className="text-sm rounded-lg bg-warning-bg text-warning-text px-3 py-2">
+            This store is part of a beta: your order is a test order and no payment is taken.
+          </p>
           <button
             type="submit"
             disabled={submitting}
             className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white disabled:opacity-40"
           >
-            {submitting ? "Placing order..." : "Place order"}
+            {submitting ? "Placing order..." : "Place test order"}
           </button>
         </form>
       )}

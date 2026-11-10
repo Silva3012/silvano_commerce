@@ -22,7 +22,7 @@ test("customer account: a guest order shows up after creating an account with th
   await expect(page.getByText("Checking out as a guest.")).toBeVisible();
   await page.getByLabel("Name").fill("Thandi Shopper");
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByRole("button", { name: "Place test order" }).click();
   await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
   const orderId = (await page.getByText(/^Order [0-9a-f-]{36}/).innerText()).match(/[0-9a-f-]{36}/)![0];
 
