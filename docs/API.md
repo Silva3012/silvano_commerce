@@ -135,7 +135,7 @@ All endpoints Admin-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}]}` — no price field; the backend always computes totals from the variant's current price) |
+| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}]}` — no price field; the backend always computes totals from the variant's current price). Once saved, a confirmation email to the shopper and a new-order alert to each store owner are queued and sent in the background: email problems never delay or fail the order |
 | GET | `/api/orders` | Admin | List, newest first |
 | GET | `/api/orders/{id}` | Admin | Detail |
 | PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock, un-cancelling re-decrements it (rejected if no longer sufficient) |

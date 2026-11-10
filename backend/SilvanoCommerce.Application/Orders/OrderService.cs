@@ -5,7 +5,7 @@ using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Application.Orders
 {
-    public class OrderService(IAppDbContext dbContext)
+    public class OrderService(IAppDbContext dbContext, OrderNotificationService? notifications = null)
     {
         public async Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
         {
@@ -81,7 +81,13 @@ namespace SilvanoCommerce.Application.Orders
             dbContext.Orders.Add(order);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return ToDto(order, customer);
+            var placed = ToDto(order, customer);
+            // Only after the order is saved, and never able to fail it: this queues emails, it doesn't send them.
+            if (notifications is not null)
+            {
+                await notifications.QueueOrderPlacedAsync(placed, CancellationToken.None);
+            }
+            return placed;
         }
 
         public async Task<List<OrderDto>> GetAllOrdersAsync(CancellationToken cancellationToken = default)

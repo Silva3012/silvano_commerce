@@ -57,10 +57,10 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    testers signing up at the same time. Decide how to identify the caller (forward the client IP from the
    frontend and trust it only from the frontend, or partition per store/user) before adding new limits.
    Consider caching recommendations per product, since they run on every product page view.
-2. ✅ **B2 Demo store** (done in code, branch `feat/beta-demo-store`; loading it onto staging is a manual run of
-   `scripts/demo-store/seed.mjs` against a `marula-lane` store signed up on staging, after the deploy — see the state entry at the end of this file) — one polished sample store on staging with realistic products, variants, stock, photos
+2. ✅ **B2 Demo store** (done: PR #33 merged; Marula Lane is live on staging at `/s/marula-lane`, loaded with
+   `scripts/demo-store/seed.mjs` — see the state entry at the end of this file) — one polished sample store on staging with realistic products, variants, stock, photos
    and store settings, so testers see a store that looks real before building their own.
-3. **B3 Order emails** — order confirmation to the shopper and a new-order alert to the store owner, using the
+3. ✅ **B3 Order emails** (done, branch `feat/beta-order-emails`; see the state entry at the end of this file) — order confirmation to the shopper and a new-order alert to the store owner, using the
    existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
 4. **B4 Beta labelling** — a visible beta banner on the platform and every store, and clear checkout copy that
    orders are test orders and no payment is taken.
@@ -468,6 +468,24 @@ then goes to `develop` via PR #26.
   the same variant, label "Black / M", AI search passes size). Verified locally on a fresh signed-up store: first
   run created 13 products/44 variants/13 images, second run updated without duplicating, size filters correct,
   screenshots of home/listing/detail reviewed. Totals: 185 unit + 42 integration + 6 e2e.
+
+**Beta B3 — order emails, complete** (branch `feat/beta-order-emails`):
+- After an order is saved, `OrderService` (optional `OrderNotificationService` constructor param, like the
+  recommendation cache) calls `OrderNotificationService.QueueOrderPlacedAsync`, which builds a confirmation to the
+  shopper and a new-order alert to each **Owner with a password** (not staff, not pending invites) and queues them.
+  It never throws (logs instead) and uses `CancellationToken.None`, since a saved order's emails shouldn't depend on
+  the client staying connected. Store name comes from store settings (what shoppers see), falling back to `Store.Name`.
+- `OrderEmails` templates (on `EmailLayout`): item lines "2 × Name (variation): R1798.00", total, "No payment has been
+  taken for this order.", links via `IAccountLinks.CustomerOrders(slug)` (→ `/s/{slug}/account`) and
+  `AdminOrder(slug, id)` (→ `/s/{slug}/admin/orders/{id}`). Money formatted like the storefront (`R1499.00`).
+- `IEmailOutbox` (Application) → `ChannelEmailOutbox` (Infrastructure, bounded 1,000, drops when full) drained by
+  `Api/Email/EmailOutboxWorker` (BackgroundService, 30s timeout per send, failures logged). Best effort and
+  in-memory by design — see ADR-012. Account emails stay inline.
+- Tests: 6 unit (`OrderNotificationTests`: shopper confirmation content, owner-only alert, store-settings name,
+  rejected order queues nothing, full/broken queue never fails the order), 3 integration (`OrderEmailTests`: both
+  emails delivered through the real queue/worker, broken provider → order still 200, hanging provider → order
+  still fast). `customer-account.spec.ts` now also waits for the real confirmation in Mailpit. Both emails reviewed
+  as rendered in Mailpit. Totals: 191 unit + 45 integration + 6 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

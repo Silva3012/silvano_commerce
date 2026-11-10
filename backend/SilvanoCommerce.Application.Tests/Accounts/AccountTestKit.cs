@@ -43,6 +43,8 @@ namespace SilvanoCommerce.Application.Tests.Accounts
             public string PasswordReset(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/admin/reset-password?token={token}";
             public string CustomerSetPassword(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/set-password?token={token}";
             public string CustomerPasswordReset(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/reset-password?token={token}";
+            public string CustomerOrders(string storeSlug) => $"https://shop.test/s/{storeSlug}/account";
+            public string AdminOrder(string storeSlug, Guid orderId) => $"https://shop.test/s/{storeSlug}/admin/orders/{orderId}";
         }
 
         private class FakeTokenGenerator : ITokenGenerator
