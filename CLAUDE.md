@@ -64,7 +64,8 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
 4. ✅ **B4 Beta labelling** (done, branch `feat/beta-labelling`; see the state entry at the end of this file) — a visible beta banner on the platform and every store, and clear checkout copy that
    orders are test orders and no payment is taken.
-5. **B5 Feedback** — an in-app feedback link (an external form is fine — no new backend needed) and a short
+5. ✅ **B5 Feedback** (done in code, branch `feat/beta-feedback`; the Google Form itself is the user's to create, then
+   `gh variable set FEEDBACK_URL` — see the state entry at the end of this file) — an in-app feedback link (an external form is fine — no new backend needed) and a short
    tester guide: what to try (sign up a store, add products, place a test order, try AI search, the admin
    assistant) and what to report.
 6. **B6 Monitoring** — API health check endpoint wired to Container Apps probes, and error alerts from Log
@@ -501,6 +502,23 @@ then goes to `develop` via PR #26.
 - Verified: screenshots (desktop, mobile, checkout), banner present on `/`, `/signup`, a store and admin login, and
   absent on all of them with `BETA_BANNER=off` (no rebuild). `customer-account.spec.ts` updated for the new button
   name; all 6 e2e specs pass.
+
+**Beta B5 — feedback + tester guide, complete in code** (branch `feat/beta-feedback`):
+- Decided with the user: **Google Forms** for feedback (created under the user's own account; questions and setup
+  steps in `docs/beta/feedback-form.md`), and an **in-app tester guide**.
+- `app/(platform)/beta/page.tsx` (`/beta`): what Silvano Commerce is, 8 things to try (demo store, sign up, store
+  settings, products/variants/photos/stock, test order + emails, run the store + AI assistant, invite staff, shopper
+  account), what to tell us, and "Good to know" limitations. Buttons: create a store, demo store (if it exists),
+  feedback (if set). "Beta stores may be cleared before the platform launches" is stated there — confirm/adjust if
+  that's not the intent.
+- `lib/beta.ts`: `TESTER_GUIDE_PATH`, `feedbackUrl()` (reads `FEEDBACK_URL` per request; only `https://` links count,
+  anything else hides the feedback buttons). The beta banner gained "Tester guide" and "Give feedback" links; the
+  landing page links to the guide.
+- Infra: Bicep `feedbackUrl` param → frontend `FEEDBACK_URL`; both deploy workflows pass
+  `${{ vars.FEEDBACK_URL || 'none' }}` (never an empty parameter). Set it with
+  `gh variable set FEEDBACK_URL --body 'https://forms.gle/...'`; the next deploy picks it up.
+- Verified: screenshots of `/beta` (desktop + mobile) with a sample feedback URL; feedback buttons hidden and guide
+  links present without one; all 6 e2e specs pass.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
