@@ -35,6 +35,16 @@ Email costs are per message (fractions of a cent) with no standing charge. The A
 sending domain (`DoNotReply@<guid>.azurecomm.net`) needs no DNS setup but has low sending limits,
 which is fine for verification and reset emails. Switch to a custom domain before real volume.
 
+Monitoring alerts (action group, log query and metric alert rules) use the `Microsoft.Insights`
+provider. It's usually registered already, but check, since the deployment fails without it:
+
+```bash
+az provider show -n Microsoft.Insights --query registrationState -o tsv   # expect "Registered"
+az provider register --namespace Microsoft.Insights                       # only if it isn't
+```
+
+In the portal: Subscriptions → your subscription → Resource providers → search `Microsoft.Insights`.
+
 ## 2. Resource groups
 
 ```bash
@@ -124,6 +134,10 @@ gh secret set POSTGRES_ADMIN_PASSWORD --body '<the password you chose in step 3>
 
 gh variable set POSTGRES_SERVER_FQDN --body '<serverFqdn output from step 3>'
 gh variable set POSTGRES_ADMIN_LOGIN --body 'silvanoadmin'
+
+# Optional. Leaving either unset just turns that feature off.
+gh variable set FEEDBACK_URL --body '<beta feedback form link>'      # feedback buttons (docs/beta/feedback-form.md)
+gh variable set ALERT_EMAIL --body '<address for monitoring alerts>'  # see "Monitoring" below
 ```
 
 Per-environment (`API_BASE_URL` can't be known until the API Container App exists once -
@@ -186,3 +200,29 @@ use the `production` GitHub Environment's secrets).
 
 From here on, just `git push` to `develop` or `main` - the GitHub Actions workflows handle
 every subsequent deploy automatically.
+
+## Monitoring
+
+Each environment's Container Apps are probed through health endpoints:
+
+| App | Startup | Liveness (restart) | Readiness (take out of rotation) |
+|---|---|---|---|
+| API | `/health/live`, up to 5 min (migrations run on start) | `/health/live`, fails after ~90s | `/health/ready` (database reachable) |
+| Frontend | `/healthz`, up to 2 min | `/healthz`, fails after ~90s | none |
+
+A database outage fails the API's readiness, not its liveness. Replicas stop receiving traffic
+instead of restarting in a loop.
+
+When the `ALERT_EMAIL` GitHub variable is set, the deployment creates an action group emailing that
+address, and three alert rules (severity 2):
+
+- **API errors:** any `fail:`/`crit:` line in the API's console logs in a 15-minute window (a Log
+  Analytics query over `ContainerAppConsoleLogs_CL`).
+- **Server errors:** more than five 5xx responses in 15 minutes, on the API and on the frontend
+  (Container Apps `Requests` metric).
+
+Azure emails the address once to say it was added to the action group. Alerts come from
+`azure-noreply@microsoft.com`. The rules cost roughly US$1–2 a month in total. Unset the variable
+(or set it to `none`) and redeploy to stop creating them; rules created by earlier deployments
+stay until deleted in the portal (Monitor → Alerts → Alert rules).
+
