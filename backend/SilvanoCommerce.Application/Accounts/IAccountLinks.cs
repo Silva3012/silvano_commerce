@@ -1,7 +1,7 @@
 namespace SilvanoCommerce.Application.Accounts;
 
 /// <summary>
-/// Builds the absolute frontend URLs that account emails link to. The frontend's routes are an API
+/// Builds the absolute frontend URLs that emails link to (account and order emails). The frontend's routes are an API
 /// concern (implemented in Api from configuration), so Application only asks for "the link".
 /// </summary>
 public interface IAccountLinks
@@ -11,4 +11,6 @@ public interface IAccountLinks
     string PasswordReset(string storeSlug, string token);
     string CustomerSetPassword(string storeSlug, string token);
     string CustomerPasswordReset(string storeSlug, string token);
+    string CustomerOrders(string storeSlug);
+    string AdminOrder(string storeSlug, Guid orderId);
 }

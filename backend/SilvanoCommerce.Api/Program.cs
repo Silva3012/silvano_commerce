@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using SilvanoCommerce.Api.Accounts;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Domain.Entities;
+using SilvanoCommerce.Api.Email;
 using SilvanoCommerce.Api.RateLimiting;
 using SilvanoCommerce.Api.Stores;
 using SilvanoCommerce.Api.Tenancy;
@@ -67,6 +68,7 @@ builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();
 builder.Services.AddScoped<StoreSettingsService>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<OrderNotificationService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<AuthService>();
@@ -77,6 +79,11 @@ builder.Services.AddSingleton<IAiProvider, AnthropicAiProvider>();
 builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection(ImageStorageOptions.SectionName));
 builder.Services.AddSingleton<IImageStorage, AzureBlobImageStorage>();
 builder.Services.AddSingleton(TimeProvider.System);
+// Emails that must not slow down or fail the request that triggers them (order emails) are queued and
+// sent in the background.
+builder.Services.AddSingleton<ChannelEmailOutbox>();
+builder.Services.AddSingleton<IEmailOutbox>(sp => sp.GetRequiredService<ChannelEmailOutbox>());
+builder.Services.AddHostedService<EmailOutboxWorker>();
 // Emailed links point at the frontend; without its URL every link would be broken, so fail fast.
 var frontendBaseUrl = builder.Configuration[$"{FrontendOptions.SectionName}:BaseUrl"];
 if (!Uri.TryCreate(frontendBaseUrl, UriKind.Absolute, out _))

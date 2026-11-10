@@ -39,9 +39,15 @@ bodies and HTML-encodes all text, since store names are typed by whoever signs u
 
 ## Consequences
 
-- Emails are sent inline, during the request. There's no queue or retry: if the provider is down,
-  the action that needed the email fails and can be retried by the user. That's fine at POC
-  volume; a background queue can sit behind `IEmailSender` later without changing callers.
+- Account emails (verification, invites, resets) are sent inline, during the request. There's no
+  retry: if the provider is down, the action that needed the email fails or reports it, and the
+  user can try again.
+- **Order emails** (beta B3) are different: an order must never wait on or fail because of email.
+  They go through `IEmailOutbox`, a bounded in-memory queue (`ChannelEmailOutbox`, 1,000 messages,
+  dropping new ones when full) drained by `EmailOutboxWorker`, a background service with a
+  30-second timeout per send. That's best effort: an email queued just before the API restarts is
+  lost, and a failed send isn't retried. That's acceptable for beta order notifications; a durable
+  outbox table would replace it if delivery ever needs guaranteeing.
 - The Azure-managed domain has low sending limits and a generic `azurecomm.net` sender. A custom
   domain should replace it before real customer volume.
 - The subscription must have the `Microsoft.Communication` resource provider registered once
