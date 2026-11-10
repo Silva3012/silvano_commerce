@@ -57,7 +57,8 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    testers signing up at the same time. Decide how to identify the caller (forward the client IP from the
    frontend and trust it only from the frontend, or partition per store/user) before adding new limits.
    Consider caching recommendations per product, since they run on every product page view.
-2. **B2 Demo store** — one polished sample store on staging with realistic products, variants, stock, photos
+2. ✅ **B2 Demo store** (done in code, branch `feat/beta-demo-store`; loading it onto staging is a manual run of
+   `scripts/demo-store/seed.mjs` after the deploy — see the state entry at the end of this file) — one polished sample store on staging with realistic products, variants, stock, photos
    and store settings, so testers see a store that looks real before building their own.
 3. **B3 Order emails** — order confirmation to the shopper and a new-order alert to the store owner, using the
    existing `IEmailSender`/`EmailLayout`. Email must never block or fail order placement.
@@ -439,6 +440,30 @@ then goes to `develop` via PR #26.
   with the key, per-shopper and per-store AI search limits, per-user assistant limit, recommendations cached).
   Mutation-checked (removing the middleware fails 2). Verified through the real frontend on Docker with a
   temporarily lowered limit: shopper A limited, shopper B not. Totals: 180 unit + 42 integration + 6 e2e.
+
+**Beta B2 — demo store, complete in code** (branch `feat/beta-demo-store`):
+- Decided with the user: a **fashion boutique** ("Marula Lane", fictional), **free stock photos**, loaded by a
+  **script through the admin API** (no demo-only code in the deployed app), into the existing **`silvano`** store.
+- Prerequisite found and fixed first: variants had no size. `ProductVariant.Size` (nullable, max 50; migration
+  `AddVariantSize`), through `ProductVariantDto`, create/update requests (`Size` last, optional), `ProductFilter.Size`
+  (+ `GET /api/products?size=`, exact case-insensitive like colour/texture), AI search criteria/prompt/schema, the
+  admin assistant's `get_products` tool, recommendation summaries, and variant labels (size last: "Black / M").
+  The search prompt's hair-specific category example ("Wigs, Bundles") is now generic. Frontend: types, admin
+  `VariantForm` Size input, picker labels, search "Searching for" line. `features/products/variant-order.ts`
+  `sortVariants()` orders variants for display (colour, then sizes XS→XL / numeric ascending), used by the
+  storefront picker and the admin product page — the API returns storage order, which shifts after updates.
+- Homepage hero shows one of the store's own product photos (preferably one not in "Featured"), anchored to the
+  top; the placeholder box remains only for stores without photos.
+- `scripts/demo-store/`: `catalogue.json` (6 categories, 13 products, 44 variants with colour/texture/size and
+  stock incl. low/sold-out, store settings), `images/` (13 CC0 photos, ~1000px, from StockSnap and rawpixel's CC0
+  collection via the Openverse API; Unsplash blocks bots, Pexels needs a key, Flickr "CC0" uploads were often
+  reposted brand shots so were excluded), `PHOTO-CREDITS.md`, `seed.mjs` (Node 22+, no deps; signs in as the owner,
+  idempotent by name/SKU, stock only for new variants unless `--reset-stock`, photos only where missing unless
+  `--replace-images`), `README.md` with the exact staging command.
+- Tests: 5 unit (`VariantSizeTests`: create/update keep size, size filter case-insensitive, size+colour must match
+  the same variant, label "Black / M", AI search passes size). Verified locally on a fresh signed-up store: first
+  run created 13 products/44 variants/13 images, second run updated without duplicating, size filters correct,
+  screenshots of home/listing/detail reviewed. Totals: 185 unit + 42 integration + 6 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

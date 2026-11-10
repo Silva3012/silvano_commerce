@@ -6,6 +6,7 @@ public record ProductVariantDto(
     string? Length,
     string? Colour,
     string? Texture,
+    string? Size,
     decimal Price,
     bool IsActive,
     int StockQuantity

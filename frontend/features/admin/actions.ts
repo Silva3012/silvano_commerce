@@ -161,6 +161,7 @@ function readVariantInput(formData: FormData): VariantInput {
     length: String(formData.get("length") ?? "").trim() || undefined,
     colour: String(formData.get("colour") ?? "").trim() || undefined,
     texture: String(formData.get("texture") ?? "").trim() || undefined,
+    size: String(formData.get("size") ?? "").trim() || undefined,
     price: Number(formData.get("price")),
   };
 }

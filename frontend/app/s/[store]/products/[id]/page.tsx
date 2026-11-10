@@ -5,6 +5,7 @@ import { getProduct } from "@/features/products/api";
 import { RecommendedProducts } from "@/features/products/RecommendedProducts";
 import { VariantSelector } from "@/features/products/VariantSelector";
 import { storePath } from "@/lib/store-path";
+import { sortVariants } from "@/features/products/variant-order";
 
 export default async function ProductDetailPage({ params }: PageProps<"/s/[store]/products/[id]">) {
   const { store, id } = await params;
@@ -62,7 +63,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/s/[store
           <VariantSelector
             productId={product.id}
             productName={product.name}
-            variants={product.variants}
+            variants={sortVariants(product.variants)}
             fallbackPrice={product.basePrice}
           />
         </div>

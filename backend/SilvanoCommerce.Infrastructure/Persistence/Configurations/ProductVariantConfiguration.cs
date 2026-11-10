@@ -12,6 +12,7 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(v => v.Length).HasMaxLength(50);
             builder.Property(v => v.Colour).HasMaxLength(50);
             builder.Property(v => v.Texture).HasMaxLength(50);
+            builder.Property(v => v.Size).HasMaxLength(50);
             builder.Property(v => v.Price).HasColumnType("decimal(10,2)");
 
             builder.HasIndex(v => new { v.StoreId, v.Sku }).IsUnique();

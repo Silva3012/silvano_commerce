@@ -13,6 +13,10 @@ export default async function Home({ params }: PageProps<"/s/[store]">) {
     getStoreSettings(store),
   ]);
   const highlights = products.slice(0, 4);
+  // The hero shows one of the store's own photos: preferably a product not already in "Featured", so the
+  // same picture doesn't appear twice. Stores without photos keep the placeholder.
+  const heroProduct =
+    products.slice(highlights.length).find((p) => p.imageUrl) ?? products.find((p) => p.imageUrl);
 
   return (
     <main className="flex-1">
@@ -51,16 +55,27 @@ export default async function Home({ params }: PageProps<"/s/[store]">) {
           </div>
 
           <div className="flex-1 min-w-[280px] basis-[440px]">
-            <div className="w-full aspect-[4/3] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
-                <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
-                <path d="M4 16l5-5 3 3 4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
-              </svg>
-              <span className="text-[11px] font-semibold tracking-wider uppercase">
-                Hero image placeholder
-              </span>
-            </div>
+            {heroProduct?.imageUrl ? (
+              <Link href={storePath(store, `/products/${heroProduct.id}`)} className="block" title={heroProduct.name}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset */}
+                <img
+                  src={heroProduct.imageUrl}
+                  alt={heroProduct.name}
+                  className="w-full aspect-[4/3] rounded-2xl border border-border object-cover object-top"
+                />
+              </Link>
+            ) : (
+              <div className="w-full aspect-[4/3] rounded-2xl bg-stone border border-border flex flex-col items-center justify-center gap-3 text-stone-foreground">
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.3" />
+                  <circle cx="8.5" cy="9.5" r="1.6" stroke="currentColor" strokeWidth="1.3" />
+                  <path d="M4 16l5-5 3 3 4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" />
+                </svg>
+                <span className="text-[11px] font-semibold tracking-wider uppercase">
+                  Hero image placeholder
+                </span>
+              </div>
+            )}
           </div>
         </section>
 

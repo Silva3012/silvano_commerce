@@ -79,6 +79,7 @@ export interface VariantInput {
   length?: string;
   colour?: string;
   texture?: string;
+  size?: string;
   price: number;
 }
 

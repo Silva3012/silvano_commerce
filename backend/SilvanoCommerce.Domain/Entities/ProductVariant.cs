@@ -10,6 +10,8 @@ namespace SilvanoCommerce.Domain.Entities
         public string? Length { get; set; }
         public string? Colour { get; set; }
         public string? Texture { get; set; }
+        /// <summary>Clothing/shoe/item size as the store labels it (e.g. "M", "10", "500g").</summary>
+        public string? Size { get; set; }
         public decimal Price { get; set; }
         public bool IsActive { get; set; } = true;
 

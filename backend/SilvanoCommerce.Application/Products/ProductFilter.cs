@@ -7,8 +7,9 @@ public record ProductFilter(
     decimal? MinLength = null,
     decimal? MaxLength = null,
     decimal? MaxPrice = null,
-    bool IncludeInactive = false
+    bool IncludeInactive = false,
+    string? Size = null
 )
 {
-    public bool HasVariantFilters => Colour is not null || Texture is not null || MinLength is not null || MaxLength is not null;
+    public bool HasVariantFilters => Colour is not null || Texture is not null || Size is not null || MinLength is not null || MaxLength is not null;
 }

@@ -53,7 +53,8 @@ namespace SilvanoCommerce.Application.Ai
                 Texture: criteria.Texture,
                 MinLength: criteria.MinLength,
                 MaxLength: criteria.MaxLength,
-                MaxPrice: criteria.MaxPrice);
+                MaxPrice: criteria.MaxPrice,
+                Size: criteria.Size);
 
             var products = await productService.GetAllProductsAsync(filter, cancellationToken);
 
@@ -63,7 +64,8 @@ namespace SilvanoCommerce.Application.Ai
                 criteria.Texture,
                 criteria.MinLength,
                 criteria.MaxLength,
-                criteria.MaxPrice);
+                criteria.MaxPrice,
+                criteria.Size);
 
             return new AiProductSearchResponseDto(products, criteriaDto);
         }

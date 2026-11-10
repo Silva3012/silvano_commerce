@@ -29,6 +29,7 @@ namespace SilvanoCommerce.Application.Products
                 Length = request.Length,
                 Colour = request.Colour,
                 Texture = request.Texture,
+                Size = request.Size,
                 Price = request.Price,
                 IsActive = true,
             };
@@ -65,6 +66,7 @@ namespace SilvanoCommerce.Application.Products
             variant.Length = request.Length;
             variant.Colour = request.Colour;
             variant.Texture = request.Texture;
+            variant.Size = request.Size;
             variant.Price = request.Price;
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -102,6 +104,7 @@ namespace SilvanoCommerce.Application.Products
                 variant.Length,
                 variant.Colour,
                 variant.Texture,
+                variant.Size,
                 variant.Price,
                 variant.IsActive,
                 stockQuantity
