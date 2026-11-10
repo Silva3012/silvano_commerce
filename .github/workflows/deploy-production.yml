@@ -93,3 +93,4 @@ jobs:
             jwtSecret=${{ secrets.JWT_SECRET }}
             anthropicApiKey=${{ secrets.ANTHROPIC_API_KEY }}
             feedbackUrl=${{ vars.FEEDBACK_URL || 'none' }}
+            alertEmail=${{ vars.ALERT_EMAIL || 'none' }}
