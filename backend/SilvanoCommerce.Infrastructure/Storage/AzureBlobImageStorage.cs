@@ -7,6 +7,13 @@ namespace SilvanoCommerce.Infrastructure.Storage;
 
 public class AzureBlobImageStorage : IImageStorage
 {
+    /// <summary>
+    /// Every upload gets a new, unique blob name, and replacing a product's photo creates a new URL, so a
+    /// given URL's content never changes: browsers (and the Next.js image optimizer) can keep it for a year
+    /// without checking back.
+    /// </summary>
+    public const string CacheControl = "public, max-age=31536000, immutable";
+
     private readonly BlobContainerClient _containerClient;
     private readonly string? _publicBaseUrl;
 
@@ -27,7 +34,7 @@ public class AzureBlobImageStorage : IImageStorage
 
         await blobClient.UploadAsync(
             content,
-            new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } },
+            new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType, CacheControl = CacheControl } },
             cancellationToken);
 
         return string.IsNullOrWhiteSpace(_publicBaseUrl)

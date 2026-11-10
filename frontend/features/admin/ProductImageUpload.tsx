@@ -3,6 +3,7 @@
 import { useStore } from "@/lib/use-store";
 import { useActionState } from "react";
 import { uploadProductImageAction, removeProductImageAction, FormState } from "./actions";
+import { ProductImage } from "@/components/ProductImage";
 
 export function ProductImageUpload({
   productId,
@@ -21,8 +22,7 @@ export function ProductImageUpload({
     <div className="flex flex-col gap-3 max-w-lg">
       {imageUrl ? (
         <div className="flex items-start gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- remote blob storage URL, not a local/optimizable asset */}
-          <img src={imageUrl} alt="" className="w-28 aspect-[4/5] rounded object-cover border" />
+          <ProductImage src={imageUrl} alt="" sizes="112px" className="w-28 aspect-[4/5] rounded border shrink-0" />
           <form action={removeProductImageAction.bind(null, store)}>
             <input type="hidden" name="productId" value={productId} />
             <button type="submit" className="text-sm text-gray-500 hover:text-red-600">

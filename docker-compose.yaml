@@ -72,6 +72,9 @@ services:
       args:
         # Baked into the client bundle at build time - must be the browser-facing URL.
         NEXT_PUBLIC_API_BASE_URL: http://localhost:5172
+        # The image optimizer would run inside this container, where Azurite's browser address
+        # (localhost:10000) doesn't resolve, so serve photos as-is locally. Staging/production optimize.
+        NEXT_IMAGE_UNOPTIMIZED: "true"
     environment:
       # Server-only, read at runtime - Server Components run inside this container and must
       # reach the API over the Docker network, not via the host-mapped port.

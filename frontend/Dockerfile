@@ -11,6 +11,9 @@ COPY . .
 # not a secret); set via a build arg so each environment's image points at its own API.
 ARG NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+# "true" turns off image optimization (local docker-compose only; see next.config.ts).
+ARG NEXT_IMAGE_UNOPTIMIZED=false
+ENV NEXT_IMAGE_UNOPTIMIZED=${NEXT_IMAGE_UNOPTIMIZED}
 RUN npm run build
 
 FROM node:22-alpine AS runtime
