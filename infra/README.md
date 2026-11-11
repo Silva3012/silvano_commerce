@@ -226,3 +226,18 @@ Azure emails the address once to say it was added to the action group. Alerts co
 (or set it to `none`) and redeploy to stop creating them; rules created by earlier deployments
 stay until deleted in the portal (Monitor → Alerts → Alert rules).
 
+## Payments (beta: PayFast sandbox)
+
+Each store connects its own PayFast sandbox account (or PayFast's public test merchant) in its admin, under
+Payments. Nothing needs setting up in Azure or GitHub:
+
+- `Api__PublicBaseUrl` (where PayFast posts its payment confirmations) is set by `environment.bicep` from the API
+  app's own address.
+- Gateway credentials are encrypted with ASP.NET Core Data Protection. Its keys are stored in each environment's
+  database (`DataProtectionKeys` table), so every replica and every restart can read them.
+- The API only talks to `https://sandbox.payfast.co.za`, and refuses to start if `Payments__PayFast__BaseUrl` is set to
+  anything else. Live payments need the steps in ADR-016 ("Before live payments") first.
+
+Locally, PayFast can't reach `localhost`. To pay a sandbox order end to end on your machine, open a tunnel to port
+5172 and start the stack with `API_PUBLIC_BASE_URL=https://<tunnel address> docker compose up`. Without a tunnel,
+everything works except the order turning Paid. The automated tests don't need PayFast.

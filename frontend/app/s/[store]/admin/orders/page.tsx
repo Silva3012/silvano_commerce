@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrders } from "@/features/admin/orders-api";
+import { PaymentBadge } from "@/features/payments/PaymentBadge";
 import { storePath } from "@/lib/store-path";
 
 export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/admin/orders">) {
@@ -26,6 +27,7 @@ export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/
               <p className="font-medium">{order.customerName}</p>
               <p className="text-sm text-gray-500">{order.customerEmail}</p>
             </div>
+            <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />
             <span className="text-xs border rounded px-1.5 py-0.5">{order.status}</span>
             <p className="text-sm text-gray-500 w-32">
               {new Date(order.createdAt).toLocaleDateString()}

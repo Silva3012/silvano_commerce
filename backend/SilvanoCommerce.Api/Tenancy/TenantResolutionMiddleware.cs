@@ -12,7 +12,7 @@ namespace SilvanoCommerce.Api.Tenancy
     /// the <c>X-Store</c> header; an unknown or inactive store is a 404, and a signed-in user's token
     /// must belong to that same store (otherwise 403), and its user must still exist there (otherwise
     /// 401 - a removed staff member's token stops working straight away rather than at expiry).
-    /// Platform-level routes (<c>/api/stores</c>) run without a store.
+    /// Platform-level routes (<c>/api/stores</c>) and payment gateway notifications run without a store.
     /// </summary>
     public class TenantResolutionMiddleware(RequestDelegate next)
     {
@@ -21,7 +21,9 @@ namespace SilvanoCommerce.Api.Tenancy
         public async Task InvokeAsync(HttpContext context, ITenantContext tenant, StoreService stores, IAppDbContext db)
         {
             var path = context.Request.Path;
-            if (!path.StartsWithSegments("/api") || path.StartsWithSegments("/api/stores"))
+            // Payment gateways post their confirmations with no store header; the order they name decides the store.
+            if (!path.StartsWithSegments("/api") || path.StartsWithSegments("/api/stores")
+                || path.StartsWithSegments("/api/payment-notifications"))
             {
                 await next(context);
                 return;

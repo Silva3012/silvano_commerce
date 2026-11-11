@@ -1,3 +1,5 @@
+import { PaymentCheckout, PaymentStatus } from "@/types/payments";
+
 export interface OrderItem {
     id: string;
     productVariantId: string;
@@ -18,6 +20,10 @@ export interface Order {
     totalAmount: number;
     createdAt: string;
     items: OrderItem[];
+    paymentStatus: PaymentStatus;
+    paidAt: string | null;
+    /** Only on the response to placing an order that needs paying: where to send the shopper to pay. */
+    payment?: PaymentCheckout | null;
 }
 
 export interface CreateOrderItemRequest {

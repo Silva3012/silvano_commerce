@@ -11,7 +11,7 @@ Deactivating a category hides its products without changing their own status, so
 category brings back exactly the ones that were showing before. A product can't be reactivated
 while its category is inactive (`400`).
 
-**Stores (multi-tenancy):** every endpoint except `/api/stores` belongs to one store and requires
+**Stores (multi-tenancy):** every endpoint except `/api/stores` and `/api/payment-notifications` belongs to one store and requires
 an `X-Store: {slug}` header (missing → `400`, unknown or inactive store → `404`). Each request only
 sees and changes its own store's data. A signed-in token is issued for one store (`store_id`
 claim), and using it with a different store's `X-Store` returns `403`. See
@@ -135,10 +135,29 @@ All endpoints Admin-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}]}` — no price field; the backend always computes totals from the variant's current price). Once saved, a confirmation email to the shopper and a new-order alert to each store owner are queued and sent in the background: email problems never delay or fail the order |
+| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}]}` — no price field; the backend always computes totals from the variant's current price). If the store has PayFast connected, the order is saved with `paymentStatus: "AwaitingPayment"` (stock reserved) and the response carries `payment: {provider, actionUrl, fields}`, a signed form for the browser to POST to PayFast's sandbox; its emails wait until PayFast confirms payment. Otherwise (`paymentStatus: "NotRequired"`), a confirmation email to the shopper and a new-order alert to each store owner are queued straight away. Either way, emails are sent in the background and never delay or fail the order |
 | GET | `/api/orders` | Admin | List, newest first |
 | GET | `/api/orders/{id}` | Admin | Detail |
 | PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock, un-cancelling re-decrements it (rejected if no longer sufficient) |
+
+## Payments — `/api/payments`, `/api/store-payments`, `/api/payment-notifications`
+
+Beta: PayFast only, sandbox only (the API refuses to start with a non-sandbox PayFast URL). Each store connects its
+own PayFast account, and money never passes through the platform. See [ADR-016](./decisions/ADR-016-store-payment-gateways.md).
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/payments/method` | — | `{provider}`: `"PayFast"`, or `null` when the store takes test orders without payment |
+| GET | `/api/payments/orders/{id}` | — | `{orderId, paymentStatus, status}` for the page the shopper returns to; `404` if it isn't this store's order |
+| POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on PayFast: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders) |
+| GET | `/api/store-payments` | Owner | `{connected, provider, merchantId, hasPassphrase, usesTestMerchant, updatedAt}`; the key and passphrase are never returned |
+| PUT | `/api/store-payments/payfast` | Owner | `{merchantId, merchantKey, passphrase?}`: connect the store's own PayFast sandbox account (stored encrypted); `400` for malformed values |
+| POST | `/api/store-payments/payfast/test-merchant` | Owner | Connect PayFast's public sandbox test merchant, no PayFast account needed |
+| DELETE | `/api/store-payments` | Owner | Disconnect; orders become test orders again → `204` |
+| POST | `/api/payment-notifications/payfast` | — (no `X-Store`) | PayFast's ITN, form-encoded. The store comes from the order it names. It's verified with that store's credentials (signature, merchant, PayFast's `/eng/query/validate`, amount = order total) before the order is marked `Paid`. `200` once handled, including rejected notifications (logged); `500` if PayFast or the database can't be reached, so PayFast retries |
+
+Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinutes` (default 60). Order DTOs carry
+`paymentStatus` (`NotRequired`/`AwaitingPayment`/`Paid`) and `paidAt`, separate from the fulfilment `status`.
 
 ## Store settings — `/api/store-settings`
 

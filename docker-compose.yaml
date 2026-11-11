@@ -56,6 +56,9 @@ services:
       # Lets the frontend pass each shopper's IP on server-side calls (see TrustedClientIpMiddleware).
       # Dev-only value; Azure generates a real one per deployment.
       Frontend__ProxyKey: dev-only-frontend-proxy-key
+      # Where PayFast posts payment confirmations. PayFast can't reach localhost, so to pay a sandbox order
+      # end to end locally, start a tunnel to port 5172 and set API_PUBLIC_BASE_URL to its https address.
+      Api__PublicBaseUrl: ${API_PUBLIC_BASE_URL:-http://localhost:5172}
     ports:
       - "5172:8080"
     depends_on:

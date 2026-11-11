@@ -16,6 +16,7 @@ namespace SilvanoCommerce.Application.Abstractions
         DbSet<StoreSettings> StoreSettings { get; }
         DbSet<Store> Stores { get; }
         DbSet<OneTimeToken> OneTimeTokens { get; }
+        DbSet<StorePaymentSettings> StorePaymentSettings { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 }

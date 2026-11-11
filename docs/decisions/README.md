@@ -22,3 +22,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-013](./ADR-013-store-onboarding-and-roles.md) | Self-service store onboarding, Owner/Staff roles |
 | [ADR-014](./ADR-014-customer-accounts.md) | Optional customer accounts, email first |
 | [ADR-015](./ADR-015-trusted-client-ip.md) | Trusted client IP forwarding for rate limits, AI spend caps |
+| [ADR-016](./ADR-016-store-payment-gateways.md) | Each store connects its own payment gateway (PayFast sandbox in the beta) |

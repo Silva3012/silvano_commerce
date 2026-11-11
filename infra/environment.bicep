@@ -226,6 +226,9 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             // Emailed links (store verification, staff invites, password resets) open the frontend.
             { name: 'Frontend__BaseUrl', value: 'https://${frontendApp.properties.configuration.ingress.fqdn}' }
             { name: 'Frontend__ProxyKey', secretRef: 'frontend-proxy-key' }
+            // PayFast posts payment confirmations to the API's own public address. Built from the environment's
+            // domain, since an app can't reference its own resource.
+            { name: 'Api__PublicBaseUrl', value: 'https://ca-${namePrefix}-api.${containerAppsEnvironment.properties.defaultDomain}' }
             { name: 'Ai__Provider', value: 'Anthropic' }
             { name: 'Ai__Model', value: anthropicModel }
             { name: 'Ai__ApiKey', secretRef: 'anthropic-api-key' }
