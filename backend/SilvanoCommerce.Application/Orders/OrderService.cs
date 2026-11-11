@@ -1,11 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Payments;
 using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Application.Orders
 {
-    public class OrderService(IAppDbContext dbContext, OrderNotificationService? notifications = null)
+    public class OrderService(
+        IAppDbContext dbContext,
+        OrderNotificationService? notifications = null,
+        PaymentCheckoutService? payments = null)
     {
         public async Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
         {
@@ -65,6 +69,9 @@ namespace SilvanoCommerce.Application.Orders
                 dbContext.Customers.Add(customer);
             }
 
+            // A store with a payment gateway connected takes payment; without one, orders are test orders.
+            var paymentProvider = payments is null ? null : await payments.GetProviderAsync(cancellationToken);
+
             var now = DateTime.UtcNow;
             var order = new Order
             {
@@ -73,6 +80,8 @@ namespace SilvanoCommerce.Application.Orders
                 CustomerId = customer.Id,
                 Status = OrderStatus.Pending,
                 TotalAmount = orderItems.Sum(i => i.Subtotal),
+                PaymentStatus = paymentProvider is null ? PaymentStatus.NotRequired : PaymentStatus.AwaitingPayment,
+                PaymentProvider = paymentProvider,
                 CreatedAt = now,
                 UpdatedAt = now,
                 Items = orderItems,
@@ -80,6 +89,14 @@ namespace SilvanoCommerce.Application.Orders
 
             dbContext.Orders.Add(order);
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            if (paymentProvider is not null)
+            {
+                // The stock stays reserved while the shopper pays. The order's emails go out once the gateway
+                // confirms payment (PaymentService), and an order never paid is released after a while.
+                var checkout = await payments!.CreateCheckoutAsync(order, customer, cancellationToken);
+                return ToDto(order, customer) with { Payment = checkout };
+            }
 
             var placed = ToDto(order, customer);
             // Only after the order is saved, and never able to fail it: this queues emails, it doesn't send them.
@@ -210,7 +227,9 @@ namespace SilvanoCommerce.Application.Orders
                     i.Quantity,
                     i.UnitPrice,
                     i.Subtotal
-                )).ToList()
+                )).ToList(),
+                order.PaymentStatus.ToString(),
+                order.PaidAt
             );
         }
 

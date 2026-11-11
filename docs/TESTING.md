@@ -20,6 +20,10 @@ Runs two projects:
   Core migrations apply cleanly against real Postgres, not just InMemory's looser semantics;
   covers product retrieval/search, order creation (confirms stock genuinely decrements), and AI
   tool execution (with `IAiProvider` swapped for a scripted fake — still no live Anthropic calls).
+  Payments: `PayFastGatewayTests` check PayFast signing and ITN verification against signatures
+  computed independently. `PaymentFlowTests` run connect → order → signed ITN (posted with no
+  `X-Store`, as PayFast does) → paid → emails, plus cancel and expiry releasing stock, owner-only
+  settings and encrypted credentials. Only PayFast's `/eng/query/validate` call is faked.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -40,8 +44,9 @@ browsing, cart behaviour, AI search (asserts only on structure — a results vie
 fallback — never exact AI-generated wording), admin functionality (login → real product list),
 and onboarding (store signup → verification email → owner signed in → staff invite accepted in a
 second browser → owner password reset), and customer accounts (guest checkout → create an account
-with that email via the emailed link → the guest order is in the account → checkout prefilled). The
-onboarding and customer-account specs read the real emails from the
+with that email via the emailed link → the guest order is in the account → checkout prefilled), and payments (a fresh store connects PayFast's sandbox test merchant → checkout
+posts a signed form to PayFast, stubbed → cancelling releases the order). The onboarding,
+customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 
 ## What's deliberately not automated, and why
@@ -55,6 +60,10 @@ docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
   CI orchestration beyond what this slice needed; verified manually and via backend unit tests
   (`ProductImageServiceTests`) instead — a reasonable gap to revisit if upload behavior becomes a
   real regression risk.
+- **No automated payment against PayFast itself.** The suites fake PayFast's validate call and stub its
+  payment page, so they never depend on PayFast's sandbox. A form signed by the API was checked by hand against
+  the real sandbox (accepted; the same form with the amount changed was rejected). The ITN round trip needs a
+  public API address, so it's checked on staging.
 - **No Playwright run in CI** (`.github/workflows/ci.yml` runs `dotnet test` + frontend
   lint/typecheck on every PR, not the e2e suite) — orchestrating Postgres + backend + frontend
   together inside a GitHub-hosted runner is a bigger lift than this project has needed yet; e2e is

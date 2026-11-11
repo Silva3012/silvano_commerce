@@ -14,7 +14,7 @@ public static class OrderEmails
             $"We've received your order {ShortId(order)} from {storeName}.",
             .. ItemLines(order),
             $"Total: {Money(order.TotalAmount)}",
-            "No payment has been taken for this order.",
+            PaymentLine(order),
         ],
         new EmailAction("View your orders", accountLink),
         "Order history needs an account with this email. You can create one from that page.");
@@ -27,9 +27,16 @@ public static class OrderEmails
             $"{order.CustomerName} ({order.CustomerEmail}) placed order {ShortId(order)}.",
             .. ItemLines(order),
             $"Total: {Money(order.TotalAmount)}",
+            PaymentLine(order),
         ],
         new EmailAction("Open the order", adminOrderLink),
         "You're getting this because you own this store.");
+
+    // Beta: payments only ever run in the gateway's sandbox (ADR-016), so a paid order still moved no real money.
+    private static string PaymentLine(OrderDto order) =>
+        order.PaymentStatus == nameof(Domain.Entities.PaymentStatus.Paid)
+            ? "Paid with PayFast. This was a sandbox test payment: no real money moved."
+            : "No payment has been taken for this order.";
 
     /// <summary>The first block of the order id: enough to tell orders apart in an inbox.</summary>
     public static string ShortId(OrderDto order) => order.Id.ToString()[..8];

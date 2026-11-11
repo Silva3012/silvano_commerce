@@ -1,11 +1,12 @@
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Infrastructure.Persistence
 {
-    public class SilvanoCommerceDbContext : DbContext, IAppDbContext
+    public class SilvanoCommerceDbContext : DbContext, IAppDbContext, IDataProtectionKeyContext
     {
         private readonly ITenantContext _tenant;
 
@@ -25,6 +26,10 @@ namespace SilvanoCommerce.Infrastructure.Persistence
         public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
         public DbSet<Store> Stores => Set<Store>();
         public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
+        public DbSet<StorePaymentSettings> StorePaymentSettings => Set<StorePaymentSettings>();
+
+        // ASP.NET Core Data Protection's keys (they encrypt stored gateway credentials). Platform-wide, not store-owned.
+        public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
         // Read by the global query filters per query. Guid.Empty when no store is set, which no row
         // has - so an un-scoped context sees nothing rather than everything (fail closed).

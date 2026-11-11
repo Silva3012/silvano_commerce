@@ -3,6 +3,7 @@ import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrder } from "@/features/admin/orders-api";
 import { updateOrderStatusAction } from "@/features/admin/actions";
 import { OrderStatusForm } from "@/features/admin/OrderStatusForm";
+import { PaymentBadge } from "@/features/payments/PaymentBadge";
 import { storePath } from "@/lib/store-path";
 
 export default async function AdminOrderDetailPage({ params }: PageProps<"/s/[store]/admin/orders/[id]">) {
@@ -18,6 +19,11 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/s/[st
       <p className="text-sm text-gray-500 mb-6">
         {order.customerName} &middot; {order.customerEmail} &middot;{" "}
         {new Date(order.createdAt).toLocaleString()}
+      </p>
+      <p className="flex items-center gap-2 text-sm mb-6">
+        <span className="text-gray-500">Payment</span>
+        <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />
+        {order.paidAt && <span className="text-gray-500">{new Date(order.paidAt).toLocaleString()}</span>}
       </p>
 
       <div className="divide-y border rounded-lg mb-6">

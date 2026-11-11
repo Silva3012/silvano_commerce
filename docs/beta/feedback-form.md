@@ -25,7 +25,8 @@ the **Give feedback** links in the beta banner and on the tester guide (`/beta`)
 | # | Question | Type | Required | Options / notes |
 |---|---|---|---|---|
 | 1 | What kind of business do you run (or would you use this for)? | Short answer | Yes | e.g. "clothing boutique", "bakery", "hair and beauty" |
-| 2 | What did you try? | Checkboxes | Yes | Browsed the demo store · Created my own store · Changed store settings · Added products and photos · Placed a test order · Used AI search · Used the AI assistant (admin) · Invited a team member · Created a customer account · Other |
+| 2 | What did you try? | Checkboxes | Yes | Browsed the demo store · Created my own store · Changed store settings · Added products and photos · Placed a test order · Took a test payment (PayFast sandbox) · Used AI search · Used the AI assistant (admin) · Invited a team member · Created a customer account · Other |
+| 2a | Which payment gateway does your business use, or would use? | Checkboxes | No | PayFast · Ozow · Yoco · Peach Payments · Paystack · iKhokha · None yet · Other. Decides which gateway is supported after PayFast (ADR-016) |
 | 3 | Overall, how easy was it to set up your store? | Linear scale 1–5 | Yes | 1 = Very hard, 5 = Very easy |
 | 4 | What worked well? | Paragraph | No | |
 | 5 | What didn't work, or confused you? | Paragraph | No | Help text: *What were you trying to do, what happened, and what did you expect? The page address helps.* |

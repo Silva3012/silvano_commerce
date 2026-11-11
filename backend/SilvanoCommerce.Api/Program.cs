@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using DotNetEnv;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -12,6 +13,9 @@ using SilvanoCommerce.Api.Accounts;
 using SilvanoCommerce.Api.Auth;
 using SilvanoCommerce.Domain.Entities;
 using SilvanoCommerce.Api.Email;
+using SilvanoCommerce.Api.Payments;
+using SilvanoCommerce.Application.Payments;
+using SilvanoCommerce.Infrastructure.Payments;
 using SilvanoCommerce.Api.RateLimiting;
 using SilvanoCommerce.Api.Stores;
 using SilvanoCommerce.Api.Tenancy;
@@ -114,6 +118,35 @@ switch (builder.Configuration[$"{EmailOptions.SectionName}:Provider"])
         builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
         break;
 }
+// Payments (beta: PayFast sandbox only, ADR-016). Each store connects its own PayFast account; the platform never
+// holds money. Gateway credentials are encrypted with Data Protection, whose keys live in the database so every
+// replica and restart can decrypt them.
+builder.Services.AddDataProtection()
+    .SetApplicationName("SilvanoCommerce")
+    .PersistKeysToDbContext<SilvanoCommerceDbContext>();
+builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+builder.Services.Configure<PayFastOptions>(builder.Configuration.GetSection(PayFastOptions.SectionName));
+if (builder.Configuration[$"{PayFastOptions.SectionName}:BaseUrl"] is { } payFastBaseUrl
+    && payFastBaseUrl.TrimEnd('/') != PayFastOptions.SandboxBaseUrl)
+{
+    throw new InvalidOperationException("During the beta, payments only run in PayFast's sandbox (Payments:PayFast:BaseUrl).");
+}
+builder.Services.AddHttpClient<IPaymentGateway, PayFastGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
+// PayFast posts its payment confirmations here, so a wrong value means orders are never marked paid.
+var publicApiUrl = builder.Configuration[$"{PublicApiOptions.SectionName}:PublicBaseUrl"];
+if (!Uri.TryCreate(publicApiUrl, UriKind.Absolute, out _))
+{
+    throw new InvalidOperationException(
+        "Api:PublicBaseUrl must be this API's absolute public URL (set the Api__PublicBaseUrl environment variable).");
+}
+builder.Services.Configure<PublicApiOptions>(builder.Configuration.GetSection(PublicApiOptions.SectionName));
+builder.Services.AddSingleton<IPaymentLinks, FrontendPaymentLinks>();
+builder.Services.AddScoped<PaymentSettingsService>();
+builder.Services.AddScoped<PaymentCheckoutService>();
+builder.Services.AddScoped<PaymentService>();
+// Registered as itself too, so tests can resolve it and run one pass directly.
+builder.Services.AddSingleton<UnpaidOrderExpiry>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<UnpaidOrderExpiry>());
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IRecommendationCache, MemoryRecommendationCache>();

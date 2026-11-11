@@ -43,7 +43,8 @@ A slice is not complete just because its backend compiles. The amount of work in
 
 Goal: put the platform in front of **potential retailers as beta testers on staging** (`develop`), gather
 feedback, and let that feedback decide the next roadmap. No retailer is signed yet and **no real money moves**
-in the beta — payments, delivery and production are explicitly out of scope until testers have used it.
+in the beta. Payments were scoped in later (B7) as **PayFast sandbox only**. Live payments, delivery and
+production stay out of scope until testers have used it.
 Production (`main`) stays unpromoted. Same working method as the slices: one item at a time, its own
 `feat/*` branch and PR, verified before moving on.
 
@@ -70,9 +71,13 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    assistant) and what to report.
 6. ✅ **B6 Monitoring** (done, branch `feat/beta-monitoring`; see the state entry at the end of this file) — API health check endpoint wired to Container Apps probes, and error alerts from Log
    Analytics, so problems surface before testers report them.
-7. **B7 Invite testers** — send the staging link with the guide, collect feedback, then write the next roadmap
-   from it (expected candidates: payments, stock reservation/concurrency, delivery, order lifecycle, legal pages,
-   production bootstrap).
+7. ✅ **B7 Payments, PayFast sandbox** (done in code, branch `feat/beta-payments`; ADR-016 and the state entry at the
+   end of this file) — scoped in at the user's request: each store connects its own PayFast sandbox account (or
+   PayFast's public test merchant), shoppers pay on PayFast's page, and stores without a gateway keep test orders.
+   The ITN round trip against real PayFast is still to be checked on staging after merge.
+8. **B8 Invite testers** — send the staging link with the guide, collect feedback, then write the next roadmap
+   from it (expected candidates: live payments and a second gateway (the feedback form asks which), stock
+   reservation/concurrency, delivery, order lifecycle, legal pages, production bootstrap).
 
 ## Development Rules for Agents
 
@@ -554,6 +559,63 @@ were judged not worth caching at beta scale (admin edits would show late).
 - Tests: 3 integration (`HealthCheckTests`: both endpoints healthy without a store header; a failing ready-tagged
   check gives ready 503 / live 200). Totals: 191 unit + 48 integration + 6 e2e. The alert rules themselves can
   only be verified in Azure after deploy.
+
+**Beta B7 — payments, PayFast sandbox, complete in code** (branch `feat/beta-payments`; ADR-016):
+- Decided with the user: **sandbox only** (no live mode in the beta), **PayFast only**, and stores without a gateway
+  keep test orders. Each store connects its own account, and the platform never holds money (no PASA TPPP).
+- Domain: `PaymentStatus` (`NotRequired | AwaitingPayment | Paid`, separate from `OrderStatus`); `Order` gains
+  `PaymentStatus`, `PaymentProvider`, `PaymentReference`, `PaidAt`; `StorePaymentSettings` (store-owned, one per store:
+  provider, merchant id, encrypted key and passphrase). Migration `AddPayments` (existing orders backfilled
+  `NotRequired`; also adds `DataProtectionKeys`).
+- Application `Payments/`:
+  - Ports `IPaymentGateway`, `ISecretProtector`, `IPaymentLinks`.
+  - `PaymentSettingsService` (save/test merchant/disconnect; secrets never returned).
+  - `PaymentCheckoutService`, used by `OrderService` (optional constructor param): an order at a store with PayFast is
+    `AwaitingPayment`, its DTO carries `payment {provider, actionUrl, fields}`, and its emails wait.
+  - `PaymentService`:
+    - `HandleNotificationAsync`: finds the order's store via `IgnoreQueryFilters`, sets it, verifies, checks the
+      amount, is idempotent, then marks Paid and queues the emails. A payment after release is flagged and stock is
+      not re-reserved.
+    - `ReleaseUnpaidAsync`: reuses `UpdateOrderStatusAsync(Cancelled)`.
+    - `FindExpiredUnpaidAsync`.
+  - `OrderEmails` say "Paid with PayFast. This was a sandbox test payment…" for paid orders.
+- Infrastructure:
+  - `PayFastGateway`, following PayFast's PHP SDK: PHP-style urlencode, fixed field order, MD5 plus passphrase; ITN
+    signature over the posted order, merchant check, `/eng/query/validate`. No source-IP check (ADR-016).
+  - `DataProtectionSecretProtector`, with keys in Postgres (`PersistKeysToDbContext`).
+  - `System.Security.Cryptography.Xml` pinned to 10.0.15, since Data Protection pulls a vulnerable 10.0.12.
+- Api:
+  - `PaymentsController` (`/api/payments/method`, `/orders/{id}`, `/orders/{id}/release`).
+  - `PaymentNotificationsController` (`POST /api/payment-notifications/{provider}`): no `X-Store`, exempted in
+    `TenantResolutionMiddleware`. `[RawFormBody]` keeps MVC from consuming the body, because the signature depends
+    on field order.
+  - `StorePaymentsController` (Owner).
+  - `UnpaidOrderExpiry` (every 5 min, `Payments:UnpaidOrderMinutes` = 60).
+  - `FrontendPaymentLinks`.
+  - `Api:PublicBaseUrl` is required at startup (dev `localhost:5172`; Bicep builds it from the environment's
+    `defaultDomain`; compose reads `API_PUBLIC_BASE_URL` for a tunnel).
+  - The API refuses a non-sandbox `Payments:PayFast:BaseUrl`.
+- Frontend:
+  - Cart: "Pay with PayFast" and a sandbox note when the store has a provider. It auto-posts the signed form
+    (`goToPayment`) and keeps the cart.
+  - `/s/[store]/checkout/complete`: asks the API until Paid, up to about 30s, then clears the cart.
+  - `/s/[store]/checkout/cancelled`: releases the order.
+  - Owner-only `/admin/payments`: test merchant button, own sandbox account form, disconnect.
+  - `PaymentBadge` on the admin order list and detail ("Paid after cancelling: refund in PayFast").
+  - Banner, tester guide ("Take a test payment") and feedback form (which gateway?) updated.
+- Tests: 20 unit (`PaymentServiceTests`, `PaymentSettingsServiceTests` with a scripted gateway) and 18 integration:
+  - `PayFastGatewayTests`: signatures computed independently in Node.
+  - `PaymentFlowTests`: own store, faked validate call, ITN without `X-Store` → Paid → email, forged ITN, release
+    across stores, expiry job, owner-only access, encrypted credentials plus keys in the DB.
+
+  A mutation check (signature check and amount check switched off) failed 4 tests. The new Playwright
+  `payments.spec.ts` signs up its own store and stubs PayFast's page with `page.route`. Totals: 211 unit +
+  66 integration + 7 e2e, all passing on the Docker stack.
+- Checked against the real PayFast sandbox: an API-signed form was accepted (redirect to its payment page), and the
+  same form with the amount changed was rejected ("signature does not match"). **Still to do on staging after merge:**
+  a real sandbox payment, so PayFast's ITN reaches the Container App and the order turns Paid.
+- Local dev note: the "silvano" store's Straight Bundle had been deactivated in the local dev DB (from earlier
+  manual testing), which broke the e2e specs; it was reactivated through the admin API.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

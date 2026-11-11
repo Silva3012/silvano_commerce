@@ -1,3 +1,5 @@
+using SilvanoCommerce.Application.Payments;
+
 namespace SilvanoCommerce.Application.Orders;
 
 public record OrderDto(
@@ -8,5 +10,9 @@ public record OrderDto(
     string Status,
     decimal TotalAmount,
     DateTime CreatedAt,
-    List<OrderItemDto> Items
+    List<OrderItemDto> Items,
+    string PaymentStatus = nameof(Domain.Entities.PaymentStatus.NotRequired),
+    DateTime? PaidAt = null,
+    // Only on the response to placing an order that needs paying: where to send the shopper to pay.
+    PaymentCheckout? Payment = null
 );

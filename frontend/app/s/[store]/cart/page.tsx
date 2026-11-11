@@ -1,11 +1,12 @@
 "use client";
 
 import { useStore } from "@/lib/use-store";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/features/cart/CartContext";
 import { useCustomer } from "@/features/account/CustomerContext";
 import { createOrder } from "@/features/orders/api";
+import { getPaymentProvider, goToPayment } from "@/features/payments/api";
 import { Order } from "@/types/order";
 import { storePath } from "@/lib/store-path";
 
@@ -20,6 +21,14 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState(customer?.name ?? "");
   // A signed-in shopper's orders go to their account, so their email isn't editable here.
   const [customerEmail, setCustomerEmail] = useState(customer?.email ?? "");
+  // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
+  const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+
+  useEffect(() => {
+    getPaymentProvider(store)
+      .then(setPaymentProvider)
+      .catch(() => setPaymentProvider(null));
+  }, [store]);
 
   async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
@@ -35,11 +44,16 @@ export default function CartPage() {
           quantity: item.quantity,
         })),
       });
+      if (order.payment) {
+        // The stock is now reserved. The cart stays until PayFast confirms payment, in case the shopper cancels there.
+        goToPayment(order.payment);
+        return;
+      }
       setConfirmedOrder(order);
       clearCart();
+      setSubmitting(false);
     } catch (err) {
       setError(err instanceof Error ? err.message.replace(/^API error \d+: /, "") : "Something went wrong.");
-    } finally {
       setSubmitting(false);
     }
   }
@@ -181,14 +195,22 @@ export default function CartPage() {
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-sm rounded-lg bg-warning-bg text-warning-text px-3 py-2">
-            This store is part of a beta: your order is a test order and no payment is taken.
+            {paymentProvider
+              ? `You'll pay on ${paymentProvider}'s test (sandbox) page. This store is part of a beta: no real money moves.`
+              : "This store is part of a beta: your order is a test order and no payment is taken."}
           </p>
           <button
             type="submit"
             disabled={submitting}
             className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white disabled:opacity-40"
           >
-            {submitting ? "Placing order..." : "Place test order"}
+            {paymentProvider
+              ? submitting
+                ? `Going to ${paymentProvider}...`
+                : `Pay with ${paymentProvider}`
+              : submitting
+                ? "Placing order..."
+                : "Place test order"}
           </button>
         </form>
       )}
