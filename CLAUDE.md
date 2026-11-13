@@ -646,6 +646,15 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
 - Walkthrough: a DJ store with Tickets (GA, VIP, VIP Table) and Merchandise (T-shirt in S/M/L, cap), two videos and
   the Events & media layout; a ticket + T-shirt test order (R750) placed; with the PayFast test merchant connected,
   checkout reached PayFast's real sandbox payment page. Marula Lane's homepage is unchanged.
+- Events demo store "Amojo Africa": `scripts/demo-store/events/` (catalogue + 5 CC0 photos, credits), loaded by the
+  same `seed.mjs` with `CATALOGUE=...`; `seed.mjs` also applies an optional `homepage` layout (spotlight by product
+  name). Videos are added by hand. No black cap photo was usable, so the cap is Blue (`SS-CAP-BLU`).
+- Known: the hero picks the first photo after the first 4 products (meant to avoid repeating "Featured"); with the
+  Events layout there's no Featured row, so for Amojo Africa it shows the cap. Proposed fix: a "Hero image" choice in
+  the layout form.
+- Next, decided with the user: customer relationships (Event → Customer → Data → Relationship → Next Event) as their
+  own slices — first a Customers admin view + marketing consent (POPIA: consent must be captured from the first real
+  sale), then an `Event` entity, then next-event outreach.
 - Known before the organiser's first real release: the order email is a receipt, not a scannable ticket; possible
   overselling under simultaneous orders (stock reservation is the first post-beta candidate); live payments.
 

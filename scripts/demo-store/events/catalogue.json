@@ -1,15 +1,21 @@
 {
   "settings": {
-    "storeName": "DJ Nomvula",
+    "storeName": "Amojo Africa",
     "heroEyebrow": "Summer Sessions · Saturday 20 December · Cape Town",
     "heroHeadline": "Deep house under the open sky.",
-    "heroSubtext": "Tickets, merch and the latest mixes, straight from DJ Nomvula.",
+    "heroSubtext": "Tickets, merch and the latest mixes, straight from Amojo Africa.",
     "searchPlaceholder": "Search tickets and merch",
     "businessDescription": "a DJ and event promoter selling event tickets and merchandise"
   },
   "categories": [
-    { "name": "Tickets", "description": "Summer Sessions, Saturday 20 December, Cape Town." },
-    { "name": "Merchandise", "description": "Tees and caps from the Summer Sessions collection." }
+    {
+      "name": "Tickets",
+      "description": "Summer Sessions, Saturday 20 December, Cape Town."
+    },
+    {
+      "name": "Merchandise",
+      "description": "Tees and caps from the Summer Sessions collection."
+    }
   ],
   "products": [
     {
@@ -17,44 +23,103 @@
       "category": "Tickets",
       "description": "Saturday 20 December, 14:00 till late. Gates open at 13:00. Entry to the main floor and outdoor deck.",
       "basePrice": 150,
-      "variants": [{ "sku": "SS-GA", "price": 150, "stock": 200 }]
+      "image": "general-admission.jpg",
+      "variants": [
+        {
+          "sku": "SS-GA",
+          "price": 150,
+          "stock": 200
+        }
+      ]
     },
     {
       "name": "Summer Sessions: VIP",
       "category": "Tickets",
       "description": "Everything in General Admission, plus the VIP deck with its own bar, fast-lane entry and the best view of the decks.",
       "basePrice": 450,
-      "variants": [{ "sku": "SS-VIP", "price": 450, "stock": 40 }]
+      "image": "vip.jpg",
+      "variants": [
+        {
+          "sku": "SS-VIP",
+          "price": 450,
+          "stock": 40
+        }
+      ]
     },
     {
       "name": "Summer Sessions: VIP Table (6 people)",
       "category": "Tickets",
       "description": "A reserved table for six on the VIP deck, with VIP entry for everyone at the table. One booking covers all six guests.",
       "basePrice": 3000,
-      "variants": [{ "sku": "SS-TABLE", "price": 3000, "stock": 3 }]
+      "image": "vip-table.jpg",
+      "variants": [
+        {
+          "sku": "SS-TABLE",
+          "price": 3000,
+          "stock": 3
+        }
+      ]
     },
     {
       "name": "Summer Sessions T-Shirt",
       "category": "Merchandise",
       "description": "Heavyweight black cotton tee with the Summer Sessions print on the back.",
       "basePrice": 300,
+      "image": "summer-sessions-tee.jpg",
       "variants": [
-        { "sku": "SS-TEE-BLK-S", "colour": "Black", "size": "S", "price": 300, "stock": 20 },
-        { "sku": "SS-TEE-BLK-M", "colour": "Black", "size": "M", "price": 300, "stock": 20 },
-        { "sku": "SS-TEE-BLK-L", "colour": "Black", "size": "L", "price": 300, "stock": 20 },
-        { "sku": "SS-TEE-BLK-XL", "colour": "Black", "size": "XL", "price": 300, "stock": 4 }
+        {
+          "sku": "SS-TEE-BLK-S",
+          "colour": "Black",
+          "size": "S",
+          "price": 300,
+          "stock": 20
+        },
+        {
+          "sku": "SS-TEE-BLK-M",
+          "colour": "Black",
+          "size": "M",
+          "price": 300,
+          "stock": 20
+        },
+        {
+          "sku": "SS-TEE-BLK-L",
+          "colour": "Black",
+          "size": "L",
+          "price": 300,
+          "stock": 20
+        },
+        {
+          "sku": "SS-TEE-BLK-XL",
+          "colour": "Black",
+          "size": "XL",
+          "price": 300,
+          "stock": 4
+        }
       ]
     },
     {
       "name": "Logo Cap",
       "category": "Merchandise",
-      "description": "Embroidered logo cap, adjustable strap.",
+      "description": "Royal blue cap with an embroidered logo and an adjustable strap.",
       "basePrice": 250,
-      "variants": [{ "sku": "SS-CAP-BLK", "colour": "Black", "price": 250, "stock": 15 }]
+      "image": "logo-cap.jpg",
+      "variants": [
+        {
+          "sku": "SS-CAP-BLU",
+          "colour": "Blue",
+          "price": 250,
+          "stock": 15
+        }
+      ]
     }
   ],
   "homepage": {
-    "sections": ["hero", "videos", "spotlight", "shelves"],
+    "sections": [
+      "hero",
+      "videos",
+      "spotlight",
+      "shelves"
+    ],
     "spotlightProduct": "Summer Sessions: VIP"
   }
 }

@@ -60,13 +60,14 @@ duplicated. By default it leaves alone things that may have changed since:
 Nothing is ever deleted. A product removed from `catalogue.json` stays in the store until it's
 deactivated in the admin.
 
-## Events demo store: DJ Nomvula
+## Events demo store: Amojo Africa
 
 `events/catalogue.json` is a second demo, for an event organiser: a DJ store selling tickets (General
 Admission, VIP, VIP Table, one product each with a single variant whose stock is the allocation) and
 merchandise (a T-shirt in S–XL, a cap). It also sets the homepage to the "Events & media" layout with
-VIP in the spotlight. There are no photos or videos: add videos under Admin → Manage videos (the
-"Watch" section stays hidden until there is one), and upload posters on each product's edit page.
+VIP in the spotlight. Each product has a CC0 photo in `events/images/` (sources in
+[events/PHOTO-CREDITS.md](events/PHOTO-CREDITS.md)). There are no videos: add them under Admin → Manage
+videos (the "Watch" section stays hidden until there is one).
 
 Sign up a store (any name and address, e.g. `dj-nomvula`), then run the same script with `CATALOGUE`
 set, from the repo root:
