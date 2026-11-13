@@ -25,6 +25,9 @@ export default async function AdminPage({ params }: PageProps<"/s/[store]/admin"
         <Link href={storePath(store, "/admin/categories")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           Manage categories
         </Link>
+        <Link href={storePath(store, "/admin/videos")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
+          Manage videos
+        </Link>
         <Link href={storePath(store, "/admin/inventory")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           Manage inventory
         </Link>

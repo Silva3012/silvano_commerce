@@ -23,3 +23,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-014](./ADR-014-customer-accounts.md) | Optional customer accounts, email first |
 | [ADR-015](./ADR-015-trusted-client-ip.md) | Trusted client IP forwarding for rate limits, AI spend caps |
 | [ADR-016](./ADR-016-store-payment-gateways.md) | Each store connects its own payment gateway (PayFast sandbox in the beta) |
+| [ADR-017](./ADR-017-storefront-sections-and-youtube.md) | Configurable storefront sections and YouTube videos (first use: a DJ/event store) |

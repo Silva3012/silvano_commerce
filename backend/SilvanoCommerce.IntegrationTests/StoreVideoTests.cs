@@ -1,0 +1,211 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using SilvanoCommerce.Application.Auth;
+using SilvanoCommerce.Application.Settings;
+using SilvanoCommerce.Application.Videos;
+using SilvanoCommerce.Domain.Entities;
+using SilvanoCommerce.Infrastructure.Persistence;
+using SilvanoCommerce.Infrastructure.Tenancy;
+using Xunit;
+
+namespace SilvanoCommerce.IntegrationTests
+{
+    /// <summary>
+    /// Storefront videos and the homepage layout over HTTP on real Postgres: who may change them, that each store only
+    /// ever sees its own videos, and that the layout's text[] column round-trips. Uses two stores of its own.
+    /// </summary>
+    [Collection("Postgres")]
+    public class StoreVideoTests(PostgresWebApplicationFactory factory)
+    {
+        private const string SlugA = "video-store-a";
+        private const string SlugB = "video-store-b";
+        private const string OwnerA = "owner@video-store-a.test";
+        private const string StaffA = "staff@video-store-a.test";
+        private const string CustomerA = "fan@video-store-a.test";
+        private const string OwnerB = "owner@video-store-b.test";
+        private const string Password = "Video-Store-Pass-123!";
+
+        private static readonly SemaphoreSlim SeedLock = new(1, 1);
+        private static Guid? _productA;
+
+        private SilvanoCommerceDbContext Db(Guid storeId)
+        {
+            var tenant = new TenantContext();
+            tenant.SetStore(storeId);
+            return new SilvanoCommerceDbContext(
+                new DbContextOptionsBuilder<SilvanoCommerceDbContext>().UseNpgsql(factory.ConnectionString).Options, tenant);
+        }
+
+        /// <summary>Store A (owner, staff, a customer account and one product) and store B (owner). Returns store A's product.</summary>
+        private async Task<Guid> StoresAsync()
+        {
+            await SeedLock.WaitAsync();
+            try
+            {
+                if (_productA is not null) return _productA.Value;
+
+                var hasher = new Pbkdf2PasswordHasher();
+                var storeA = Guid.NewGuid();
+                var storeB = Guid.NewGuid();
+                var productId = Guid.NewGuid();
+
+                await using (var db = Db(storeA))
+                {
+                    db.Stores.Add(new Store { Id = storeA, Slug = SlugA, Name = "Video Store A", Status = StoreStatus.Active });
+                    var category = new Category { Id = Guid.NewGuid(), Name = "Tickets", IsActive = true };
+                    db.AddRange(category, new Product { Id = productId, Name = "VIP Ticket", Category = category, BasePrice = 450m, IsActive = true });
+                    db.Users.Add(new User { Id = Guid.NewGuid(), Email = OwnerA, PasswordHash = hasher.Hash(Password), Role = UserRole.Owner });
+                    db.Users.Add(new User { Id = Guid.NewGuid(), Email = StaffA, PasswordHash = hasher.Hash(Password), Role = UserRole.Staff });
+                    db.Customers.Add(new Customer { Id = Guid.NewGuid(), Name = "A Fan", Email = CustomerA, PasswordHash = hasher.Hash(Password), EmailVerifiedAt = DateTime.UtcNow });
+                    await db.SaveChangesAsync();
+                }
+                await using (var db = Db(storeB))
+                {
+                    db.Stores.Add(new Store { Id = storeB, Slug = SlugB, Name = "Video Store B", Status = StoreStatus.Active });
+                    db.Users.Add(new User { Id = Guid.NewGuid(), Email = OwnerB, PasswordHash = hasher.Hash(Password), Role = UserRole.Owner });
+                    await db.SaveChangesAsync();
+                }
+
+                _productA = productId;
+                return productId;
+            }
+            finally
+            {
+                SeedLock.Release();
+            }
+        }
+
+        private HttpClient Client(string slug)
+        {
+            var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Remove("X-Store");
+            client.DefaultRequestHeaders.Add("X-Store", slug);
+            return client;
+        }
+
+        private async Task<HttpClient> SignedInAsync(string slug, string email, string loginPath = "/api/auth/login")
+        {
+            await StoresAsync();
+            var client = Client(slug);
+            var response = await client.PostAsJsonAsync(loginPath, new LoginRequest(email, Password));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var login = await response.Content.ReadFromJsonAsync<LoginResponse>();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.AccessToken);
+            return client;
+        }
+
+        private static async Task<StoreVideoDto> CreateAsync(HttpClient client, string title, string url)
+        {
+            var response = await client.PostAsJsonAsync("/api/store-videos", new SaveStoreVideoRequest(title, url));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<StoreVideoDto>())!;
+        }
+
+        [Fact]
+        public async Task StaffCanManageVideos_AndThePublicListShowsActiveOnesInOrder()
+        {
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var first = await CreateAsync(staff, "Summer Sessions recap", "https://www.youtube.com/watch?v=Aa1Aa1Aa1Aa");
+            var second = await CreateAsync(staff, "Live at the beach", "https://youtu.be/Bb2Bb2Bb2Bb");
+            var third = await CreateAsync(staff, "Old mix", "https://www.youtube.com/shorts/Cc3Cc3Cc3Cc");
+            Assert.Equal("Bb2Bb2Bb2Bb", second.VideoId);
+
+            var update = await staff.PutAsJsonAsync($"/api/store-videos/{first.Id}",
+                new SaveStoreVideoRequest("Summer Sessions 2026 recap", "https://youtu.be/Aa1Aa1Aa1Aa"));
+            Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+            var reorder = await staff.PutAsJsonAsync("/api/store-videos/order", new ReorderStoreVideosRequest([second.Id, first.Id, third.Id]));
+            Assert.Equal(HttpStatusCode.OK, reorder.StatusCode);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.PostAsync($"/api/store-videos/{third.Id}/deactivate", null)).StatusCode);
+
+            var publicList = await Client(SlugA).GetFromJsonAsync<List<StoreVideoDto>>("/api/store-videos?includeInactive=true");
+            Assert.Equal(["Live at the beach", "Summer Sessions 2026 recap"], publicList!.Select(v => v.Title));
+
+            var adminList = await staff.GetFromJsonAsync<List<StoreVideoDto>>("/api/store-videos?includeInactive=true");
+            Assert.Equal(3, adminList!.Count);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.PostAsync($"/api/store-videos/{third.Id}/reactivate", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.DeleteAsync($"/api/store-videos/{third.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await staff.DeleteAsync($"/api/store-videos/{third.Id}")).StatusCode);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.DeleteAsync($"/api/store-videos/{first.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.DeleteAsync($"/api/store-videos/{second.Id}")).StatusCode);
+        }
+
+        [Fact]
+        public async Task InvalidUrl_IsA400_WithAMessage()
+        {
+            var owner = await SignedInAsync(SlugA, OwnerA);
+
+            var response = await owner.PostAsJsonAsync("/api/store-videos",
+                new SaveStoreVideoRequest("Mix", "<iframe src=\"https://www.youtube.com/embed/Aa1Aa1Aa1Aa\"></iframe>"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("YouTube", await response.Content.ReadAsStringAsync());
+        }
+
+        [Fact]
+        public async Task ChangingVideos_NeedsAStoreAdmin()
+        {
+            await StoresAsync();
+            var body = new SaveStoreVideoRequest("Mix", "https://youtu.be/Aa1Aa1Aa1Aa");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Client(SlugA).PostAsJsonAsync("/api/store-videos", body)).StatusCode);
+
+            var customer = await SignedInAsync(SlugA, CustomerA, "/api/account/login");
+            Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync("/api/store-videos", body)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await customer.DeleteAsync($"/api/store-videos/{Guid.NewGuid()}")).StatusCode);
+        }
+
+        [Fact]
+        public async Task AStoreNeverSeesOrChangesAnotherStoresVideos()
+        {
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var ownerB = await SignedInAsync(SlugB, OwnerB);
+            var videoA = await CreateAsync(ownerA, "Store A only", "https://youtu.be/Dd4Dd4Dd4Dd");
+
+            var listB = await ownerB.GetFromJsonAsync<List<StoreVideoDto>>("/api/store-videos?includeInactive=true");
+            Assert.DoesNotContain(listB!, v => v.Id == videoA.Id);
+
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.PutAsJsonAsync($"/api/store-videos/{videoA.Id}",
+                new SaveStoreVideoRequest("Hijacked", "https://youtu.be/Ee5Ee5Ee5Ee"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.PostAsync($"/api/store-videos/{videoA.Id}/deactivate", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.DeleteAsync($"/api/store-videos/{videoA.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await ownerB.PutAsJsonAsync("/api/store-videos/order", new ReorderStoreVideosRequest([videoA.Id]))).StatusCode);
+
+            // Store A's video is untouched.
+            var listA = await Client(SlugA).GetFromJsonAsync<List<StoreVideoDto>>("/api/store-videos");
+            Assert.Contains(listA!, v => v.Id == videoA.Id && v.Title == "Store A only");
+            Assert.Equal(HttpStatusCode.NoContent, (await ownerA.DeleteAsync($"/api/store-videos/{videoA.Id}")).StatusCode);
+        }
+
+        [Fact]
+        public async Task HomepageLayout_IsOwnerOnly_RoundTripsOnPostgres_AndChecksTheSpotlightProductsStore()
+        {
+            var productA = await StoresAsync();
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var ownerB = await SignedInAsync(SlugB, OwnerB);
+            var layout = new UpdateHomepageRequest(["hero", "videos", "spotlight", "shelves"], productA);
+
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
+            // Store B can't spotlight store A's product.
+            Assert.Equal(HttpStatusCode.BadRequest, (await ownerB.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
+
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
+
+            var settingsA = await Client(SlugA).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
+            Assert.Equal(["hero", "videos", "spotlight", "shelves"], settingsA!.HomepageSections);
+            Assert.Equal(productA, settingsA.SpotlightProductId);
+
+            // Store B never chose a layout: it keeps the original homepage.
+            var settingsB = await Client(SlugB).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
+            Assert.Equal(["hero", "categories", "featured"], settingsB!.HomepageSections);
+            Assert.Null(settingsB.SpotlightProductId);
+        }
+    }
+}

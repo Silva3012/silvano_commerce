@@ -24,6 +24,8 @@ Runs two projects:
   computed independently. `PaymentFlowTests` run connect → order → signed ITN (posted with no
   `X-Store`, as PayFast does) → paid → emails, plus cancel and expiry releasing stock, owner-only
   settings and encrypted credentials. Only PayFast's `/eng/query/validate` call is faked.
+  Storefront videos: `StoreVideoTests` cover video management and reorder over HTTP, who may change videos and the
+  homepage layout, store isolation (another store gets `404`s and never sees them), and the layout's `text[]` column.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -45,7 +47,9 @@ fallback — never exact AI-generated wording), admin functionality (login → r
 and onboarding (store signup → verification email → owner signed in → staff invite accepted in a
 second browser → owner password reset), and customer accounts (guest checkout → create an account
 with that email via the emailed link → the guest order is in the account → checkout prefilled), and payments (a fresh store connects PayFast's sandbox test merchant → checkout
-posts a signed form to PayFast, stubbed → cancelling releases the order). The onboarding,
+posts a signed form to PayFast, stubbed → cancelling releases the order), and storefront videos (a fresh store
+adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refused, and the "Events & media" layout
+shows them click-to-play through `youtube-nocookie.com`, stubbed). The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

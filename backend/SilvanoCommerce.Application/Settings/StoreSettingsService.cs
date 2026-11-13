@@ -15,7 +15,9 @@ namespace SilvanoCommerce.Application.Settings
             HeroHeadline: "Find what you're looking for.",
             HeroSubtext: "Browse the catalogue, or describe what you need and we'll help you find it.",
             SearchPlaceholder: "Describe what you're looking for…",
-            BusinessDescription: "an online store");
+            BusinessDescription: "an online store",
+            HomepageSections: HomepageSections.Default,
+            SpotlightProductId: null);
 
         public async Task<StoreSettingsDto> GetAsync(CancellationToken cancellationToken = default)
         {
@@ -46,6 +48,47 @@ namespace SilvanoCommerce.Application.Settings
             return ToDto(settings);
         }
 
+        /// <summary>Saves the homepage layout only; the text settings are left as they are.</summary>
+        public async Task<StoreSettingsDto> UpdateHomepageAsync(UpdateHomepageRequest request, CancellationToken cancellationToken = default)
+        {
+            var sections = (request.HomepageSections ?? []).Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty).ToList();
+            if (sections.Count == 0)
+                throw new ValidationException("Choose at least one homepage section.");
+            var unknown = sections.FirstOrDefault(s => !HomepageSections.All.Contains(s));
+            if (unknown is not null)
+                throw new ValidationException($"'{unknown}' is not a homepage section.");
+            if (sections.Distinct().Count() != sections.Count)
+                throw new ValidationException("Each homepage section can only appear once.");
+
+            // The products query filter keeps this to the current store, so another store's product can't be used.
+            if (request.SpotlightProductId is { } productId
+                && !await dbContext.Products.AnyAsync(p => p.Id == productId, cancellationToken))
+                throw new ValidationException("The spotlight product was not found.");
+
+            var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
+            if (settings is null)
+            {
+                settings = new StoreSettings
+                {
+                    Id = Guid.NewGuid(),
+                    StoreName = Defaults.StoreName,
+                    HeroEyebrow = Defaults.HeroEyebrow,
+                    HeroHeadline = Defaults.HeroHeadline,
+                    HeroSubtext = Defaults.HeroSubtext,
+                    SearchPlaceholder = Defaults.SearchPlaceholder,
+                    BusinessDescription = Defaults.BusinessDescription,
+                };
+                dbContext.StoreSettings.Add(settings);
+            }
+
+            settings.HomepageSections = sections;
+            settings.SpotlightProductId = request.SpotlightProductId;
+            settings.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return ToDto(settings);
+        }
+
         private static void Validate(UpdateStoreSettingsRequest request)
         {
             Require(request.StoreName, nameof(request.StoreName), 100);
@@ -65,6 +108,8 @@ namespace SilvanoCommerce.Application.Settings
         }
 
         private static StoreSettingsDto ToDto(StoreSettings s) => new(
-            s.StoreName, s.HeroEyebrow, s.HeroHeadline, s.HeroSubtext, s.SearchPlaceholder, s.BusinessDescription);
+            s.StoreName, s.HeroEyebrow, s.HeroHeadline, s.HeroSubtext, s.SearchPlaceholder, s.BusinessDescription,
+            s.HomepageSections is { Count: > 0 } sections ? sections : HomepageSections.Default,
+            s.SpotlightProductId);
     }
 }

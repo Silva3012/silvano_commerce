@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**.blob.core.windows.net", pathname: "/product-images/**" },
       { protocol: "http", hostname: "localhost", port: "10000", pathname: "/devstoreaccount1/product-images/**" },
+      // Thumbnails of the YouTube videos stores add to their storefront (the videos themselves stay on YouTube).
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
     ],
     // Photo URLs never change content (each upload gets a new name), so resized copies can be kept a month.
     minimumCacheTTL: 2678400,

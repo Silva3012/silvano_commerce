@@ -6,5 +6,7 @@ public record StoreSettingsDto(
     string HeroHeadline,
     string HeroSubtext,
     string SearchPlaceholder,
-    string BusinessDescription
+    string BusinessDescription,
+    IReadOnlyList<string> HomepageSections,
+    Guid? SpotlightProductId
 );

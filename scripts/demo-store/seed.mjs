@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fills a store with the demo catalogue in catalogue.json, through the normal admin API: the same
+// Fills a store with a demo catalogue (catalogue.json by default), through the normal admin API: the same
 // validation and rules a real retailer's admin hits. Safe to run again: existing categories, products
 // and variants (matched by name / SKU) are updated rather than duplicated.
 //
@@ -7,12 +7,15 @@
 //   API_URL=https://<api-host> STORE=silvano OWNER_EMAIL=you@example.com OWNER_PASSWORD='...' \
 //     node scripts/demo-store/seed.mjs [--reset-stock] [--replace-images]
 //
+//   CATALOGUE=<path>  optional: another catalogue file, e.g. scripts/demo-store/events/catalogue.json.
+//                     Its photos are read from an images/ folder next to it.
+//
 //   --reset-stock     also reset stock on variants that already exist (otherwise only new variants get
 //                     the catalogue's stock, so test orders placed since aren't undone)
 //   --replace-images  re-upload photos for products that already have one
 
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +49,10 @@ async function api(method, path, body) {
   return text ? JSON.parse(text) : undefined;
 }
 
-const catalogue = JSON.parse(await readFile(join(here, "catalogue.json"), "utf8"));
+const cataloguePath = process.env.CATALOGUE ? resolve(process.env.CATALOGUE) : join(here, "catalogue.json");
+const catalogueDir = dirname(cataloguePath);
+const catalogue = JSON.parse(await readFile(cataloguePath, "utf8"));
+const productIds = new Map();
 const counts = { categoriesCreated: 0, productsCreated: 0, productsUpdated: 0, variantsCreated: 0, variantsUpdated: 0, stockSet: 0, imagesUploaded: 0 };
 
 // 1. Sign in as the store's owner (settings are owner-only).
@@ -90,6 +96,7 @@ for (const item of catalogue.products) {
     counts.productsCreated++;
   }
 
+  productIds.set(item.name.toLowerCase(), product.id);
   const detail = await api("GET", `/api/products/${product.id}?includeInactive=true`);
   const variantsBySku = new Map(detail.variants.map((v) => [v.sku.toLowerCase(), v]));
   for (const v of item.variants) {
@@ -119,12 +126,25 @@ for (const item of catalogue.products) {
 
   if (item.image && (!detail.imageUrl || replaceImages)) {
     const form = new FormData();
-    const bytes = await readFile(join(here, "images", item.image));
+    const bytes = await readFile(join(catalogueDir, "images", item.image));
     form.set("file", new Blob([bytes], { type: "image/jpeg" }), item.image);
     await api("POST", `/api/products/${product.id}/image`, form);
     counts.imagesUploaded++;
   }
   console.log(`  ${item.name}: ${item.variants.length} variant(s)`);
+}
+
+// 5. Homepage layout (optional): which sections show, in order, and the spotlight product (by name).
+if (catalogue.homepage) {
+  const { sections, spotlightProduct } = catalogue.homepage;
+  let spotlightProductId = null;
+  if (spotlightProduct) {
+    spotlightProductId = productIds.get(spotlightProduct.toLowerCase())
+      ?? existingProducts.find((p) => p.name.toLowerCase() === spotlightProduct.toLowerCase())?.id;
+    if (!spotlightProductId) throw new Error(`Spotlight product "${spotlightProduct}" isn't in the store.`);
+  }
+  await api("PUT", "/api/store-settings/homepage", { homepageSections: sections, spotlightProductId });
+  console.log(`Homepage layout set: ${sections.join(", ")}${spotlightProduct ? ` (spotlight: ${spotlightProduct})` : ""}.`);
 }
 
 console.log("\nDone:", counts);

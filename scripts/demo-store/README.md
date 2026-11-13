@@ -59,3 +59,24 @@ duplicated. By default it leaves alone things that may have changed since:
 
 Nothing is ever deleted. A product removed from `catalogue.json` stays in the store until it's
 deactivated in the admin.
+
+## Events demo store: DJ Nomvula
+
+`events/catalogue.json` is a second demo, for an event organiser: a DJ store selling tickets (General
+Admission, VIP, VIP Table, one product each with a single variant whose stock is the allocation) and
+merchandise (a T-shirt in S–XL, a cap). It also sets the homepage to the "Events & media" layout with
+VIP in the spotlight. There are no photos or videos: add videos under Admin → Manage videos (the
+"Watch" section stays hidden until there is one), and upload posters on each product's edit page.
+
+Sign up a store (any name and address, e.g. `dj-nomvula`), then run the same script with `CATALOGUE`
+set, from the repo root:
+
+```bash
+API_URL=http://localhost:5172 STORE=dj-nomvula \
+OWNER_EMAIL='<your signup email>' OWNER_PASSWORD='<your password>' \
+CATALOGUE=scripts/demo-store/events/catalogue.json \
+node scripts/demo-store/seed.mjs
+```
+
+Re-running is safe in the same way as for Marula Lane. Note that it also resets the homepage layout
+to the one in the catalogue.
