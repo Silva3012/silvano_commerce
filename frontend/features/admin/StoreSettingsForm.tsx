@@ -3,9 +3,9 @@
 import { useStore } from "@/lib/use-store";
 import { useActionState } from "react";
 import { FormState, updateStoreSettingsAction } from "./actions";
-import { StoreSettings } from "@/types/store-settings";
+import { StoreSettingsText } from "@/types/store-settings";
 
-const fields: { name: keyof StoreSettings; label: string; hint?: string; multiline?: boolean; maxLength: number }[] = [
+const fields: { name: keyof StoreSettingsText; label: string; hint?: string; multiline?: boolean; maxLength: number }[] = [
   { name: "storeName", label: "Store name", hint: "Shown in the header and browser tab.", maxLength: 100 },
   { name: "heroEyebrow", label: "Homepage eyebrow", hint: "The small line above the headline.", maxLength: 100 },
   { name: "heroHeadline", label: "Homepage headline", maxLength: 200 },
@@ -20,7 +20,7 @@ const fields: { name: keyof StoreSettings; label: string; hint?: string; multili
   },
 ];
 
-export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
+export function StoreSettingsForm({ initial }: { initial: StoreSettingsText }) {
   const store = useStore();
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateStoreSettingsAction.bind(null, store), {});
 

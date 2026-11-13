@@ -29,5 +29,20 @@ namespace SilvanoCommerce.Api.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        /// <summary>The homepage layout (sections in order, spotlight product). Separate from the text settings above.</summary>
+        [Authorize(Policy = Policies.StoreOwner)]
+        [HttpPut("homepage")]
+        public async Task<ActionResult<StoreSettingsDto>> UpdateHomepage(UpdateHomepageRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await storeSettingsService.UpdateHomepageAsync(request, cancellationToken));
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

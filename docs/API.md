@@ -163,8 +163,25 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description). Returns business-agnostic defaults if nothing has been configured yet |
-| PUT | `/api/store-settings` | Owner | Update all settings (every field required) |
+| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order) and `spotlightProductId`. Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
+| PUT | `/api/store-settings` | Owner | Update the text settings (every field required). Leaves the homepage layout as it is |
+| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId}`: the homepage layout. Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product (optional) must be one of this store's. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
+
+## Store videos — `/api/store-videos`
+
+YouTube videos for the storefront. Only the validated YouTube video id is stored; links are accepted as
+`youtube.com/watch?v=`, `youtu.be/`, `/shorts/`, `/embed/` or `/live/` on YouTube's own hosts. Anything else (other
+sites, embed HTML) is a `400` with a message. DTO: `{id, title, videoId, url, displayOrder, isActive}`.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/store-videos` | — | Active videos in display order; `includeInactive` for store admins |
+| POST | `/api/store-videos` | Admin | `{title, url}` → `201`, added last |
+| PUT | `/api/store-videos/{id}` | Admin | `{title, url}` |
+| PUT | `/api/store-videos/order` | Admin | `{videoIds}`: the new order; must list each of the store's videos exactly once, else `400` |
+| POST | `/api/store-videos/{id}/deactivate` | Admin | Hide from the storefront → `204` |
+| POST | `/api/store-videos/{id}/reactivate` | Admin | Show again → `204` |
+| DELETE | `/api/store-videos/{id}` | Admin | Delete for good → `204` (unlike products, nothing refers to a video) |
 
 ## AI — `/api/ai`
 

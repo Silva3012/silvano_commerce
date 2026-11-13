@@ -617,6 +617,47 @@ were judged not worth caching at beta scale (admin edits would show late).
 - Local dev note: the "silvano" store's Straight Bundle had been deactivated in the local dev DB (from earlier
   manual testing), which broke the e2e specs; it was reactivated through the admin API.
 
+**Post-beta-B7: configurable storefront sections + YouTube videos** (branch `feat/storefront-videos`; ADR-017) —
+scoped in for a real organiser (a DJ/promoter selling tickets, merch and other products; they also sell on Quicket,
+Fixr and at the door). Decided with the user: build natively rather than integrate Quicket/Fixr; Silvano Commerce
+sells its own allocation per ticket type (stock), no syncing; keep only Silvano Commerce buyers (existing
+`Customer` rows); videos are YouTube links. The user's brief then ruled out, for now, scannable ticket emails, door
+scanning/sales, event dates/venues, seating and attendees: tickets are ordinary products.
+- Homepage sections: `StoreSettings.HomepageSections` (`text[]`, null = original `hero, categories, featured`) and
+  `SpotlightProductId`; keys in `Application/Settings/HomepageSections.cs` and the frontend registry
+  `features/storefront/sections.tsx` (+ `section-info.ts` for admin labels/presets; keep both sides in sync). New
+  sections `videos`, `spotlight` (one product large; hides if not publicly visible), `shelves` (a row per category).
+  `PUT /api/store-settings/homepage` (Owner) is separate from the text `PUT`, so the text form and
+  `scripts/demo-store/seed.mjs` never reset a layout. Presets "Retail" and "Events & media". Today's homepage markup
+  moved verbatim into `features/storefront/sections/`; no store-type branching anywhere.
+- Videos: `StoreVideo` (store-owned; only the validated 11-char YouTube id, title, `DisplayOrder`, `IsActive`),
+  `YouTubeVideoUrl.TryParse` (watch/youtu.be/shorts/embed/live on YouTube hosts, http(s) only), `StoreVideoService`,
+  `/api/store-videos` (GET public, changes `StoreAdmin`; DELETE is a real delete, unlike products; `PUT /order`
+  needs every video exactly once). Migration `AddStoreVideosAndHomepageSections`. Frontend: `/admin/videos`
+  (add/edit/reorder/hide/delete), `YouTubeEmbed` click-to-play (thumbnail from `i.ytimg.com` until play, then
+  `youtube-nocookie.com`), `remotePatterns` for `i.ytimg.com/vi/**`, shared `ConfirmButton`.
+- Tests: unit `YouTubeVideoUrlTests`, `StoreVideoServiceTests`, layout cases in `StoreSettingsServiceTests`;
+  integration `StoreVideoTests` (staff/owner/customer permissions, store isolation, `text[]` round-trip); Playwright
+  `storefront-videos.spec.ts`. Mutation-checked (removing the host allowlist fails the lookalike-host test).
+  Totals: 272 unit + 71 integration + 8 e2e, all passing on the Docker stack.
+- Bug caught in the by-hand DJ store walkthrough (screenshots), not by the first spec: the video thumbnail box had zero
+  height (`ProductImage`'s own `relative` beat the `absolute inset-0` passed in), so players showed as black boxes.
+  Fixed by sizing it `h-full w-full`; the spec now asserts the thumbnail's height (fails on the broken build).
+- Walkthrough: a DJ store with Tickets (GA, VIP, VIP Table) and Merchandise (T-shirt in S/M/L, cap), two videos and
+  the Events & media layout; a ticket + T-shirt test order (R750) placed; with the PayFast test merchant connected,
+  checkout reached PayFast's real sandbox payment page. Marula Lane's homepage is unchanged.
+- Events demo store "Amojo Africa": `scripts/demo-store/events/` (catalogue + 5 CC0 photos, credits), loaded by the
+  same `seed.mjs` with `CATALOGUE=...`; `seed.mjs` also applies an optional `homepage` layout (spotlight by product
+  name). Videos are added by hand. No black cap photo was usable, so the cap is Blue (`SS-CAP-BLU`).
+- Known: the hero picks the first photo after the first 4 products (meant to avoid repeating "Featured"); with the
+  Events layout there's no Featured row, so for Amojo Africa it shows the cap. Proposed fix: a "Hero image" choice in
+  the layout form.
+- Next, decided with the user: customer relationships (Event → Customer → Data → Relationship → Next Event) as their
+  own slices — first a Customers admin view + marketing consent (POPIA: consent must be captured from the first real
+  sale), then an `Event` entity, then next-event outreach.
+- Known before the organiser's first real release: the order email is a receipt, not a scannable ticket; possible
+  overselling under simultaneous orders (stock reservation is the first post-beta candidate); live payments.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

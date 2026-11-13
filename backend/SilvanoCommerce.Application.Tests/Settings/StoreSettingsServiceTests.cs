@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Settings;
+using SilvanoCommerce.Domain.Entities;
 using Xunit;
 
 namespace SilvanoCommerce.Application.Tests.Settings
@@ -68,6 +71,89 @@ namespace SilvanoCommerce.Application.Tests.Settings
             var sut = new StoreSettingsService(CreateContext());
 
             await Assert.ThrowsAsync<ValidationException>(() => sut.UpdateAsync(ValidRequest(new string('x', 101))));
+        }
+            [Fact]
+        public async Task GetAsync_NoLayoutChosen_ReturnsTheOriginalHomepage()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            Assert.Equal(["hero", "categories", "featured"], (await sut.GetAsync()).HomepageSections);
+
+            // A store that saved its text settings but never chose a layout keeps the original homepage too.
+            await sut.UpdateAsync(ValidRequest());
+            var result = await sut.GetAsync();
+            Assert.Equal(["hero", "categories", "featured"], result.HomepageSections);
+            Assert.Null(result.SpotlightProductId);
+        }
+
+        [Fact]
+        public async Task UpdateHomepageAsync_SavesSectionsInOrder_AndTheSpotlightProduct()
+        {
+            var dbContext = CreateContext();
+            var productId = await AddProductAsync(dbContext);
+            var sut = new StoreSettingsService(dbContext);
+
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest([" Hero", "VIDEOS", "spotlight", "shelves"], productId));
+
+            var result = await sut.GetAsync();
+            Assert.Equal(["hero", "videos", "spotlight", "shelves"], result.HomepageSections);
+            Assert.Equal(productId, result.SpotlightProductId);
+            // No settings row existed, so the text settings start from the defaults.
+            Assert.Equal(StoreSettingsService.Defaults.StoreName, result.StoreName);
+        }
+
+        [Fact]
+        public async Task TextAndLayoutUpdates_DontOverwriteEachOther()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+
+            await sut.UpdateAsync(ValidRequest("Before"));
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["videos", "hero"], null));
+            await sut.UpdateAsync(ValidRequest("After"));
+
+            var result = await sut.GetAsync();
+            Assert.Equal("After", result.StoreName);
+            Assert.Equal(["videos", "hero"], result.HomepageSections);
+        }
+
+        public static IEnumerable<object?[]> InvalidSections()
+        {
+            yield return [null];
+            yield return [new List<string>()];
+            yield return [new List<string> { "hero", "dj-stuff" }];
+            yield return [new List<string> { "hero", "videos", "hero" }];
+        }
+
+        [Theory]
+        [MemberData(nameof(InvalidSections))]
+        public async Task UpdateHomepageAsync_InvalidSections_AreRejected_AndNothingChanges(List<string>? sections)
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["videos", "hero"], null));
+
+            await Assert.ThrowsAsync<ValidationException>(() => sut.UpdateHomepageAsync(new UpdateHomepageRequest(sections, null)));
+
+            Assert.Equal(["videos", "hero"], (await sut.GetAsync()).HomepageSections);
+        }
+
+        [Fact]
+        public async Task UpdateHomepageAsync_UnknownSpotlightProduct_IsRejected()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+                sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero", "spotlight"], Guid.NewGuid())));
+
+            Assert.Contains("spotlight", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static async Task<Guid> AddProductAsync(IAppDbContext dbContext)
+        {
+            var category = new Category { Id = Guid.NewGuid(), Name = "Tickets", IsActive = true };
+            var product = new Product { Id = Guid.NewGuid(), Name = "VIP", CategoryId = category.Id, BasePrice = 450m };
+            dbContext.Categories.Add(category);
+            dbContext.Products.Add(product);
+            await dbContext.SaveChangesAsync();
+            return product.Id;
         }
     }
 }

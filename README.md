@@ -214,8 +214,10 @@ All 14 slices complete, plus two post-roadmap additions:
 - [x] **13.** Docker + CI/CD + Deployment *(code/infra complete; Staging live, Production bootstrap deliberately paused)*
 - [x] **14.** Documentation + Portfolio *(this)*
 
-**Beyond the original roadmap:** a full storefront visual redesign, and product image
-upload/storage via Azure Blob Storage.
+**Beyond the original roadmap:** a full storefront visual redesign, product image
+upload/storage via Azure Blob Storage, and configurable storefront homepages with YouTube videos
+(the first non-retail use: a DJ selling event tickets and merchandise through the same commerce engine,
+see [ADR-017](docs/decisions/ADR-017-storefront-sections-and-youtube.md)).
 
 ---
 
