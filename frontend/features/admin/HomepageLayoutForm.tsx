@@ -6,10 +6,11 @@ import { homepagePresets, homepageSectionInfo, isHomepageSection } from "@/featu
 import { HomepageSection } from "@/types/store-settings";
 import { HomepageFormState, updateHomepageAction } from "./homepage-actions";
 
-interface SpotlightOption {
+interface ProductOption {
   id: string;
   name: string;
   isActive: boolean;
+  hasImage: boolean;
 }
 
 /**
@@ -19,11 +20,13 @@ interface SpotlightOption {
 export function HomepageLayoutForm({
   initialSections,
   initialSpotlightProductId,
+  initialHeroProductId,
   products,
 }: {
   initialSections: string[];
   initialSpotlightProductId: string | null;
-  products: SpotlightOption[];
+  initialHeroProductId: string | null;
+  products: ProductOption[];
 }) {
   const store = useStore();
   const [state, formAction, pending] = useActionState<HomepageFormState, FormData>(updateHomepageAction.bind(null, store), {});
@@ -119,6 +122,29 @@ export function HomepageLayoutForm({
         </select>
         <span className="text-xs text-ink-muted">
           Shown by the Spotlight section. If the product or its category is inactive, the section hides itself.
+        </span>
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm">
+        Hero image
+        <select
+          name="heroProductId"
+          defaultValue={initialHeroProductId ?? ""}
+          className="border border-border rounded-lg px-3 py-2 bg-surface"
+        >
+          <option value="">Choose automatically</option>
+          {products
+            .filter((product) => product.hasImage)
+            .map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.name}
+                {product.isActive ? "" : " (inactive)"}
+              </option>
+            ))}
+        </select>
+        <span className="text-xs text-ink-muted">
+          The product photo shown in the hero. Only products with a photo are listed. If the product is hidden or
+          its photo is removed, the hero picks another photo itself.
         </span>
       </label>
 

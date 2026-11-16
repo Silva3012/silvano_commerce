@@ -46,6 +46,25 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Emails a new confirmation link if the store is still waiting for one and the email is its owner's. Always
+        /// 202 otherwise too, so it can't be used to check which addresses own which stores.
+        /// </summary>
+        [HttpPost("resend-verification")]
+        [EnableRateLimiting(RateLimits.EmailSending)]
+        public async Task<IActionResult> ResendVerification(ResendStoreVerificationRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await signupService.ResendVerificationAsync(request, cancellationToken);
+                return Accepted();
+            }
+            catch (EmailUnavailableException ex)
+            {
+                return Problem(ex.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        }
+
         public record VerifyStoreRequest([Required] string Token);
 
         /// <summary>Opens the store and returns a signed-in session for its owner.</summary>

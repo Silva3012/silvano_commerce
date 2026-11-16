@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SignupForm } from "@/features/signup/SignupForm";
 
 export const metadata: Metadata = {
@@ -13,6 +14,13 @@ export default function SignupPage() {
         You&apos;ll be the store&apos;s owner. We&apos;ll email you a link to confirm your address before the store opens.
       </p>
       <SignupForm />
+      <p className="text-sm text-ink-muted mt-8 max-w-md">
+        Already signed up but didn&apos;t get the email?{" "}
+        <Link href="/signup/resend" className="underline">
+          Send the confirmation link again
+        </Link>
+        .
+      </p>
     </main>
   );
 }

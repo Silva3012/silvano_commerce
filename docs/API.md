@@ -47,6 +47,7 @@ removing a staff member ends their access immediately rather than when their tok
 | GET | `/api/stores/{slug}` | — | `{slug, name}` of an active store; `404` otherwise |
 | GET | `/api/stores/slug-availability/{slug}` | — | `{available, reason}`: whether a store address is free and well-formed |
 | POST | `/api/stores` | — | Self-service signup `{storeName, slug, email, password}` → `202 {slug}`. Creates the store (PendingVerification, so its storefront 404s), its owner and its settings, and emails a verification link. `400` for a taken/invalid address or short password; `503` if the email can't be sent (nothing is kept) |
+| POST | `/api/stores/resend-verification` | — | `{slug, email}`: emails a new confirmation link (which replaces the old one, valid 24h) if the store is still unconfirmed and the email is its owner's. Always `202`, so it can't reveal who owns which store; `503` if the email can't be sent. Rate-limited like signup |
 | POST | `/api/stores/verify` | — | `{token}` from the emailed link → `{slug, login}`: opens the store and signs the owner in. `400` if the link is invalid, expired or used |
 
 None of these need an `X-Store` header: they're platform-level, not any one store's.
@@ -163,9 +164,9 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order) and `spotlightProductId`. Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
+| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order), `spotlightProductId` and `heroProductId`. Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
 | PUT | `/api/store-settings` | Owner | Update the text settings (every field required). Leaves the homepage layout as it is |
-| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId}`: the homepage layout. Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product (optional) must be one of this store's. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
+| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId}`: the homepage layout, saved as a whole (a missing optional id clears it). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
 
 ## Store videos — `/api/store-videos`
 

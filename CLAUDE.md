@@ -649,14 +649,33 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
 - Events demo store "Amojo Africa": `scripts/demo-store/events/` (catalogue + 5 CC0 photos, credits), loaded by the
   same `seed.mjs` with `CATALOGUE=...`; `seed.mjs` also applies an optional `homepage` layout (spotlight by product
   name). Videos are added by hand. No black cap photo was usable, so the cap is Blue (`SS-CAP-BLU`).
-- Known: the hero picks the first photo after the first 4 products (meant to avoid repeating "Featured"); with the
-  Events layout there's no Featured row, so for Amojo Africa it shows the cap. Proposed fix: a "Hero image" choice in
-  the layout form.
+- ~~Known: the hero shows the cap for Amojo Africa~~ — fixed by the hero image choice below.
 - Next, decided with the user: customer relationships (Event → Customer → Data → Relationship → Next Event) as their
   own slices — first a Customers admin view + marketing consent (POPIA: consent must be captured from the first real
   sale), then an `Event` entity, then next-event outreach.
 - Known before the organiser's first real release: the order email is a receipt, not a scannable ticket; possible
   overselling under simultaneous orders (stock reservation is the first post-beta candidate); live payments.
+
+**Post-videos: hero image choice + resend confirmation email** (branch `feat/hero-image-and-resend-email`):
+- `StoreSettings.HeroProductId` (migration `AddHeroProduct`), on `PUT /api/store-settings/homepage` (optional third
+  field, checked against the store like the spotlight; the layout is saved as a whole, so leaving it out clears it).
+  `HeroSection` uses that product's photo when it's visible and has one, else the old automatic pick. Admin "Hero
+  image" dropdown (products with photos only). `seed.mjs` takes `homepage.heroProduct`; Amojo Africa uses the GA crowd
+  photo.
+- `POST /api/stores/resend-verification` (`{slug, email}`, platform route, `email-sending` rate limit, always 202):
+  `StoreSignupService.ResendVerificationAsync` re-issues the link only for a still-pending store and its owner's
+  email, and saves the new token only after the email is sent (a failed send keeps the old link). The abandoned-signup
+  cleanup now also skips a pending store that has an unused, unexpired verification link, so a resent link gets its
+  full 24h. Frontend: "Resend email" button on the "Check your email" screen, `/signup/resend` page (linked from
+  `/signup` and from an expired-link error).
+- Prompted by staging: a signup email never arrived (likely the Nov 12–13 Microsoft outage) and the store had to be
+  activated in the database by hand.
+- Tests: 8 unit (hero product save/clear/reject; resend new link replaces old, wrong email/unknown/open store send
+  nothing, failed send keeps old link; resent link keeps the signup alive), integration (`StoreOnboardingTests`
+  resend over HTTP; hero product round-trip + cross-store rejection in `StoreVideoTests`; `AbandonedSignupCleanupTests`
+  now also backdates the link), Playwright `resend-verification.spec.ts`. Mutation-checked (dropping the valid-link
+  rule fails the cleanup test). Verified by hand on Docker: hero follows the dropdown both ways. Totals: 280 unit +
+  72 integration + 9 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

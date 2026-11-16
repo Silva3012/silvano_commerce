@@ -184,28 +184,32 @@ namespace SilvanoCommerce.IntegrationTests
         }
 
         [Fact]
-        public async Task HomepageLayout_IsOwnerOnly_RoundTripsOnPostgres_AndChecksTheSpotlightProductsStore()
+        public async Task HomepageLayout_IsOwnerOnly_RoundTripsOnPostgres_AndChecksTheSpotlightAndHeroProductsStore()
         {
             var productA = await StoresAsync();
             var staff = await SignedInAsync(SlugA, StaffA);
             var ownerA = await SignedInAsync(SlugA, OwnerA);
             var ownerB = await SignedInAsync(SlugB, OwnerB);
-            var layout = new UpdateHomepageRequest(["hero", "videos", "spotlight", "shelves"], productA);
+            var layout = new UpdateHomepageRequest(["hero", "videos", "spotlight", "shelves"], productA, productA);
 
             Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
-            // Store B can't spotlight store A's product.
+            // Store B can't spotlight store A's product, or use its photo as the hero.
             Assert.Equal(HttpStatusCode.BadRequest, (await ownerB.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await ownerB.PutAsJsonAsync("/api/store-settings/homepage",
+                new UpdateHomepageRequest(["hero"], null, productA))).StatusCode);
 
             Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
 
             var settingsA = await Client(SlugA).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
             Assert.Equal(["hero", "videos", "spotlight", "shelves"], settingsA!.HomepageSections);
             Assert.Equal(productA, settingsA.SpotlightProductId);
+            Assert.Equal(productA, settingsA.HeroProductId);
 
             // Store B never chose a layout: it keeps the original homepage.
             var settingsB = await Client(SlugB).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
             Assert.Equal(["hero", "categories", "featured"], settingsB!.HomepageSections);
             Assert.Null(settingsB.SpotlightProductId);
+            Assert.Null(settingsB.HeroProductId);
         }
     }
 }

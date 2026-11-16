@@ -73,6 +73,65 @@ namespace SilvanoCommerce.Application.Tests.Accounts
         }
 
         [Fact]
+        public async Task ResendVerification_EmailsANewLink_ThatReplacesTheOldOne()
+        {
+            await _kit.Signup().SignUpAsync(Request());
+            var firstToken = _kit.LastLinkToken();
+
+            // Address and email are matched however the owner types them.
+            await _kit.Signup().ResendVerificationAsync(new ResendStoreVerificationRequest(" Crumb-And-Co ", "OWNER@crumb.test "));
+
+            Assert.Equal(2, _kit.Email.Sent.Count);
+            var resent = _kit.Email.Sent.Last();
+            Assert.Equal("owner@crumb.test", resent.To);
+            Assert.Contains("Crumb & Co", resent.Subject);
+            var secondToken = _kit.LastLinkToken();
+            Assert.NotEqual(firstToken, secondToken);
+
+            Assert.Null(await _kit.Signup().VerifyAsync(firstToken));
+            Assert.NotNull(await _kit.Signup().VerifyAsync(secondToken));
+            Assert.Equal(StoreStatus.Active, (await _kit.Db.Stores.SingleAsync()).Status);
+        }
+
+        [Theory]
+        [InlineData("crumb-and-co", "someone-else@crumb.test")]
+        [InlineData("no-such-store", "owner@crumb.test")]
+        public async Task ResendVerification_WrongEmailOrUnknownStore_SendsNothing(string slug, string email)
+        {
+            await _kit.Signup().SignUpAsync(Request());
+
+            await _kit.Signup().ResendVerificationAsync(new ResendStoreVerificationRequest(slug, email));
+
+            Assert.Single(_kit.Email.Sent);
+        }
+
+        [Fact]
+        public async Task ResendVerification_ForAnOpenStore_SendsNothing()
+        {
+            await _kit.Signup().SignUpAsync(Request());
+            await _kit.Signup().VerifyAsync(_kit.LastLinkToken());
+
+            await _kit.Signup().ResendVerificationAsync(new ResendStoreVerificationRequest("crumb-and-co", "owner@crumb.test"));
+
+            Assert.Single(_kit.Email.Sent);
+        }
+
+        [Fact]
+        public async Task ResendVerification_WhenTheEmailCantBeSent_KeepsTheEarlierLinkWorking()
+        {
+            await _kit.Signup().SignUpAsync(Request());
+            var firstToken = _kit.LastLinkToken();
+            _kit.Email.Fail = true;
+
+            await Assert.ThrowsAsync<EmailUnavailableException>(() =>
+                _kit.Signup().ResendVerificationAsync(new ResendStoreVerificationRequest("crumb-and-co", "owner@crumb.test")));
+
+            // The service saves nothing; the request's DbContext (and its unsaved changes) ends with the request.
+            _kit.Db.ChangeTracker.Clear();
+            Assert.NotNull(await _kit.Signup().VerifyAsync(firstToken));
+        }
+
+        [Fact]
         public async Task SignUp_TakenSlug_IsRejected()
         {
             await _kit.AddStoreWithOwnerAsync("crumb-and-co");

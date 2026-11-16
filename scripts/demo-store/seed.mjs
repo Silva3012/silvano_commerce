@@ -134,17 +134,22 @@ for (const item of catalogue.products) {
   console.log(`  ${item.name}: ${item.variants.length} variant(s)`);
 }
 
-// 5. Homepage layout (optional): which sections show, in order, and the spotlight product (by name).
+// 5. Homepage layout (optional): which sections show, in order, plus the spotlight product and the product whose
+//    photo the hero shows (both by name). The layout is saved as a whole, so leaving one out clears it.
 if (catalogue.homepage) {
-  const { sections, spotlightProduct } = catalogue.homepage;
-  let spotlightProductId = null;
-  if (spotlightProduct) {
-    spotlightProductId = productIds.get(spotlightProduct.toLowerCase())
-      ?? existingProducts.find((p) => p.name.toLowerCase() === spotlightProduct.toLowerCase())?.id;
-    if (!spotlightProductId) throw new Error(`Spotlight product "${spotlightProduct}" isn't in the store.`);
-  }
-  await api("PUT", "/api/store-settings/homepage", { homepageSections: sections, spotlightProductId });
-  console.log(`Homepage layout set: ${sections.join(", ")}${spotlightProduct ? ` (spotlight: ${spotlightProduct})` : ""}.`);
+  const { sections, spotlightProduct, heroProduct } = catalogue.homepage;
+  const productIdByName = (name, what) => {
+    if (!name) return null;
+    const id = productIds.get(name.toLowerCase())
+      ?? existingProducts.find((p) => p.name.toLowerCase() === name.toLowerCase())?.id;
+    if (!id) throw new Error(`${what} product "${name}" isn't in the store.`);
+    return id;
+  };
+  const spotlightProductId = productIdByName(spotlightProduct, "Spotlight");
+  const heroProductId = productIdByName(heroProduct, "Hero image");
+  await api("PUT", "/api/store-settings/homepage", { homepageSections: sections, spotlightProductId, heroProductId });
+  const extras = [spotlightProduct && `spotlight: ${spotlightProduct}`, heroProduct && `hero image: ${heroProduct}`].filter(Boolean);
+  console.log(`Homepage layout set: ${sections.join(", ")}${extras.length ? ` (${extras.join("; ")})` : ""}.`);
 }
 
 console.log("\nDone:", counts);

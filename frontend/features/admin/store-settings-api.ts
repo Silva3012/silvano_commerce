@@ -13,6 +13,7 @@ export function updateStoreSettings(session: AdminSession, input: StoreSettingsT
 export interface HomepageInput {
   homepageSections: string[];
   spotlightProductId: string | null;
+  heroProductId: string | null;
 }
 
 /** Saves only the homepage layout; the text settings are untouched. */

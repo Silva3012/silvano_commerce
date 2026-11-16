@@ -8,5 +8,6 @@ public record StoreSettingsDto(
     string SearchPlaceholder,
     string BusinessDescription,
     IReadOnlyList<string> HomepageSections,
-    Guid? SpotlightProductId
+    Guid? SpotlightProductId,
+    Guid? HeroProductId
 );

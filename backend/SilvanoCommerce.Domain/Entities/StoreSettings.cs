@@ -20,6 +20,12 @@ namespace SilvanoCommerce.Domain.Entities
         /// <summary>The product shown large in the "spotlight" section. No foreign key: a deleted or hidden product just hides the section.</summary>
         public Guid? SpotlightProductId { get; set; }
 
+        /// <summary>
+        /// The product whose photo the hero shows. Null (or a product that's hidden or has no photo) means the hero
+        /// picks one of the store's photos itself. No foreign key, for the same reason as the spotlight.
+        /// </summary>
+        public Guid? HeroProductId { get; set; }
+
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -137,6 +137,38 @@ namespace SilvanoCommerce.IntegrationTests
         }
 
         [Fact]
+        public async Task ResendVerification_SendsANewLinkThatOpensTheStore_WithoutRevealingWhoOwnsWhat()
+        {
+            var slug = NewSlug();
+            var ownerEmail = $"owner@{slug}.test";
+            Assert.Equal(HttpStatusCode.Accepted,
+                (await Client().PostAsJsonAsync("/api/stores", new StoreSignupRequest("Test Shop", slug, ownerEmail, "owner-password-1"))).StatusCode);
+            var firstToken = _email.LinkToken(ownerEmail);
+
+            // A wrong email or an unknown store gets the same answer, and nobody is emailed.
+            var wrongEmail = await Client().PostAsJsonAsync("/api/stores/resend-verification", new ResendStoreVerificationRequest(slug, $"someone@{slug}.test"));
+            var unknownStore = await Client().PostAsJsonAsync("/api/stores/resend-verification", new ResendStoreVerificationRequest(NewSlug(), ownerEmail));
+            Assert.Equal(HttpStatusCode.Accepted, wrongEmail.StatusCode);
+            Assert.Equal(HttpStatusCode.Accepted, unknownStore.StatusCode);
+            Assert.Empty(_email.To($"someone@{slug}.test"));
+            Assert.Single(_email.To(ownerEmail));
+
+            // No X-Store header: it's a platform route, like signup.
+            var resend = await Client().PostAsJsonAsync("/api/stores/resend-verification", new ResendStoreVerificationRequest(slug, ownerEmail));
+            Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
+            Assert.Equal(2, _email.To(ownerEmail).Count);
+
+            // Only the newest link works, and it opens the store.
+            Assert.Equal(HttpStatusCode.BadRequest, (await Client().PostAsJsonAsync("/api/stores/verify", new { token = firstToken })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Client().PostAsJsonAsync("/api/stores/verify", new { token = _email.LinkToken(ownerEmail) })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Client().GetAsync($"/api/stores/{slug}")).StatusCode);
+
+            // Once open, asking again sends nothing.
+            await Client().PostAsJsonAsync("/api/stores/resend-verification", new ResendStoreVerificationRequest(slug, ownerEmail));
+            Assert.Equal(2, _email.To(ownerEmail).Count);
+        }
+
+        [Fact]
         public async Task Staff_InvitedAndAccepted_CanRunTheCatalogueButNotSettingsOrTeam_UntilRemoved()
         {
             var (slug, _, ownerToken) = await OpenStoreAsync();

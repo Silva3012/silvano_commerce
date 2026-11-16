@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { VerifyState, verifyStoreAction } from "./actions";
 
@@ -13,9 +14,14 @@ export function VerifyStoreForm({ token }: { token: string }) {
   return (
     <form action={formAction} className="flex flex-col gap-4 max-w-sm">
       {state.error && (
-        <p role="alert" className="text-sm text-red-600">
-          {state.error}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p role="alert" className="text-sm text-red-600">
+            {state.error}
+          </p>
+          <Link href="/signup/resend" className="text-sm underline w-fit">
+            Get a new confirmation link
+          </Link>
+        </div>
       )}
       <button type="submit" disabled={pending} className="bg-ink text-white rounded-lg px-4 py-2.5 font-semibold disabled:opacity-50">
         {pending ? "Opening your store…" : "Confirm email and open my store"}
