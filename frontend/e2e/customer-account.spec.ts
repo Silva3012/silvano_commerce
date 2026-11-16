@@ -7,7 +7,7 @@ async function addBodyWaveToCart(page: Page) {
   await page.getByRole("button", { name: "Add to cart" }).click();
   await expect(page.getByRole("button", { name: "Added to cart" })).toBeVisible();
   // Client-side navigation, so the cart's localStorage write isn't cut off (see cart.spec.ts).
-  await page.getByRole("link", { name: /Cart/ }).click();
+  await page.locator("header").getByRole("link", { name: /Cart/ }).click();
   await expect(page).toHaveURL(/\/cart$/);
   await page.getByRole("button", { name: "Checkout" }).click();
 }

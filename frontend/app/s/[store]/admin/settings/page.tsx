@@ -3,13 +3,14 @@ import { requireOwner } from "@/features/auth/session";
 import { getStoreSettings } from "@/features/store-settings/api";
 import { getAdminProducts } from "@/features/admin/products-api";
 import { HomepageLayoutForm } from "@/features/admin/HomepageLayoutForm";
+import { StoreContactForm } from "@/features/admin/StoreContactForm";
 import { StoreSettingsForm } from "@/features/admin/StoreSettingsForm";
 import { storePath } from "@/lib/store-path";
 
 export default async function StoreSettingsPage({ params, searchParams }: PageProps<"/s/[store]/admin/settings">) {
   const { store } = await params;
   const session = await requireOwner(store);
-  const [settings, products, { saved, layoutSaved }] = await Promise.all([
+  const [settings, products, { saved, layoutSaved, contactSaved }] = await Promise.all([
     getStoreSettings(store),
     getAdminProducts(session),
     searchParams,
@@ -24,6 +25,13 @@ export default async function StoreSettingsPage({ params, searchParams }: PagePr
       </p>
       {saved && <p className="text-sm text-success-text mb-4">Settings saved.</p>}
       <StoreSettingsForm initial={settings} />
+
+      <h2 id="contact" className="font-display text-xl font-medium mt-12 mb-2">Contact details</h2>
+      <p className="text-sm text-ink-muted mb-6 max-w-lg">
+        Shown in your store&apos;s footer so shoppers can reach you. Every field is optional; leave one empty to hide it.
+      </p>
+      {contactSaved && <p className="text-sm text-success-text mb-4">Contact details saved.</p>}
+      <StoreContactForm initial={settings.contact} />
 
       <h2 id="homepage-layout" className="font-display text-xl font-medium mt-12 mb-2">Homepage layout</h2>
       <p className="text-sm text-ink-muted mb-6 max-w-lg">

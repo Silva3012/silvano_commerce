@@ -30,6 +30,24 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Contact details and social links for the storefront footer, replaced as a whole. Separate from the text
+        /// settings so callers that only send those (the text form, the demo store script) never clear them.
+        /// </summary>
+        [Authorize(Policy = Policies.StoreOwner)]
+        [HttpPut("contact")]
+        public async Task<ActionResult<StoreSettingsDto>> UpdateContact(StoreContactDetails request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await storeSettingsService.UpdateContactAsync(request, cancellationToken));
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>The homepage layout (sections in order, spotlight product). Separate from the text settings above.</summary>
         [Authorize(Policy = Policies.StoreOwner)]
         [HttpPut("homepage")]

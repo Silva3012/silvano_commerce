@@ -9,5 +9,6 @@ public record StoreSettingsDto(
     string BusinessDescription,
     IReadOnlyList<string> HomepageSections,
     Guid? SpotlightProductId,
-    Guid? HeroProductId
+    Guid? HeroProductId,
+    StoreContactDetails Contact
 );

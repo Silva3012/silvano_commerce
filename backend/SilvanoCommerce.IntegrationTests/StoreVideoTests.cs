@@ -211,5 +211,31 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Null(settingsB.SpotlightProductId);
             Assert.Null(settingsB.HeroProductId);
         }
+
+        [Fact]
+        public async Task ContactDetails_AreOwnerOnly_PublicToRead_AndKeptPerStore()
+        {
+            await StoresAsync();
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var contact = new StoreContactDetails(Email: "hello@store-a.test", WhatsApp: "+27 82 123 4567", InstagramUrl: "instagram.com/store-a");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Client(SlugA).PutAsJsonAsync("/api/store-settings/contact", contact)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/api/store-settings/contact", contact)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await ownerA.PutAsJsonAsync("/api/store-settings/contact",
+                new StoreContactDetails(InstagramUrl: "javascript:alert(1)"))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/contact", contact)).StatusCode);
+
+            // Anyone can read them (the footer shows them); the link comes back as https.
+            var settingsA = await Client(SlugA).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
+            Assert.Equal("hello@store-a.test", settingsA!.Contact.Email);
+            Assert.Equal("+27 82 123 4567", settingsA.Contact.WhatsApp);
+            Assert.Equal("https://instagram.com/store-a", settingsA.Contact.InstagramUrl);
+
+            var settingsB = await Client(SlugB).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
+            Assert.Null(settingsB!.Contact.Email);
+
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/contact", StoreContactDetails.Empty)).StatusCode);
+        }
     }
 }

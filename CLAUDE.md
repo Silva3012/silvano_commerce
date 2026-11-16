@@ -677,6 +677,30 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
   rule fails the cleanup test). Verified by hand on Docker: hero follows the dropdown both ways. Totals: 280 unit +
   72 integration + 9 e2e.
 
+**Post-videos: site footers + store contact details** (branch `feat/site-footer`):
+- `StoreSettings` gains `ContactEmail`, `ContactPhone`, `WhatsAppNumber`, `Address`, `InstagramUrl`, `FacebookUrl`,
+  `TikTokUrl`, `YouTubeUrl` (all nullable; migration `AddStoreContact`). `StoreContactDetails` (Application/Settings)
+  is both the DTO's `Contact` and the request for the new `PUT /api/store-settings/contact` (Owner, replaced as a whole,
+  separate from the text `PUT` so the text form and `seed.mjs` never clear it). `StoreContactRules.Normalise`: trims,
+  blanks to null, email check, phone 6-15 digits, WhatsApp must start with `+`, each social link must be on that
+  platform's hosts (www./m. allowed) with a profile path, stored as https.
+- `components/layout/StoreFooter.tsx` in the store layout (so admin pages have it too): store name + hero subtext,
+  Shop (all products + up to 6 categories), Your account (account, cart), Contact (mailto, tel, wa.me, address,
+  social links; hidden when empty), "© year store · Powered by Silvano Commerce". `PlatformFooter.tsx` in the
+  `(platform)` layout (create store, demo store if it exists, tester guide, feedback if set). Admin
+  `StoreContactForm` under store settings.
+- Bug caught by the new e2e spec: React 19 resets a form after its action, so a refused save wiped the owner's other
+  entries. The contact form now returns the submitted values and remounts (key per attempt). The text settings form
+  and other admin forms still have this behaviour on errors; not changed here.
+- Existing specs clicked `getByRole("link", { name: /Cart/ })`, which now also matches the footer's Cart link; scoped
+  to the header.
+- Tests: 25 unit (`StoreContactRulesTests`, contact cases in `StoreSettingsServiceTests`), 1 integration (owner-only,
+  public read, per-store, bad link 400), Playwright `store-footer.spec.ts`. Screenshots reviewed (desktop, mobile
+  without sideways scroll, short page with the footer at the bottom, platform footer). Totals: 305 unit + 73
+  integration + 10 e2e.
+- Next, agreed: per-store legal pages (privacy, returns/refunds, terms) linked from this footer, before the first real
+  sale (ECT Act s43, POPIA).
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

@@ -1,9 +1,18 @@
 import { apiFetch } from "@/lib/api-client";
 import { AdminSession } from "@/types/auth";
-import { StoreSettings, StoreSettingsText } from "@/types/store-settings";
+import { StoreContact, StoreSettings, StoreSettingsText } from "@/types/store-settings";
 
 export function updateStoreSettings(session: AdminSession, input: StoreSettingsText): Promise<StoreSettings> {
   return apiFetch<StoreSettings>(session.store, "/api/store-settings", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Replaces the footer contact details and social links; the other settings are untouched. */
+export function updateStoreContact(session: AdminSession, input: StoreContact): Promise<StoreSettings> {
+  return apiFetch<StoreSettings>(session.store, "/api/store-settings/contact", {
     method: "PUT",
     headers: { Authorization: `Bearer ${session.token}` },
     body: JSON.stringify(input),

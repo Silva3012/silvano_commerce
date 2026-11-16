@@ -18,7 +18,8 @@ namespace SilvanoCommerce.Application.Settings
             BusinessDescription: "an online store",
             HomepageSections: HomepageSections.Default,
             SpotlightProductId: null,
-            HeroProductId: null);
+            HeroProductId: null,
+            Contact: StoreContactDetails.Empty);
 
         public async Task<StoreSettingsDto> GetAsync(CancellationToken cancellationToken = default)
         {
@@ -72,16 +73,7 @@ namespace SilvanoCommerce.Application.Settings
             var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
             if (settings is null)
             {
-                settings = new StoreSettings
-                {
-                    Id = Guid.NewGuid(),
-                    StoreName = Defaults.StoreName,
-                    HeroEyebrow = Defaults.HeroEyebrow,
-                    HeroHeadline = Defaults.HeroHeadline,
-                    HeroSubtext = Defaults.HeroSubtext,
-                    SearchPlaceholder = Defaults.SearchPlaceholder,
-                    BusinessDescription = Defaults.BusinessDescription,
-                };
+                settings = NewSettingsFromDefaults();
                 dbContext.StoreSettings.Add(settings);
             }
 
@@ -93,6 +85,44 @@ namespace SilvanoCommerce.Application.Settings
             await dbContext.SaveChangesAsync(cancellationToken);
             return ToDto(settings);
         }
+
+        /// <summary>Saves the contact details shown in the storefront footer, replacing all of them; the rest is left as it is.</summary>
+        public async Task<StoreSettingsDto> UpdateContactAsync(StoreContactDetails request, CancellationToken cancellationToken = default)
+        {
+            var contact = StoreContactRules.Normalise(request);
+
+            var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
+            if (settings is null)
+            {
+                settings = NewSettingsFromDefaults();
+                dbContext.StoreSettings.Add(settings);
+            }
+
+            settings.ContactEmail = contact.Email;
+            settings.ContactPhone = contact.Phone;
+            settings.WhatsAppNumber = contact.WhatsApp;
+            settings.Address = contact.Address;
+            settings.InstagramUrl = contact.InstagramUrl;
+            settings.FacebookUrl = contact.FacebookUrl;
+            settings.TikTokUrl = contact.TikTokUrl;
+            settings.YouTubeUrl = contact.YouTubeUrl;
+            settings.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return ToDto(settings);
+        }
+
+        /// <summary>A settings row with the default text, for when a store saves its layout or contact details first.</summary>
+        private static StoreSettings NewSettingsFromDefaults() => new()
+        {
+            Id = Guid.NewGuid(),
+            StoreName = Defaults.StoreName,
+            HeroEyebrow = Defaults.HeroEyebrow,
+            HeroHeadline = Defaults.HeroHeadline,
+            HeroSubtext = Defaults.HeroSubtext,
+            SearchPlaceholder = Defaults.SearchPlaceholder,
+            BusinessDescription = Defaults.BusinessDescription,
+        };
 
         private static void Validate(UpdateStoreSettingsRequest request)
         {
@@ -116,6 +146,9 @@ namespace SilvanoCommerce.Application.Settings
             s.StoreName, s.HeroEyebrow, s.HeroHeadline, s.HeroSubtext, s.SearchPlaceholder, s.BusinessDescription,
             s.HomepageSections is { Count: > 0 } sections ? sections : HomepageSections.Default,
             s.SpotlightProductId,
-            s.HeroProductId);
+            s.HeroProductId,
+            new StoreContactDetails(
+                s.ContactEmail, s.ContactPhone, s.WhatsAppNumber, s.Address,
+                s.InstagramUrl, s.FacebookUrl, s.TikTokUrl, s.YouTubeUrl));
     }
 }

@@ -11,10 +11,24 @@ export interface StoreSettingsText {
     businessDescription: string;
 }
 
+/** How shoppers reach the store, shown in the footer. Saved with PUT /api/store-settings/contact; empty fields are null. */
+export interface StoreContact {
+    email: string | null;
+    phone: string | null;
+    /** Includes the country code, e.g. "+27 82 123 4567". */
+    whatsApp: string | null;
+    address: string | null;
+    instagramUrl: string | null;
+    facebookUrl: string | null;
+    tikTokUrl: string | null;
+    youTubeUrl: string | null;
+}
+
 export interface StoreSettings extends StoreSettingsText {
     /** Sections in display order; the API fills in the original homepage when a store hasn't chosen. */
     homepageSections: string[];
     spotlightProductId: string | null;
     /** The product whose photo the hero shows; null lets the hero choose. */
     heroProductId: string | null;
+    contact: StoreContact;
 }
