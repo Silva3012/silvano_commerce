@@ -112,6 +112,38 @@ public partial class StoreSignupService(
         return new StoreSignupResult(slug);
     }
 
+    /// <summary>
+    /// Emails a new confirmation link when the store is still waiting for confirmation and the email is its owner's.
+    /// Otherwise does nothing, and the caller can't tell which happened, so it can't be used to find out which
+    /// addresses own which stores. The new link replaces the old one and is valid for another 24 hours (the
+    /// abandoned-signup cleanup leaves a store alone while it has a valid link). The new link is only saved once
+    /// the email has gone, so a failed send leaves the earlier link working.
+    /// </summary>
+    public async Task ResendVerificationAsync(ResendStoreVerificationRequest request, CancellationToken cancellationToken = default)
+    {
+        var slug = Normalise(request.Slug);
+        var ownerEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+
+        var store = await db.Stores.SingleOrDefaultAsync(s => s.Slug == slug, cancellationToken);
+        if (store is null || store.Status != StoreStatus.PendingVerification)
+        {
+            return;
+        }
+
+        tenant.SetStore(store.Id);
+        var owner = await db.Users.SingleOrDefaultAsync(
+            u => u.StoreId == store.Id && u.Role == UserRole.Owner && u.Email == ownerEmail, cancellationToken);
+        if (owner is null)
+        {
+            return;
+        }
+
+        var token = await tokens.AddAsync(
+            store.Id, OneTimeTokenPurpose.StoreOwnerEmailVerification, owner.Id, AccountTokenLifetimes.StoreVerification, cancellationToken);
+        await email.SendAsync(AccountEmails.VerifyNewStore(ownerEmail, store.Name, links.StoreVerification(token)), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>Opens the store and signs its owner in, or returns null for an invalid/expired/used link.</summary>
     public async Task<StoreVerified?> VerifyAsync(string token, CancellationToken cancellationToken = default)
     {

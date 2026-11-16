@@ -449,6 +449,9 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("HeroProductId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("HeroSubtext")
                         .IsRequired()
                         .HasMaxLength(500)

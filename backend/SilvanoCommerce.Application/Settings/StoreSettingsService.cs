@@ -17,7 +17,8 @@ namespace SilvanoCommerce.Application.Settings
             SearchPlaceholder: "Describe what you're looking for…",
             BusinessDescription: "an online store",
             HomepageSections: HomepageSections.Default,
-            SpotlightProductId: null);
+            SpotlightProductId: null,
+            HeroProductId: null);
 
         public async Task<StoreSettingsDto> GetAsync(CancellationToken cancellationToken = default)
         {
@@ -64,6 +65,9 @@ namespace SilvanoCommerce.Application.Settings
             if (request.SpotlightProductId is { } productId
                 && !await dbContext.Products.AnyAsync(p => p.Id == productId, cancellationToken))
                 throw new ValidationException("The spotlight product was not found.");
+            if (request.HeroProductId is { } heroId
+                && !await dbContext.Products.AnyAsync(p => p.Id == heroId, cancellationToken))
+                throw new ValidationException("The hero image product was not found.");
 
             var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
             if (settings is null)
@@ -83,6 +87,7 @@ namespace SilvanoCommerce.Application.Settings
 
             settings.HomepageSections = sections;
             settings.SpotlightProductId = request.SpotlightProductId;
+            settings.HeroProductId = request.HeroProductId;
             settings.UpdatedAt = DateTime.UtcNow;
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -110,6 +115,7 @@ namespace SilvanoCommerce.Application.Settings
         private static StoreSettingsDto ToDto(StoreSettings s) => new(
             s.StoreName, s.HeroEyebrow, s.HeroHeadline, s.HeroSubtext, s.SearchPlaceholder, s.BusinessDescription,
             s.HomepageSections is { Count: > 0 } sections ? sections : HomepageSections.Default,
-            s.SpotlightProductId);
+            s.SpotlightProductId,
+            s.HeroProductId);
     }
 }

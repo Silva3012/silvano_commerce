@@ -146,6 +146,36 @@ namespace SilvanoCommerce.Application.Tests.Settings
             Assert.Contains("spotlight", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
+        [Fact]
+        public async Task UpdateHomepageAsync_SavesTheHeroProduct_AndLeavingItOutClearsIt()
+        {
+            var dbContext = CreateContext();
+            var productId = await AddProductAsync(dbContext);
+            var sut = new StoreSettingsService(dbContext);
+
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero", "shelves"], null, productId));
+            Assert.Equal(productId, (await sut.GetAsync()).HeroProductId);
+
+            // The layout is saved as a whole: a request without a hero product goes back to the automatic choice.
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero", "shelves"], null));
+            Assert.Null((await sut.GetAsync()).HeroProductId);
+        }
+
+        [Fact]
+        public async Task UpdateHomepageAsync_UnknownHeroProduct_IsRejected_AndNothingChanges()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["videos", "hero"], null));
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+                sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero"], null, Guid.NewGuid())));
+
+            Assert.Contains("hero", ex.Message, StringComparison.OrdinalIgnoreCase);
+            var result = await sut.GetAsync();
+            Assert.Equal(["videos", "hero"], result.HomepageSections);
+            Assert.Null(result.HeroProductId);
+        }
+
         private static async Task<Guid> AddProductAsync(IAppDbContext dbContext)
         {
             var category = new Category { Id = Guid.NewGuid(), Name = "Tickets", IsActive = true };

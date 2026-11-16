@@ -7,17 +7,20 @@ namespace SilvanoCommerce.Application.Stores;
 
 /// <summary>
 /// Frees the addresses held by signups nobody confirmed. A store stays PendingVerification until its
-/// owner uses the emailed link; once that link has expired, the store can never open, so it's deleted
-/// along with its owner, settings and links.
+/// owner uses the emailed link; once that link has expired (and any resent one too), the store can never
+/// open, so it's deleted along with its owner, settings and links.
 /// </summary>
 public class AbandonedSignupService(IAppDbContext db, ITenantContext tenant, TimeProvider clock)
 {
     /// <summary>Pending stores whose verification link has expired. Platform-wide (Stores aren't store-filtered).</summary>
     public async Task<List<Guid>> FindAbandonedAsync(CancellationToken cancellationToken = default)
     {
-        var cutoff = clock.GetUtcNow().UtcDateTime - AccountTokenLifetimes.StoreVerification;
+        var now = clock.GetUtcNow().UtcDateTime;
+        var cutoff = now - AccountTokenLifetimes.StoreVerification;
         return await db.Stores
             .Where(s => s.Status == StoreStatus.PendingVerification && s.CreatedAt <= cutoff)
+            .Where(s => !db.OneTimeTokens.Any(t => t.StoreId == s.Id && t.Purpose == OneTimeTokenPurpose.StoreOwnerEmailVerification
+                && t.UsedAt == null && t.ExpiresAt > now))
             .Select(s => s.Id)
             .ToListAsync(cancellationToken);
     }
@@ -34,9 +37,17 @@ public class AbandonedSignupService(IAppDbContext db, ITenantContext tenant, Tim
             throw new InvalidOperationException("Set the current store to the store being deleted first.");
         }
 
-        var cutoff = clock.GetUtcNow().UtcDateTime - AccountTokenLifetimes.StoreVerification;
+        var now = clock.GetUtcNow().UtcDateTime;
+        var cutoff = now - AccountTokenLifetimes.StoreVerification;
         var store = await db.Stores.SingleOrDefaultAsync(s => s.Id == storeId, cancellationToken);
         if (store is null || store.Status != StoreStatus.PendingVerification || store.CreatedAt > cutoff)
+        {
+            return false;
+        }
+
+        // A resent confirmation link that still works keeps the signup alive.
+        if (await db.OneTimeTokens.AnyAsync(t => t.StoreId == storeId && t.Purpose == OneTimeTokenPurpose.StoreOwnerEmailVerification
+                && t.UsedAt == null && t.ExpiresAt > now, cancellationToken))
         {
             return false;
         }

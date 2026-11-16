@@ -4,10 +4,12 @@ import { storePath } from "@/lib/store-path";
 import { FEATURED_COUNT, HomepageData } from "./types";
 
 export function HeroSection({ store, settings, products }: HomepageData) {
-  // The hero shows one of the store's own photos: preferably a product not already in "Featured", so the
-  // same picture doesn't appear twice. Stores without photos keep the placeholder.
+  // The hero shows one of the store's own photos: the product the owner chose, if shoppers can see it and it has a
+  // photo (the list only holds visible products). Otherwise, preferably a product not already in "Featured", so
+  // the same picture doesn't appear twice. Stores without photos keep the placeholder.
+  const chosen = settings.heroProductId ? products.find((p) => p.id === settings.heroProductId && p.imageUrl) : undefined;
   const heroProduct =
-    products.slice(FEATURED_COUNT).find((p) => p.imageUrl) ?? products.find((p) => p.imageUrl);
+    chosen ?? products.slice(FEATURED_COUNT).find((p) => p.imageUrl) ?? products.find((p) => p.imageUrl);
 
   return (
     <section className="flex flex-wrap items-center gap-14 py-16 md:py-24">

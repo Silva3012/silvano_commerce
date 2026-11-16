@@ -15,4 +15,6 @@ export interface StoreSettings extends StoreSettingsText {
     /** Sections in display order; the API fills in the original homepage when a store hasn't chosen. */
     homepageSections: string[];
     spotlightProductId: string | null;
+    /** The product whose photo the hero shows; null lets the hero choose. */
+    heroProductId: string | null;
 }

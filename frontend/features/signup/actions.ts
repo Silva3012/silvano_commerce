@@ -24,6 +24,7 @@ export async function checkSlugAction(slug: string): Promise<SlugAvailability> {
 export interface SignupState {
   error?: string;
   sentTo?: string;
+  slug?: string;
 }
 
 export async function signupAction(_prev: SignupState, formData: FormData): Promise<SignupState> {
@@ -42,6 +43,31 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
     });
   } catch (err) {
     return { error: apiErrorMessage(err, "We couldn't create your store. Please try again.") };
+  }
+  return { sentTo: email, slug };
+}
+
+export interface ResendState {
+  error?: string;
+  sentTo?: string;
+}
+
+/**
+ * Asks for a new confirmation email. The API answers the same whether or not the store and email match, so the
+ * message only ever says a link was sent if they do.
+ */
+export async function resendVerificationAction(_prev: ResendState, formData: FormData): Promise<ResendState> {
+  const slug = String(formData.get("slug") ?? "").trim().toLowerCase().replace(/^\/?s\//, "");
+  const email = String(formData.get("email") ?? "").trim();
+  if (!slug || !email) return { error: "Enter your store address and email." };
+
+  try {
+    await platformFetch("/api/stores/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ slug, email }),
+    });
+  } catch (err) {
+    return { error: apiErrorMessage(err, "We couldn't send the email. Please try again.") };
   }
   return { sentTo: email };
 }

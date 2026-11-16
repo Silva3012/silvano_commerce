@@ -6,5 +6,6 @@ namespace SilvanoCommerce.Application.Settings;
 /// </summary>
 public record UpdateHomepageRequest(
     List<string>? HomepageSections,
-    Guid? SpotlightProductId
+    Guid? SpotlightProductId,
+    Guid? HeroProductId = null
 );

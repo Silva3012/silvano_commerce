@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { ResendVerificationForm } from "./ResendVerificationForm";
 import { SignupState, SlugAvailability, checkSlugAction, signupAction } from "./actions";
 
 /** "Crumb & Co." → "crumb-and-co" */
@@ -45,6 +46,10 @@ export function SignupForm() {
           We sent a link to <strong className="text-ink">{state.sentTo}</strong>. Open it to confirm your address — your
           store opens and you&apos;re signed in. The link expires in 24 hours.
         </p>
+        <p className="text-sm text-ink-muted">
+          Not there after a few minutes? Check your spam folder, or send it again.
+        </p>
+        <ResendVerificationForm slug={state.slug} email={state.sentTo} />
       </div>
     );
   }

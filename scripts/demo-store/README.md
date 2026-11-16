@@ -65,7 +65,7 @@ deactivated in the admin.
 `events/catalogue.json` is a second demo, for an event organiser: a DJ store selling tickets (General
 Admission, VIP, VIP Table, one product each with a single variant whose stock is the allocation) and
 merchandise (a T-shirt in S–XL, a cap). It also sets the homepage to the "Events & media" layout with
-VIP in the spotlight. Each product has a CC0 photo in `events/images/` (sources in
+VIP in the spotlight and the General Admission crowd photo as the hero image. Each product has a CC0 photo in `events/images/` (sources in
 [events/PHOTO-CREDITS.md](events/PHOTO-CREDITS.md)). There are no videos: add them under Admin → Manage
 videos (the "Watch" section stays hidden until there is one).
 

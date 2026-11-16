@@ -52,6 +52,11 @@ namespace SilvanoCommerce.IntegrationTests
             {
                 var store = await db.Stores.SingleAsync(s => s.Slug == expired);
                 store.CreatedAt = DateTime.UtcNow.AddDays(-2);
+                foreach (var link in await db.OneTimeTokens.Where(t => t.StoreId == store.Id).ToListAsync())
+                {
+                    link.CreatedAt = store.CreatedAt;
+                    link.ExpiresAt = store.CreatedAt.AddHours(24);
+                }
                 await db.SaveChangesAsync();
             }
 

@@ -34,7 +34,8 @@ export default async function StoreSettingsPage({ params, searchParams }: PagePr
       <HomepageLayoutForm
         initialSections={settings.homepageSections}
         initialSpotlightProductId={settings.spotlightProductId}
-        products={products.map((p) => ({ id: p.id, name: p.name, isActive: p.isActive }))}
+        initialHeroProductId={settings.heroProductId}
+        products={products.map((p) => ({ id: p.id, name: p.name, isActive: p.isActive, hasImage: !!p.imageUrl }))}
       />
     </main>
   );
