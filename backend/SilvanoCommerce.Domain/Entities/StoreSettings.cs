@@ -26,6 +26,16 @@ namespace SilvanoCommerce.Domain.Entities
         /// </summary>
         public Guid? HeroProductId { get; set; }
 
+        // How shoppers reach the store, shown in the storefront footer. All optional.
+        public string? ContactEmail { get; set; }
+        public string? ContactPhone { get; set; }
+        public string? WhatsAppNumber { get; set; }
+        public string? Address { get; set; }
+        public string? InstagramUrl { get; set; }
+        public string? FacebookUrl { get; set; }
+        public string? TikTokUrl { get; set; }
+        public string? YouTubeUrl { get; set; }
+
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

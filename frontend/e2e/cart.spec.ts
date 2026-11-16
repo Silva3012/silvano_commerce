@@ -10,7 +10,7 @@ test("cart behaviour: add an item, see it on /cart, remove it, see the empty sta
   // A client-side Link transition (not page.goto, a hard navigation) - the cart write happens
   // in a useEffect that runs shortly after the click; a hard nav can tear the page down before
   // that effect flushes to localStorage, racing the write.
-  await page.getByRole("link", { name: /Cart/ }).click();
+  await page.locator("header").getByRole("link", { name: /Cart/ }).click();
   await expect(page).toHaveURL(/\/cart$/);
 
   await expect(page.getByText("Straight Bundle", { exact: false })).toBeVisible();

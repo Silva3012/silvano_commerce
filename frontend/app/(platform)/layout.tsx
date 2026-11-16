@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlatformFooter } from "@/components/layout/PlatformFooter";
 
 /** The platform's own pages (landing, signup) - not any one store's, so no store header or cart. */
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
@@ -19,6 +20,7 @@ export default function PlatformLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       {children}
+      <PlatformFooter />
     </>
   );
 }

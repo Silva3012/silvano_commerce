@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
+import { StoreFooter } from "@/components/layout/StoreFooter";
 import { CartProvider } from "@/features/cart/CartContext";
 import { CustomerProvider } from "@/features/account/CustomerContext";
 import { getCustomer } from "@/features/account/session";
@@ -28,6 +29,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/s/
       <CartProvider key={store} store={store}>
         <Header store={store} customer={customer} />
         {children}
+        <StoreFooter store={store} />
       </CartProvider>
     </CustomerProvider>
   );

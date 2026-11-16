@@ -164,8 +164,9 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order), `spotlightProductId` and `heroProductId`. Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
+| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order), `spotlightProductId`, `heroProductId` and `contact` (the footer's contact details and social links; empty fields are null). Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
 | PUT | `/api/store-settings` | Owner | Update the text settings (every field required). Leaves the homepage layout as it is |
+| PUT | `/api/store-settings/contact` | Owner | `{email, phone, whatsApp, address, instagramUrl, facebookUrl, tikTokUrl, youTubeUrl}`, all optional, replaced as a whole (a missing field is cleared); the text settings and layout are left as they are. WhatsApp needs the country code (`+27 …`). Each social link must be a page on that platform's own site (e.g. `instagram.com/name`) and is stored as https. `400` otherwise |
 | PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId}`: the homepage layout, saved as a whole (a missing optional id clears it). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
 
 ## Store videos — `/api/store-videos`

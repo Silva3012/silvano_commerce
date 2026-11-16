@@ -73,7 +73,7 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   await page.getByRole("link", { name: /Linen Wrap Dress/ }).click();
   await page.getByRole("button", { name: "Add to cart" }).click();
   await expect(page.getByRole("button", { name: "Added to cart" })).toBeVisible();
-  await page.getByRole("link", { name: /Cart/ }).click();
+  await page.locator("header").getByRole("link", { name: /Cart/ }).click();
   await page.getByRole("button", { name: "Checkout" }).click();
   await page.getByLabel("Name").fill("Payment Tester");
   await page.getByLabel("Email").fill("payment-tester@example.com");

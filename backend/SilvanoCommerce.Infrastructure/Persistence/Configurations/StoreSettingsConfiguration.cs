@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
@@ -14,6 +15,15 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(s => s.HeroSubtext).IsRequired().HasMaxLength(500);
             builder.Property(s => s.SearchPlaceholder).IsRequired().HasMaxLength(200);
             builder.Property(s => s.BusinessDescription).IsRequired().HasMaxLength(500);
+
+            builder.Property(s => s.ContactEmail).HasMaxLength(StoreContactRules.MaxEmailLength);
+            builder.Property(s => s.ContactPhone).HasMaxLength(StoreContactRules.MaxPhoneLength);
+            builder.Property(s => s.WhatsAppNumber).HasMaxLength(StoreContactRules.MaxPhoneLength);
+            builder.Property(s => s.Address).HasMaxLength(StoreContactRules.MaxAddressLength);
+            builder.Property(s => s.InstagramUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
+            builder.Property(s => s.FacebookUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
+            builder.Property(s => s.TikTokUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
+            builder.Property(s => s.YouTubeUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
 
             builder.HasIndex(s => s.StoreId).IsUnique();
         }

@@ -176,6 +176,57 @@ namespace SilvanoCommerce.Application.Tests.Settings
             Assert.Null(result.HeroProductId);
         }
 
+        [Fact]
+        public async Task UpdateContactAsync_SavesAndReplacesTheContactDetails_WithoutTouchingTheRest()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            await sut.UpdateAsync(ValidRequest("Amojo Africa"));
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["videos", "hero"], null));
+
+            await sut.UpdateContactAsync(new StoreContactDetails(Email: "hello@amojo.africa", InstagramUrl: "instagram.com/amojo"));
+            var saved = (await sut.GetAsync()).Contact;
+            Assert.Equal("hello@amojo.africa", saved.Email);
+            Assert.Equal("https://instagram.com/amojo", saved.InstagramUrl);
+
+            // Replaced as a whole: a field left out is cleared.
+            await sut.UpdateContactAsync(new StoreContactDetails(Phone: "021 555 0123"));
+            var result = await sut.GetAsync();
+            Assert.Equal(new StoreContactDetails(Phone: "021 555 0123"), result.Contact);
+            Assert.Equal("Amojo Africa", result.StoreName);
+            Assert.Equal(["videos", "hero"], result.HomepageSections);
+        }
+
+        [Fact]
+        public async Task TextUpdate_KeepsTheContactDetails()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            await sut.UpdateContactAsync(new StoreContactDetails(Email: "hello@amojo.africa"));
+
+            await sut.UpdateAsync(ValidRequest("After"));
+
+            var result = await sut.GetAsync();
+            Assert.Equal("After", result.StoreName);
+            Assert.Equal("hello@amojo.africa", result.Contact.Email);
+        }
+
+        [Fact]
+        public async Task UpdateContactAsync_InvalidDetails_AreRejected_AndNothingChanges()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            await sut.UpdateContactAsync(new StoreContactDetails(Email: "hello@amojo.africa"));
+
+            await Assert.ThrowsAsync<ValidationException>(() =>
+                sut.UpdateContactAsync(new StoreContactDetails(Email: "new@amojo.africa", InstagramUrl: "https://evil.example/x")));
+
+            Assert.Equal(new StoreContactDetails(Email: "hello@amojo.africa"), (await sut.GetAsync()).Contact);
+        }
+
+        [Fact]
+        public async Task GetAsync_NoRow_HasNoContactDetails()
+        {
+            Assert.Equal(StoreContactDetails.Empty, (await new StoreSettingsService(CreateContext()).GetAsync()).Contact);
+        }
+
         private static async Task<Guid> AddProductAsync(IAppDbContext dbContext)
         {
             var category = new Category { Id = Guid.NewGuid(), Name = "Tickets", IsActive = true };
