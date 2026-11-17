@@ -23,6 +23,8 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState(customer?.name ?? "");
   // A signed-in shopper's orders go to their account, so their email isn't editable here.
   const [customerEmail, setCustomerEmail] = useState(customer?.email ?? "");
+  // POPIA: marketing needs the shopper's own opt-in, so this always starts unticked.
+  const [marketingConsent, setMarketingConsent] = useState(false);
   // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
   const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
 
@@ -50,6 +52,7 @@ export default function CartPage() {
       const order = await createOrder(store, {
         customerName,
         customerEmail,
+        marketingConsent,
         items: items.map((item) => ({
           productVariantId: item.productVariantId,
           quantity: item.quantity,
@@ -204,6 +207,22 @@ export default function CartPage() {
               className="w-full border border-border rounded-lg px-3 py-2 text-sm read-only:bg-stone read-only:text-ink-muted"
             />
           </div>
+          {customer?.marketingConsent ? (
+            <p className="text-sm text-ink-muted">You get news and offers from this store. You can change that in your account.</p>
+          ) : (
+            <label className="flex items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={marketingConsent}
+                onChange={(e) => setMarketingConsent(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                Send me news and offers from this store.{" "}
+                <span className="text-ink-muted">Optional. You can unsubscribe at any time.</span>
+              </span>
+            </label>
+          )}
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-sm rounded-lg bg-warning-bg text-warning-text px-3 py-2">
             {paymentProvider

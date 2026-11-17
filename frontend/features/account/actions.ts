@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api-client";
 import { apiErrorMessage } from "@/lib/api-error";
 import { storePath } from "@/lib/store-path";
 import { LoginResponse } from "@/types/auth";
-import { endCustomerSession, startCustomerSession } from "./session";
+import { endCustomerSession, getCustomerToken, startCustomerSession } from "./session";
 
 export interface CustomerLoginState {
   error?: string;
@@ -29,6 +29,18 @@ export async function customerLoginAction(store: string, _prev: CustomerLoginSta
   }
   await startCustomerSession(store, result);
   redirect(storePath(store, "/account"));
+}
+
+/** The signed-in shopper gives or withdraws consent to news and offers from this store. */
+export async function setMarketingConsentAction(store: string, consent: boolean): Promise<void> {
+  const token = await getCustomerToken();
+  if (!token) redirect(storePath(store, "/account/login"));
+  await apiFetch(store, "/api/account/marketing-consent", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ consent }),
+  });
+  redirect(storePath(store, `/account?consent=${consent ? "on" : "off"}`));
 }
 
 export async function customerLogoutAction(store: string): Promise<void> {

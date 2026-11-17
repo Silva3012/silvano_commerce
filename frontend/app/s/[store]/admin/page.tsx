@@ -34,6 +34,9 @@ export default async function AdminPage({ params }: PageProps<"/s/[store]/admin"
         <Link href={storePath(store, "/admin/orders")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           Manage orders
         </Link>
+        <Link href={storePath(store, "/admin/customers")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
+          Customers
+        </Link>
         <Link href={storePath(store, "/admin/ai")} className="border border-border rounded-lg px-4 py-2 text-sm font-medium">
           AI assistant
         </Link>
