@@ -17,6 +17,11 @@ export function apiFetch<T>(store: string, path: string, init?: RequestInit): Pr
     return request<T>(path, init, { "X-Store": store });
 }
 
+/** Like apiFetch, for responses that aren't JSON (e.g. a CSV download): returns the body as text. */
+export function apiFetchText(store: string, path: string, init?: RequestInit): Promise<string> {
+    return request<string>(path, init, { "X-Store": store }, true);
+}
+
 /**
  * Platform-level calls that belong to no store yet (store signup and its email verification).
  * The backend serves these under /api/stores without an X-Store header.
@@ -25,7 +30,7 @@ export function platformFetch<T>(path: string, init?: RequestInit): Promise<T> {
     return request<T>(path, init, {});
 }
 
-async function request<T>(path: string, init: RequestInit | undefined, scopeHeaders: Record<string, string>): Promise<T> {
+async function request<T>(path: string, init: RequestInit | undefined, scopeHeaders: Record<string, string>, asText = false): Promise<T> {
     // A FormData body (file uploads) must NOT get an explicit Content-Type - the browser sets
     // its own multipart boundary, which we'd otherwise override and break.
     const isFormData = init?.body instanceof FormData;
@@ -53,6 +58,7 @@ async function request<T>(path: string, init: RequestInit | undefined, scopeHead
 
     // 204 No Content, or 202 Accepted with no body (e.g. forgot-password) - nothing to parse.
     const text = await response.text();
+    if (asText) return text as T;
     return (text ? JSON.parse(text) : undefined) as T;
 }
 

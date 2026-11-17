@@ -82,6 +82,14 @@ namespace SilvanoCommerce.Api.Controllers
             return profile is null ? Unauthorized() : Ok(profile);
         }
 
+        /// <summary>The signed-in customer gives or withdraws consent to marketing from this store.</summary>
+        [HttpPut("marketing-consent")]
+        [Authorize(Policy = Policies.Customer)]
+        public async Task<IActionResult> SetMarketingConsent(MarketingConsentRequest request, CancellationToken cancellationToken) =>
+            await accounts.SetMarketingConsentAsync(User.UserId()!.Value, request.Consent, cancellationToken)
+                ? NoContent()
+                : Unauthorized();
+
         /// <summary>The signed-in customer's own orders, including any placed as a guest with the same email.</summary>
         [HttpGet("orders")]
         [Authorize(Policy = Policies.Customer)]

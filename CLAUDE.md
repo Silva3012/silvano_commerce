@@ -727,6 +727,29 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
   Screenshots reviewed (admin page, policy page, mobile without sideways scroll). Totals: 322 unit + 74 integration +
   11 e2e.
 
+**Post-videos: customers + marketing consent** (branch `feat/customers`) — for every store, not only events
+(the first step of the agreed customer-relationship direction):
+- `Customer` gains `MarketingConsentAt` / `MarketingConsentWithdrawnAt` (migration `AddMarketingConsent`);
+  `GiveMarketingConsent` keeps the first date, `WithdrawMarketingConsent` clears it and records when.
+  `CreateOrderRequest.MarketingConsent` (optional, default false) at checkout; an unticked box on a later order never
+  removes consent. `PUT /api/account/marketing-consent` (Customer, account holders only) to subscribe/unsubscribe.
+- `CustomerService` + `CustomersController` `/api/customers`: list (search on name/email, consent-only filter, ordered
+  by last order; spent excludes Cancelled and AwaitingPayment), detail with orders (StoreAdmin), and
+  `marketing-list` CSV (StoreOwner; header `Name,Email,Consent given (UTC)`, BOM, formula cells prefixed `'`).
+- Frontend: unticked "Send me news and offers from this store" checkbox at checkout (POPIA opt-in); "News and offers"
+  on the account page; `/admin/customers` (search, consent filter, owner-only CSV link), `/admin/customers/[id]`;
+  `/admin/customers/marketing-list` route handler (the token is an httpOnly cookie, so the browser can't call the API).
+- Bug caught by the e2e spec: "Clear" is a client-side `<Link>`, so the GET filter form kept its old checkbox state
+  and the next search silently reused it. The form is now keyed on the current filter.
+- Known: no paging (fine at beta scale); a guest could tick consent for someone else's email, so marketing emails
+  must carry an unsubscribe link (belongs with the outreach slice); staff can view customers, only the owner exports.
+- Local gotcha: Docker Desktop's IPv6 port forwarding can hang (`localhost` → `::1` times out while `127.0.0.1`
+  answers). Run Playwright with Chromium's `--host-resolver-rules=MAP localhost 127.0.0.1`,
+  `NODE_OPTIONS=--dns-result-order=ipv4first`, and `API_URL`/`MAILPIT_URL` on `127.0.0.1`, or restart Docker Desktop.
+- Tests: 7 unit (`CustomerServiceTests`), 1 integration (staff/owner view, consent recorded at checkout, owner-only
+  export), Playwright `customers.spec.ts` (checkbox starts unticked, list/filter/search/detail, real CSV download).
+  Totals: 329 unit + 75 integration + 12 e2e.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

@@ -68,6 +68,10 @@ namespace SilvanoCommerce.Application.Orders
                 };
                 dbContext.Customers.Add(customer);
             }
+            if (request.MarketingConsent)
+            {
+                customer.GiveMarketingConsent(DateTime.UtcNow);
+            }
 
             // A store with a payment gateway connected takes payment; without one, orders are test orders.
             var paymentProvider = payments is null ? null : await payments.GetProviderAsync(cancellationToken);

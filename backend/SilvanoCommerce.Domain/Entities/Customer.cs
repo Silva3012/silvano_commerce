@@ -18,6 +18,27 @@ namespace SilvanoCommerce.Domain.Entities
         /// <summary>When they proved they own the email (by using the link that set their password).</summary>
         public DateTime? EmailVerifiedAt { get; set; }
 
+        /// <summary>
+        /// When they agreed to receive marketing from this store (a box they ticked themselves; POPIA needs opt-in).
+        /// Null means no consent. Withdrawing clears it and records <see cref="MarketingConsentWithdrawnAt"/>.
+        /// </summary>
+        public DateTime? MarketingConsentAt { get; set; }
+
+        /// <summary>When they last withdrew marketing consent, kept as a record after the consent itself is cleared.</summary>
+        public DateTime? MarketingConsentWithdrawnAt { get; set; }
+
+        public bool HasMarketingConsent => MarketingConsentAt is not null;
+
+        /// <summary>Records consent if they don't already have it (the original date is kept).</summary>
+        public void GiveMarketingConsent(DateTime now) => MarketingConsentAt ??= now;
+
+        public void WithdrawMarketingConsent(DateTime now)
+        {
+            if (MarketingConsentAt is null) return;
+            MarketingConsentAt = null;
+            MarketingConsentWithdrawnAt = now;
+        }
+
         public ICollection<Order> Orders { get; set; } = [];
     }
 }

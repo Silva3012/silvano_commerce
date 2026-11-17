@@ -7,4 +7,6 @@ public record CustomerRegistrationRequest(
     [Required, EmailAddress, MaxLength(320)] string Email
 );
 
-public record CustomerProfileDto(string Name, string Email);
+public record CustomerProfileDto(string Name, string Email, bool MarketingConsent = false);
+
+public record MarketingConsentRequest(bool Consent);

@@ -74,6 +74,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<AbandonedSignupCle
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<TeamService>();
 builder.Services.AddScoped<CustomerAccountService>();
+builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductVariantService>();
 builder.Services.AddScoped<ProductImageService>();

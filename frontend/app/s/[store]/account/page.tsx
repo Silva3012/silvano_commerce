@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { customerLogoutAction } from "@/features/account/actions";
+import { customerLogoutAction, setMarketingConsentAction } from "@/features/account/actions";
 import { requireCustomer } from "@/features/account/session";
 import { apiFetch } from "@/lib/api-client";
 import { storePath } from "@/lib/store-path";
 import { Order } from "@/types/order";
 
-export default async function AccountPage({ params }: PageProps<"/s/[store]/account">) {
+export default async function AccountPage({ params, searchParams }: PageProps<"/s/[store]/account">) {
   const { store } = await params;
+  const { consent } = await searchParams;
   const customer = await requireCustomer(store);
   const orders = await apiFetch<Order[]>(store, "/api/account/orders", {
     headers: { Authorization: `Bearer ${customer.token}` },
@@ -25,6 +26,27 @@ export default async function AccountPage({ params }: PageProps<"/s/[store]/acco
           </button>
         </form>
       </div>
+
+      <section aria-labelledby="news-heading" className="mb-10 border border-border rounded-lg bg-surface p-4 flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-[220px]">
+          <h2 id="news-heading" className="font-medium">News and offers</h2>
+          <p className="text-sm text-ink-muted">
+            {customer.marketingConsent
+              ? "You've agreed to receive news and offers from this store."
+              : "You don't receive news and offers from this store."}
+          </p>
+          {consent && (
+            <p role="status" className="text-sm text-success-text mt-1">
+              {consent === "on" ? "You're subscribed." : "You've been unsubscribed."}
+            </p>
+          )}
+        </div>
+        <form action={setMarketingConsentAction.bind(null, store, !customer.marketingConsent)}>
+          <button type="submit" className="border border-border rounded-lg px-4 py-2 text-sm font-medium hover:border-ink">
+            {customer.marketingConsent ? "Unsubscribe" : "Subscribe"}
+          </button>
+        </form>
+      </section>
 
       <h2 className="font-medium mb-3">Your orders</h2>
       {orders.length === 0 ? (

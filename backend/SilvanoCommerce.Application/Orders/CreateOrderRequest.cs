@@ -5,7 +5,9 @@ namespace SilvanoCommerce.Application.Orders;
 public record CreateOrderRequest(
     [Required, MaxLength(200)] string CustomerName,
     [Required, EmailAddress, MaxLength(320)] string CustomerEmail,
-    [Required, MinLength(1)] List<CreateOrderItemRequest> Items
+    [Required, MinLength(1)] List<CreateOrderItemRequest> Items,
+    // The shopper ticked "send me news and offers". Leaving it unticked never removes consent given before.
+    bool MarketingConsent = false
 );
 
 public record CreateOrderItemRequest(

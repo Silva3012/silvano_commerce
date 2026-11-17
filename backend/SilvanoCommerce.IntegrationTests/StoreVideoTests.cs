@@ -3,6 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Auth;
+using SilvanoCommerce.Application.Customers;
+using SilvanoCommerce.Application.Orders;
+using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Application.Settings;
 using SilvanoCommerce.Application.StorePolicies;
 using SilvanoCommerce.Application.Videos;
@@ -237,6 +240,66 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Null(settingsB!.Contact.Email);
 
             Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/contact", StoreContactDetails.Empty)).StatusCode);
+        }
+
+        [Fact]
+        public async Task Customers_StaffAndOwnerSeeThem_ConsentIsRecordedAtCheckout_AndOnlyTheOwnerExportsTheList()
+        {
+            var productA = await StoresAsync();
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var ownerB = await SignedInAsync(SlugB, OwnerB);
+            var customer = await SignedInAsync(SlugA, CustomerA, "/api/account/login");
+
+            // A variant with stock to order.
+            var sku = $"CUST-{Guid.NewGuid():N}"[..20];
+            var variantResponse = await ownerA.PostAsJsonAsync($"/api/products/{productA}/variants",
+                new CreateVariantRequest(sku, null, null, null, 450m));
+            Assert.Equal(HttpStatusCode.Created, variantResponse.StatusCode);
+            var variant = (await variantResponse.Content.ReadFromJsonAsync<ProductVariantDto>())!;
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync($"/api/inventory/{variant.Id}", new { quantity = 50 })).StatusCode);
+
+            // A guest ticks the box at checkout; another doesn't.
+            var consenting = $"consent-{Guid.NewGuid():N}"[..20] + "@example.com";
+            var notConsenting = $"no-consent-{Guid.NewGuid():N}"[..23] + "@example.com";
+            foreach (var (email, consent) in new[] { (consenting, true), (notConsenting, false) })
+            {
+                var order = await Client(SlugA).PostAsJsonAsync("/api/orders",
+                    new CreateOrderRequest("Guest Buyer", email, [new CreateOrderItemRequest(variant.Id, 1)], consent));
+                Assert.Equal(HttpStatusCode.OK, order.StatusCode);
+            }
+
+            // Staff and the owner see the store's customers; customers and other stores don't.
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Client(SlugA).GetAsync("/api/customers")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/customers")).StatusCode);
+            var list = (await staff.GetFromJsonAsync<List<CustomerSummaryDto>>("/api/customers"))!;
+            var guest = list.Single(c => c.Email == consenting);
+            Assert.NotNull(guest.MarketingConsentAt);
+            Assert.Equal(450m, guest.TotalSpent);
+            Assert.Null(list.Single(c => c.Email == notConsenting).MarketingConsentAt);
+            Assert.DoesNotContain((await ownerB.GetFromJsonAsync<List<CustomerSummaryDto>>("/api/customers"))!, c => c.Email == consenting);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.GetAsync($"/api/customers/{guest.Id}")).StatusCode);
+
+            var detail = await staff.GetFromJsonAsync<CustomerDetailDto>($"/api/customers/{guest.Id}");
+            Assert.Single(detail!.Orders);
+
+            // The marketing list: owner only, consenting customers only.
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/customers/marketing-list")).StatusCode);
+            var export = await ownerA.GetAsync("/api/customers/marketing-list");
+            Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+            Assert.Equal("text/csv", export.Content.Headers.ContentType!.MediaType);
+            var csv = await export.Content.ReadAsStringAsync();
+            Assert.Contains(consenting, csv);
+            Assert.DoesNotContain(notConsenting, csv);
+
+            // A signed-in customer gives, then withdraws, consent from their account.
+            Assert.Equal(HttpStatusCode.NoContent, (await customer.PutAsJsonAsync("/api/account/marketing-consent", new MarketingConsentRequest(true))).StatusCode);
+            Assert.True((await customer.GetFromJsonAsync<CustomerProfileDto>("/api/account/me"))!.MarketingConsent);
+            Assert.Equal(HttpStatusCode.NoContent, (await customer.PutAsJsonAsync("/api/account/marketing-consent", new MarketingConsentRequest(false))).StatusCode);
+            Assert.False((await customer.GetFromJsonAsync<CustomerProfileDto>("/api/account/me"))!.MarketingConsent);
+            var withdrawn = (await ownerA.GetFromJsonAsync<List<CustomerSummaryDto>>("/api/customers"))!.Single(c => c.Email == CustomerA);
+            Assert.Null(withdrawn.MarketingConsentAt);
+            Assert.NotNull(withdrawn.MarketingConsentWithdrawnAt);
         }
 
         [Fact]

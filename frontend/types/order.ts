@@ -35,4 +35,6 @@ export interface CreateOrderRequest {
     customerName: string;
     customerEmail: string;
     items: CreateOrderItemRequest[];
+    /** The shopper ticked "send me news and offers". Unticked never removes consent given before. */
+    marketingConsent?: boolean;
 }

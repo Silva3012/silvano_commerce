@@ -76,8 +76,20 @@ is only ever opened by whoever controls the email address.
 | POST | `/api/account/login` | — | `{email, password}` → login; `401` for a wrong password, an unknown email, or a guest with no password |
 | POST | `/api/account/forgot-password` | — | `{email}` → always `202`; emails a reset link (valid 1 hour) to account holders only |
 | POST | `/api/account/reset-password` | — | `{token, password}` → `204`; `400` for a bad link |
-| GET | `/api/account/me` | Customer | `{name, email}` |
+| GET | `/api/account/me` | Customer | `{name, email, marketingConsent}` |
+| PUT | `/api/account/marketing-consent` | Customer | `{consent}` → `204`. Subscribe to or unsubscribe from the store's news and offers; unsubscribing records when |
 | GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
+
+## Customers — `/api/customers`
+
+Everyone who has ordered from or registered with the store, guests included. Viewing is for owner and staff; the
+marketing list download is owner only.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/customers?search=&marketingConsentOnly=` | StoreAdmin | `{id, name, email, hasAccount, orderCount, totalSpent, lastOrderAt, createdAt, marketingConsentAt, marketingConsentWithdrawnAt}`, most recent order first. `search` matches name or email; `totalSpent` excludes cancelled and unpaid orders |
+| GET | `/api/customers/{id}` | StoreAdmin | `{customer, orders}`; `404` if not in this store |
+| GET | `/api/customers/marketing-list` | StoreOwner | CSV (`Name,Email,Consent given (UTC)`) of customers who currently agree to marketing. Cells starting with `=`, `+`, `-` or `@` are prefixed with `'` so spreadsheets don't run them |
 
 ## Team — `/api/team`
 
@@ -136,7 +148,7 @@ All endpoints Admin-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}]}` — no price field; the backend always computes totals from the variant's current price). If the store has PayFast connected, the order is saved with `paymentStatus: "AwaitingPayment"` (stock reserved) and the response carries `payment: {provider, actionUrl, fields}`, a signed form for the browser to POST to PayFast's sandbox; its emails wait until PayFast confirms payment. Otherwise (`paymentStatus: "NotRequired"`), a confirmation email to the shopper and a new-order alert to each store owner are queued straight away. Either way, emails are sent in the background and never delay or fail the order |
+| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}], marketingConsent}` — no price field; `marketingConsent` is optional and defaults to `false`; `true` records the customer's agreement to marketing (an unticked box never removes earlier consent); the backend always computes totals from the variant's current price). If the store has PayFast connected, the order is saved with `paymentStatus: "AwaitingPayment"` (stock reserved) and the response carries `payment: {provider, actionUrl, fields}`, a signed form for the browser to POST to PayFast's sandbox; its emails wait until PayFast confirms payment. Otherwise (`paymentStatus: "NotRequired"`), a confirmation email to the shopper and a new-order alert to each store owner are queued straight away. Either way, emails are sent in the background and never delay or fail the order |
 | GET | `/api/orders` | Admin | List, newest first |
 | GET | `/api/orders/{id}` | Admin | Detail |
 | PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock, un-cancelling re-decrements it (rejected if no longer sufficient) |
