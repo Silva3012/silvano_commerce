@@ -7,6 +7,8 @@ import { useCart } from "@/features/cart/CartContext";
 import { useCustomer } from "@/features/account/CustomerContext";
 import { createOrder } from "@/features/orders/api";
 import { getPaymentProvider, goToPayment } from "@/features/payments/api";
+import { getStorePolicies } from "@/features/store-policies/api";
+import { StorePolicySummary } from "@/types/store-policy";
 import { Order } from "@/types/order";
 import { storePath } from "@/lib/store-path";
 
@@ -23,6 +25,15 @@ export default function CartPage() {
   const [customerEmail, setCustomerEmail] = useState(customer?.email ?? "");
   // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
   const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+
+  // The store's published policies, so checkout can link its terms and returns policy (none until the owner publishes).
+  const [policies, setPolicies] = useState<StorePolicySummary[]>([]);
+
+  useEffect(() => {
+    getStorePolicies(store)
+      .then(setPolicies)
+      .catch(() => setPolicies([]));
+  }, [store]);
 
   useEffect(() => {
     getPaymentProvider(store)
@@ -199,6 +210,7 @@ export default function CartPage() {
               ? `You'll pay on ${paymentProvider}'s test (sandbox) page. This store is part of a beta: no real money moves.`
               : "This store is part of a beta: your order is a test order and no payment is taken."}
           </p>
+          <CheckoutPolicies store={store} policies={policies} />
           <button
             type="submit"
             disabled={submitting}
@@ -215,5 +227,25 @@ export default function CartPage() {
         </form>
       )}
     </main>
+  );
+}
+
+/** "By placing your order you agree to our terms and conditions and returns and refunds policy." Hidden when neither is published. */
+function CheckoutPolicies({ store, policies }: { store: string; policies: StorePolicySummary[] }) {
+  const relevant = policies.filter((p) => p.kind === "terms" || p.kind === "returns");
+  if (relevant.length === 0) return null;
+  return (
+    <p className="text-sm text-ink-muted">
+      By placing your order you agree to our{" "}
+      {relevant.map((policy, i) => (
+        <span key={policy.kind}>
+          {i > 0 && " and "}
+          <Link href={storePath(store, `/policies/${policy.kind}`)} target="_blank" className="underline">
+            {policy.title.toLowerCase()}
+          </Link>
+        </span>
+      ))}
+      .
+    </p>
   );
 }

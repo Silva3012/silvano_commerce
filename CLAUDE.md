@@ -698,8 +698,34 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
   public read, per-store, bad link 400), Playwright `store-footer.spec.ts`. Screenshots reviewed (desktop, mobile
   without sideways scroll, short page with the footer at the bottom, platform footer). Totals: 305 unit + 73
   integration + 10 e2e.
-- Next, agreed: per-store legal pages (privacy, returns/refunds, terms) linked from this footer, before the first real
-  sale (ECT Act s43, POPIA).
+- ~~Next: per-store legal pages~~ — done, see below.
+
+**Post-videos: store policies (privacy, returns, terms)** (branch `feat/store-policies`):
+- Decided: a policy only exists once the owner publishes it (nothing legal is ever shown in a store's name by
+  default); owners can start from a South African template; bodies are plain text with light formatting, never HTML.
+- `StorePolicy` (store-owned; `Kind` Privacy/Returns/Terms stored as a string, `Body` up to 20,000 chars, unique
+  (StoreId, Kind); migration `AddStorePolicies`). `Application/StorePolicies/` (plural namespace, like
+  `Inventories`): `StorePolicyService` (list in fixed order, get, save = publish/replace, delete idempotent, template),
+  `StorePolicyKinds` (URL names privacy/returns/terms, titles), `StorePolicyTemplates` (POPIA privacy, returns with the
+  ECT Act 7-day cooling-off and CPA 6-month faulty-goods rights, terms; filled with the store's name and contact
+  details, `[...]` placeholders for the owner). `StorePoliciesController` `/api/store-policies`: GETs public,
+  changes and templates Owner only; unknown kind 404.
+- Bug caught by the integration test: a store whose settings row was created with defaults (e.g. by saving contact or
+  layout first) has the name "Silvano Commerce", which the template would have used as the seller. The template now
+  falls back to `Store.Name` whenever the settings name is the platform default.
+- Frontend: `/s/[store]/policies/[kind]` (404 unless published) rendered by `features/store-policies/PolicyText.tsx`
+  (own tiny parser, text only); footer bottom line links published policies; checkout says "By placing your order you
+  agree to our terms and conditions and returns and refunds" for whichever of those exist; owner-only
+  `/admin/policies` (`PolicyEditor`: controlled textarea, "Start from template" disabled until hydrated, publish,
+  remove with confirm, "not legal advice" note, "Not published yet: ..." reminder), linked from `/admin`.
+- Gotcha hit again: `docker compose up --build` served stale API and frontend images (the policies API 404'd in the
+  container). Rebuild with `docker compose build --no-cache api frontend` and check a new endpoint answers before
+  trusting e2e results. Repeated full e2e runs can also hit the dev signup limit (30 per 15 min); restart the API.
+- Tests: 17 unit (`StorePolicyServiceTests`), 1 integration (owner-only publish/template, staff 403, unknown kind 404,
+  blank 400, public read, per-store, delete), Playwright `store-policies.spec.ts` (template uses the store name,
+  publish, footer link, page renders headings/lists and shows a script tag as text, checkout note, remove → 404).
+  Screenshots reviewed (admin page, policy page, mobile without sideways scroll). Totals: 322 unit + 74 integration +
+  11 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

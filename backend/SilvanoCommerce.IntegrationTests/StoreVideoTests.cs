@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Settings;
+using SilvanoCommerce.Application.StorePolicies;
 using SilvanoCommerce.Application.Videos;
 using SilvanoCommerce.Domain.Entities;
 using SilvanoCommerce.Infrastructure.Persistence;
@@ -236,6 +237,40 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Null(settingsB!.Contact.Email);
 
             Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-settings/contact", StoreContactDetails.Empty)).StatusCode);
+        }
+
+        [Fact]
+        public async Task Policies_AreOwnerOnlyToPublish_PublicToRead_AndKeptPerStore()
+        {
+            await StoresAsync();
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var publicA = Client(SlugA);
+            var policy = new SaveStorePolicyRequest("## Returns\nWithin 7 days.");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, (await publicA.PutAsJsonAsync("/api/store-policies/returns", policy)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/api/store-policies/returns", policy)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/store-policies/returns/template")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerA.PutAsJsonAsync("/api/store-policies/cookies", policy)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await ownerA.PutAsJsonAsync("/api/store-policies/returns", new SaveStorePolicyRequest(" "))).StatusCode);
+
+            // Not published yet: nothing to show.
+            Assert.Equal(HttpStatusCode.NotFound, (await publicA.GetAsync("/api/store-policies/returns")).StatusCode);
+            var template = await ownerA.GetFromJsonAsync<StorePolicyTemplate>("/api/store-policies/returns/template");
+            Assert.Contains("Video Store A", template!.Body);
+            Assert.Equal(HttpStatusCode.NotFound, (await publicA.GetAsync("/api/store-policies/returns")).StatusCode);
+
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync("/api/store-policies/returns", policy)).StatusCode);
+            var published = await publicA.GetFromJsonAsync<StorePolicyDto>("/api/store-policies/returns");
+            Assert.Equal("## Returns\nWithin 7 days.", published!.Body);
+            Assert.Contains(await publicA.GetFromJsonAsync<List<StorePolicySummary>>("/api/store-policies") ?? [], p => p.Kind == "returns");
+
+            // Store B has none of store A's policies.
+            Assert.Equal(HttpStatusCode.NotFound, (await Client(SlugB).GetAsync("/api/store-policies/returns")).StatusCode);
+            Assert.Empty((await Client(SlugB).GetFromJsonAsync<List<StorePolicySummary>>("/api/store-policies"))!);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await ownerA.DeleteAsync("/api/store-policies/returns")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await publicA.GetAsync("/api/store-policies/returns")).StatusCode);
         }
     }
 }
