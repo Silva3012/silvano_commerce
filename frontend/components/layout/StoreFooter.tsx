@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCategories } from "@/features/categories/api";
+import { getStorePolicies } from "@/features/store-policies/api";
 import { getStoreSettings } from "@/features/store-settings/api";
 import { storePath } from "@/lib/store-path";
 import { StoreContact } from "@/types/store-settings";
@@ -34,9 +35,10 @@ function FooterHeading({ children }: { children: React.ReactNode }) {
  * links the owner filled in. Empty ones are hidden, and so is the whole Contact column when there are none.
  */
 export async function StoreFooter({ store }: { store: string }) {
-  const [settings, categories] = await Promise.all([
+  const [settings, categories, policies] = await Promise.all([
     getStoreSettings(store).catch(() => null),
     getCategories(store).catch(() => []),
+    getStorePolicies(store).catch(() => []),
   ]);
   const storeName = settings?.storeName ?? "Store";
   const contact = settings?.contact;
@@ -136,6 +138,19 @@ export async function StoreFooter({ store }: { store: string }) {
           <span>
             © {new Date().getFullYear()} {storeName}
           </span>
+          {policies.length > 0 && (
+            <nav aria-label="Policies">
+              <ul className="flex flex-wrap gap-x-5 gap-y-1">
+                {policies.map((policy) => (
+                  <li key={policy.kind}>
+                    <Link href={storePath(store, `/policies/${policy.kind}`)} className="hover:underline">
+                      {policy.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <Link href="/" className="hover:underline">
             Powered by Silvano Commerce
           </Link>

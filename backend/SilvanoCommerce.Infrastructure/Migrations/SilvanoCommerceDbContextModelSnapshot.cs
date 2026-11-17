@@ -428,6 +428,36 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.ToTable("StorePaymentSettings");
                 });
 
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("character varying(20000)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("StorePolicies");
+                });
+
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StoreSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -712,6 +742,15 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePaymentSettings", b =>
+                {
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePolicy", b =>
                 {
                     b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
                         .WithMany()
