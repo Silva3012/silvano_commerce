@@ -1,6 +1,7 @@
 import { ComponentType } from "react";
 import { HomepageSection } from "@/types/store-settings";
 import { CategoriesSection } from "./sections/CategoriesSection";
+import { DropsSection } from "./sections/DropsSection";
 import { FeaturedSection } from "./sections/FeaturedSection";
 import { HeroSection } from "./sections/HeroSection";
 import { ShelvesSection } from "./sections/ShelvesSection";
@@ -21,5 +22,6 @@ export const homepageSections: Record<HomepageSection, ComponentType<HomepageDat
   videos: VideosSection,
   spotlight: SpotlightSection,
   shelves: ShelvesSection,
+  drops: DropsSection,
 };
 

@@ -24,22 +24,35 @@ test("drops: group a product, show it in the store, list its buyers and download
   await expect(page.getByRole("heading", { name: "Summer Sessions" })).toBeVisible();
   await expect(page.getByLabel(/Date and time/)).toHaveValue("2026-12-12T20:00");
 
+  // While the drop has nothing on sale, shoppers aren't shown a Drops link.
+  const shopper = await page.context().browser()!.newPage();
+  await shopper.goto(`/s/${slug}`);
+  await expect(shopper.locator("header").getByRole("link", { name: "Drops", exact: true })).toHaveCount(0);
+
   // Put the product in it.
   await page.getByRole("checkbox", { name: /General Admission/ }).check();
   await page.getByRole("button", { name: "Save products" }).click();
   await expect(page.getByText("Products saved.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /General Admission/ })).toBeChecked();
 
-  // The storefront: the product's page names the drop, which has its own page.
-  const shopper = await page.context().browser()!.newPage();
-  await shopper.goto(`/s/${slug}/products/${productId}`);
+  // The storefront: header → Drops → the drop's card → its page → the product, whose page names the drop.
+  await shopper.reload();
+  await expect(shopper.locator("footer").getByRole("link", { name: "Drops", exact: true })).toBeVisible();
+  await shopper.locator("header").getByRole("link", { name: "Drops", exact: true }).click();
+  await expect(shopper.getByRole("heading", { name: "Drops", level: 1 })).toBeVisible();
+  const card = shopper.getByTestId("drop-card");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Summer Sessions");
+  await expect(card).toContainText("The Old Biscuit Mill, Cape Town");
+  await expect(card).toContainText("1 item");
+  await card.click();
+  await expect(shopper.getByRole("heading", { name: "Summer Sessions" })).toBeVisible();
+  await shopper.locator("main").getByText("General Admission").click();
   const partOf = shopper.getByText(/^Part of/);
   await expect(partOf).toContainText("12 December 2026");
   await expect(partOf).toContainText("20:00");
   await expect(partOf).toContainText("The Old Biscuit Mill, Cape Town");
-  await partOf.getByRole("link", { name: "Summer Sessions" }).click();
-  await expect(shopper.getByRole("heading", { name: "Summer Sessions" })).toBeVisible();
-  await expect(shopper.locator("main").getByText("General Admission")).toBeVisible();
+  await expect(partOf.getByRole("link", { name: "Summer Sessions" })).toBeVisible();
   await shopper.close();
 
   // Two buyers, one agrees to marketing.

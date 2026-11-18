@@ -1,5 +1,13 @@
 import { apiFetch } from "@/lib/api-client";
-import { DropDetail } from "@/types/drop";
+import { Drop, DropDetail } from "@/types/drop";
+
+/**
+ * The drops shoppers can see: only those with something on sale, upcoming ones first. Empty on any error, so the
+ * header, footer and homepage just leave drops out rather than failing.
+ */
+export async function getDrops(store: string): Promise<Drop[]> {
+  return apiFetch<Drop[]>(store, "/api/drops").catch(() => []);
+}
 
 /** The drop and its products shown on the storefront, or null if the store has no such drop. */
 export async function getDrop(store: string, id: string): Promise<DropDetail | null> {

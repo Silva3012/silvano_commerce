@@ -8,17 +8,20 @@ using SilvanoCommerce.Application.Drops;
 namespace SilvanoCommerce.Api.Controllers
 {
     /// <summary>
-    /// The store's drops (an event, a launch, a collection). One drop and its visible products are public, for the
-    /// storefront; the list, changes and buyers are for store admins, and the marketing list download for the owner.
+    /// The store's drops (an event, a launch, a collection). The list of drops with something on sale and each drop's
+    /// visible products are public, for the storefront; the full list, changes and buyers are for store admins, and the
+    /// marketing list download for the owner.
     /// </summary>
     [ApiController]
     [Route("api/drops")]
     public class DropsController(DropService dropService) : ControllerBase
     {
-        [Authorize(Policy = Policies.StoreAdmin)]
+        /// <summary>Drops with something on sale, for shoppers; every drop for store admins asking with includeInactive.</summary>
         [HttpGet]
-        public async Task<ActionResult<List<DropDto>>> ListDrops(CancellationToken cancellationToken) =>
-            Ok(await dropService.ListAsync(cancellationToken));
+        public async Task<ActionResult<List<DropDto>>> ListDrops([FromQuery] bool includeInactive, CancellationToken cancellationToken) =>
+            Ok(includeInactive && User.IsStoreAdmin()
+                ? await dropService.ListAsync(cancellationToken)
+                : await dropService.ListVisibleAsync(cancellationToken));
 
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<DropDetailDto>> GetDrop(Guid id, [FromQuery] bool includeInactive, CancellationToken cancellationToken)

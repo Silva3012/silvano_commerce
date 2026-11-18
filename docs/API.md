@@ -88,7 +88,7 @@ awaiting payment) that includes one of its products.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/drops` | StoreAdmin | `{id, name, description, startsAt, location, productCount}`, most recent date first |
+| GET | `/api/drops` | — | For shoppers: only drops with at least one product on sale (product and category active), upcoming soonest first, then undated by name, then past most recent first; `{id, name, description, startsAt, location, productCount, imageUrl}` where `productCount` counts products on sale and `imageUrl` is the photo of the cheapest one that has a photo. With `includeInactive=true` a store admin gets every drop (empty ones too), most recent date first, `productCount` counting all products and `imageUrl` null |
 | GET | `/api/drops/{id}` | — | `{drop, products}`: only products visible on the storefront; `includeInactive` for store admins; `404` if not this store's |
 | POST | `/api/drops` | StoreAdmin | `{name, description, startsAt, location}` → `201`. `startsAt` is UTC (a time without a zone is taken as UTC); blank optional fields become null; `400` without a name |
 | PUT | `/api/drops/{id}` | StoreAdmin | Same body; replaces the details |
@@ -201,7 +201,7 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 | DELETE | `/api/store-policies/{kind}` | Owner | Unpublishes it. `204`, also when there was none |
 | GET | `/api/store-policies/{kind}/template` | Owner | `{kind, title, body}`: a South African starting point (POPIA, ECT Act cooling-off, CPA) filled in with the store's name and contact details, with `[...]` placeholders. Saves nothing |
 | PUT | `/api/store-settings/contact` | Owner | `{email, phone, whatsApp, address, instagramUrl, facebookUrl, tikTokUrl, youTubeUrl}`, all optional, replaced as a whole (a missing field is cleared); the text settings and layout are left as they are. WhatsApp needs the country code (`+27 …`). Each social link must be a page on that platform's own site (e.g. `instagram.com/name`) and is stored as https. `400` otherwise |
-| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId}`: the homepage layout, saved as a whole (a missing optional id clears it). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
+| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId}`: the homepage layout, saved as a whole (a missing optional id clears it). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`, `drops`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
 
 ## Store videos — `/api/store-videos`
 

@@ -8,8 +8,10 @@ export interface Drop {
   /** UTC ISO time, or null for an undated drop. */
   startsAt: string | null;
   location: string | null;
-  /** All its products, hidden ones included. */
+  /** In admin, all its products, hidden ones included; on the storefront list, only those on sale. */
   productCount: number;
+  /** On the storefront list: a photo of one of its products, for its card. */
+  imageUrl?: string | null;
 }
 
 export interface DropDetail {

@@ -19,6 +19,15 @@ export function formatDropDate(iso: string): string {
   });
 }
 
+/** The day and short month of a drop in South African time, for a date tile: { day: "12", month: "Dec" }. */
+export function dropDayAndMonth(iso: string): { day: string; month: string } {
+  const date = new Date(iso);
+  return {
+    day: date.toLocaleString("en-ZA", { timeZone: STORE_TIME_ZONE, day: "numeric" }),
+    month: date.toLocaleString("en-ZA", { timeZone: STORE_TIME_ZONE, month: "short" }),
+  };
+}
+
 /** A UTC ISO time as the value of a `datetime-local` input, in South African time ("2026-12-12T20:00"). */
 export function toDateTimeLocal(iso: string | null): string {
   if (!iso) return "";

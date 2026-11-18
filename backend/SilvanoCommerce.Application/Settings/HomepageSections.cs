@@ -13,8 +13,9 @@ public static class HomepageSections
     public const string Videos = "videos";
     public const string Spotlight = "spotlight";
     public const string Shelves = "shelves";
+    public const string Drops = "drops";
 
-    public static readonly IReadOnlyList<string> All = [Hero, Categories, Featured, Videos, Spotlight, Shelves];
+    public static readonly IReadOnlyList<string> All = [Hero, Categories, Featured, Videos, Spotlight, Shelves, Drops];
 
     /// <summary>The original homepage: every store that hasn't chosen a layout keeps exactly this.</summary>
     public static readonly IReadOnlyList<string> Default = [Hero, Categories, Featured];

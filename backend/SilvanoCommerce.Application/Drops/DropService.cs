@@ -7,8 +7,11 @@ using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Application.Drops;
 
-/// <summary>A drop as listed in admin. <c>ProductCount</c> counts all its products, hidden ones included.</summary>
-public record DropDto(Guid Id, string Name, string? Description, DateTime? StartsAt, string? Location, int ProductCount);
+/// <summary>
+/// A drop. In admin, <c>ProductCount</c> counts all its products, hidden ones included; on the storefront list it counts
+/// only the ones on sale, and <c>ImageUrl</c> is the photo of one of them (the cheapest with a photo), for its card.
+/// </summary>
+public record DropDto(Guid Id, string Name, string? Description, DateTime? StartsAt, string? Location, int ProductCount, string? ImageUrl = null);
 
 /// <summary>A drop and its products: only those shown on the storefront, unless an admin asks for all.</summary>
 public record DropDetailDto(DropDto Drop, List<ProductDto> Products);
@@ -38,8 +41,10 @@ public record DropBuyerDto(
 /// The store's drops (an event, a launch, a collection) and the people who bought from them. Every query goes through
 /// the store filter, so a store only ever sees its own drops, products and buyers.
 /// </summary>
-public class DropService(IAppDbContext dbContext, ProductService products)
+public class DropService(IAppDbContext dbContext, ProductService products, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     public const int MaxNameLength = 200;
     public const int MaxDescriptionLength = 2000;
     public const int MaxLocationLength = 200;
@@ -49,6 +54,36 @@ public class DropService(IAppDbContext dbContext, ProductService products)
     {
         var drops = await Dtos(dbContext.Drops.AsNoTracking()).ToListAsync(cancellationToken);
         return drops.OrderByDescending(d => d.StartsAt ?? DateTime.MinValue).ThenBy(d => d.Name).ToList();
+    }
+
+    /// <summary>
+    /// The drops a shopper can see: only those with at least one product on sale (the product and its category both
+    /// active), so an empty or fully hidden drop never shows. Upcoming drops come first, soonest first; then undated
+    /// ones by name; then past ones, most recent first.
+    /// </summary>
+    public async Task<List<DropDto>> ListVisibleAsync(CancellationToken cancellationToken = default)
+    {
+        var drops = await dbContext.Drops.AsNoTracking()
+            .Where(d => d.Products.Any(p => p.IsActive && p.Category.IsActive == true))
+            .Select(d => new DropDto(
+                d.Id,
+                d.Name,
+                d.Description,
+                d.StartsAt,
+                d.Location,
+                d.Products.Count(p => p.IsActive && p.Category.IsActive == true),
+                d.Products
+                    .Where(p => p.IsActive && p.Category.IsActive == true && p.ImageUrl != null)
+                    .OrderBy(p => p.BasePrice)
+                    .Select(p => p.ImageUrl)
+                    .FirstOrDefault()))
+            .ToListAsync(cancellationToken);
+
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var upcoming = drops.Where(d => d.StartsAt >= now).OrderBy(d => d.StartsAt).ThenBy(d => d.Name);
+        var undated = drops.Where(d => d.StartsAt is null).OrderBy(d => d.Name);
+        var past = drops.Where(d => d.StartsAt < now).OrderByDescending(d => d.StartsAt).ThenBy(d => d.Name);
+        return [.. upcoming, .. undated, .. past];
     }
 
     /// <summary>The drop and its products, or null if it isn't this store's.</summary>
@@ -196,5 +231,5 @@ public class DropService(IAppDbContext dbContext, ProductService products)
     };
 
     private static IQueryable<DropDto> Dtos(IQueryable<Drop> drops) =>
-        drops.Select(d => new DropDto(d.Id, d.Name, d.Description, d.StartsAt, d.Location, d.Products.Count));
+        drops.Select(d => new DropDto(d.Id, d.Name, d.Description, d.StartsAt, d.Location, d.Products.Count, null));
 }

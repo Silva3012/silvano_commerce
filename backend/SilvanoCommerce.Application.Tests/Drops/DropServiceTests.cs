@@ -18,7 +18,14 @@ namespace SilvanoCommerce.Application.Tests
         private readonly TestDbContext _db = new(new DbContextOptionsBuilder<TestDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
-        private DropService Sut() => new(_db, new ProductService(_db));
+        private static readonly DateTimeOffset Now = new(2026, 11, 18, 10, 0, 0, TimeSpan.Zero);
+
+        private class FixedClock(DateTimeOffset now) : TimeProvider
+        {
+            public override DateTimeOffset GetUtcNow() => now;
+        }
+
+        private DropService Sut() => new(_db, new ProductService(_db), new FixedClock(Now));
         private OrderService Orders() => new(_db);
 
         private Category? _category;
@@ -59,6 +66,55 @@ namespace SilvanoCommerce.Application.Tests
 
             await Assert.ThrowsAsync<ValidationException>(() => Sut().CreateAsync(new SaveDropRequest(" ", null, null, null)));
             await Assert.ThrowsAsync<KeyNotFoundException>(() => Sut().UpdateAsync(Guid.NewGuid(), new SaveDropRequest("X", null, null, null)));
+        }
+
+        [Fact]
+        public async Task ListVisible_ShowsOnlyDropsWithSomethingOnSale_UpcomingSoonestFirst_ThenUndated_ThenPast()
+        {
+            async Task<DropDto> Drop(string name, DateTime? startsAt, params ProductVariant[] variants)
+            {
+                var drop = await Sut().CreateAsync(new SaveDropRequest(name, null, startsAt, null));
+                await Sut().SetProductsAsync(drop.Id, new SetDropProductsRequest(variants.Select(v => v.ProductId).ToList()));
+                return drop;
+            }
+            var now = Now.UtcDateTime;
+            var later = await Drop("Later", now.AddDays(30), await SeedProductAsync("A", 100m));
+            var soon = await Drop("Soon", now.AddDays(2), await SeedProductAsync("B", 100m), await SeedProductAsync("C", 50m, active: false));
+            var undated = await Drop("Collection", null, await SeedProductAsync("D", 100m));
+            var recent = await Drop("Last week", now.AddDays(-7), await SeedProductAsync("E", 100m));
+            var old = await Drop("Last year", now.AddDays(-365), await SeedProductAsync("F", 100m));
+            await Drop("Empty", now.AddDays(1));
+            await Drop("All hidden", now.AddDays(1), await SeedProductAsync("G", 100m, active: false));
+
+            var hiddenCategory = new Category { Id = Guid.NewGuid(), Name = "Hidden", IsActive = false };
+            var inHiddenCategory = new Product { Id = Guid.NewGuid(), Name = "H", Category = hiddenCategory, BasePrice = 1m, IsActive = true };
+            _db.AddRange(hiddenCategory, inHiddenCategory);
+            await _db.SaveChangesAsync();
+            var categoryHidden = await Sut().CreateAsync(new SaveDropRequest("Category hidden", null, now.AddDays(1), null));
+            await Sut().SetProductsAsync(categoryHidden.Id, new SetDropProductsRequest([inHiddenCategory.Id]));
+
+            var visible = await Sut().ListVisibleAsync();
+
+            Assert.Equal([soon.Id, later.Id, undated.Id, recent.Id, old.Id], visible.Select(d => d.Id));
+            Assert.Equal(1, visible.Single(d => d.Id == soon.Id).ProductCount); // the hidden product isn't counted
+            Assert.Equal(8, (await Sut().ListAsync()).Count);                   // admins still see every drop
+        }
+
+        [Fact]
+        public async Task ListVisible_UsesThePhotoOfTheCheapestProductOnSaleThatHasOne()
+        {
+            var cheapNoPhoto = await SeedProductAsync("GA", 100m);
+            var vip = await SeedProductAsync("VIP", 400m);
+            var table = await SeedProductAsync("Table", 900m);
+            var hiddenWithPhoto = await SeedProductAsync("Early bird", 50m, active: false);
+            foreach (var (variant, url) in new[] { (vip, "https://img/vip.jpg"), (table, "https://img/table.jpg"), (hiddenWithPhoto, "https://img/early.jpg") })
+            {
+                (await _db.Products.SingleAsync(p => p.Id == variant.ProductId)).ImageUrl = url;
+            }
+            await _db.SaveChangesAsync();
+            await DropWithAsync(cheapNoPhoto, vip, table, hiddenWithPhoto);
+
+            Assert.Equal("https://img/vip.jpg", (await Sut().ListVisibleAsync()).Single().ImageUrl);
         }
 
         [Fact]

@@ -1,5 +1,5 @@
 /** The homepage sections a store can show. Keep in sync with `HomepageSections` in the API (Application/Settings). */
-export type HomepageSection = "hero" | "categories" | "featured" | "videos" | "spotlight" | "shelves";
+export type HomepageSection = "hero" | "categories" | "featured" | "videos" | "spotlight" | "shelves" | "drops";
 
 /** The text settings, saved with PUT /api/store-settings. */
 export interface StoreSettingsText {

@@ -15,7 +15,8 @@ export interface DropInput {
 }
 
 export function getAdminDrops(session: AdminSession): Promise<Drop[]> {
-  return apiFetch<Drop[]>(session.store, "/api/drops", { headers: authHeaders(session) });
+  // includeInactive: every drop, even empty ones; without it the API lists only drops with something on sale.
+  return apiFetch<Drop[]>(session.store, "/api/drops?includeInactive=true", { headers: authHeaders(session) });
 }
 
 /** The drop with all its products, hidden ones included; null if it isn't this store's. */

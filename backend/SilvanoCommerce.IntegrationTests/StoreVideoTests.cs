@@ -337,7 +337,13 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Equal(["Summer Sessions GA"], publicDrop.Products.Select(p => p.Name));
             var productPage = (await Client(SlugA).GetFromJsonAsync<ProductDetailDto>($"/api/products/{product.Id}"))!;
             Assert.Equal("Summer Sessions", productPage.Drop!.Name);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await Client(SlugA).GetAsync("/api/drops")).StatusCode);
+            // The public list shows drops with something on sale; an empty one only shows to admins asking for all.
+            var empty = (await (await staff.PostAsJsonAsync("/api/drops", new SaveDropRequest("Nothing yet", null, null, null))).Content.ReadFromJsonAsync<DropDto>())!;
+            var publicList = (await Client(SlugA).GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!;
+            Assert.Equal(1, publicList.Single(d => d.Id == drop.Id).ProductCount);
+            Assert.DoesNotContain(publicList, d => d.Id == empty.Id);
+            Assert.Contains((await staff.GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!, d => d.Id == empty.Id);
+            Assert.DoesNotContain((await staff.GetFromJsonAsync<List<DropDto>>("/api/drops"))!, d => d.Id == empty.Id);
 
             // Two buyers, one agrees to marketing.
             var consenting = $"drop-yes-{Guid.NewGuid():N}"[..20] + "@example.com";
@@ -361,7 +367,8 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.DoesNotContain(notConsenting, csv);
 
             // Another store sees none of it.
-            Assert.DoesNotContain((await ownerB.GetFromJsonAsync<List<DropDto>>("/api/drops"))!, d => d.Id == drop.Id);
+            Assert.DoesNotContain((await ownerB.GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!, d => d.Id == drop.Id);
+            Assert.DoesNotContain((await Client(SlugB).GetFromJsonAsync<List<DropDto>>("/api/drops"))!, d => d.Id == drop.Id);
             Assert.Equal(HttpStatusCode.NotFound, (await Client(SlugB).GetAsync($"/api/drops/{drop.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await ownerB.GetAsync($"/api/drops/{drop.Id}/buyers")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await ownerB.DeleteAsync($"/api/drops/{drop.Id}")).StatusCode);
