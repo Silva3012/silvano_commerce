@@ -530,6 +530,10 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("DropsLabel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("FacebookUrl")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");

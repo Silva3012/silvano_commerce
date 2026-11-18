@@ -26,6 +26,12 @@ namespace SilvanoCommerce.Domain.Entities
         /// </summary>
         public Guid? HeroProductId { get; set; }
 
+        /// <summary>
+        /// What the storefront calls drops (for example "Events" or "Collections"): the header and footer link, the
+        /// drops page and the homepage section. Null means the default, "Drops".
+        /// </summary>
+        public string? DropsLabel { get; set; }
+
         // How shoppers reach the store, shown in the storefront footer. All optional.
         public string? ContactEmail { get; set; }
         public string? ContactPhone { get; set; }

@@ -31,4 +31,6 @@ export interface StoreSettings extends StoreSettingsText {
     /** The product whose photo the hero shows; null lets the hero choose. */
     heroProductId: string | null;
     contact: StoreContact;
+    /** What the storefront calls drops; "Drops" unless the owner renamed them. */
+    dropsLabel: string;
 }

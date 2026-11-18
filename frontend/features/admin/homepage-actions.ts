@@ -26,6 +26,7 @@ export async function updateHomepageAction(store: string, _prev: HomepageFormSta
       homepageSections: sections,
       spotlightProductId: String(formData.get("spotlightProductId") ?? "") || null,
       heroProductId: String(formData.get("heroProductId") ?? "") || null,
+      dropsLabel: String(formData.get("dropsLabel") ?? ""),
     });
   } catch (err) {
     return { error: apiErrorMessage(err) };

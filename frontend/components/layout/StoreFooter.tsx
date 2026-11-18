@@ -70,7 +70,7 @@ export async function StoreFooter({ store }: { store: string }) {
             {drops.length > 0 && (
               <li>
                 <Link href={storePath(store, "/drops")} className={linkClass}>
-                  Drops
+                  {settings?.dropsLabel ?? "Drops"}
                 </Link>
               </li>
             )}

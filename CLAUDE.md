@@ -772,7 +772,12 @@ user as a generic **Drop** (not an events-only `Event`): a named group of produc
   date · place" on the product page. Shoppers find drops through a `/s/[store]/drops` page (`DropCard` with a date
   tile, "Past" badge for past ones), a "Drops" link in the header (desktop and mobile) and the footer's Shop column,
   both shown only while the store has a drop with something on sale, and a new `drops` homepage section (next 3,
-  "View all"), also added to the "Events & media" preset. Dates are entered and shown in South African time (`lib/drop-time.ts`, fixed
+  "View all"), also added to the "Events & media" preset. The owner can rename drops for shoppers ("Events",
+  "Collections"): `StoreSettings.DropsLabel` (nullable, max 40, migration `AddDropsLabel`; null = "Drops"), saved with
+  the homepage layout (`UpdateHomepageRequest.DropsLabel`, "Name for drops" in the layout form, controlled so a refused
+  save keeps it) and used by the header/footer links, the drops page heading and title, and the homepage section.
+  URLs stay `/drops` and admin keeps saying drops. `seed.mjs` takes `homepage.dropsLabel`; the events demo uses
+  "Events". Dates are entered and shown in South African time (`lib/drop-time.ts`, fixed
   +02:00; SA has no daylight saving). `DropForm` keeps typed values on a refused save (values + `attempt` key).
 - E2E helpers `e2e/helpers/store.ts` (`openStoreWithProduct`, `guestOrder`) now shared by `customers.spec.ts` and the new
   `drops.spec.ts`. Flake fixed there: `guestOrder` waited for any "test order" text, which the checkout note matches
@@ -782,9 +787,9 @@ user as a generic **Drop** (not an events-only `Event`): a named group of produc
 - Tests: 8 unit (`DropServiceTests`, incl. the public list's visibility/order and its photo), 1 integration
   (permissions, public list hides an empty drop, public page, product detail drop, buyers + spent, owner-only CSV,
   store isolation, delete keeps product), Playwright `drops.spec.ts` (no Drops link while empty, then header → Drops →
-  card → drop → product). Mutation-checked (dropping the
+  card → drop → product, then renaming to "Events" through the settings form). Mutation-checked (dropping the
   cancelled-order rule fails the buyers test). Screenshots reviewed (admin detail, public drop page, product page,
-  mobile without sideways scroll, drops page, homepage drops section). Totals: 337 unit + 76 integration + 13 e2e.
+  mobile without sideways scroll, drops page, homepage drops section). Totals: 338 unit + 76 integration + 13 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

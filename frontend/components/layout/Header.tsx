@@ -19,7 +19,7 @@ export async function Header({ store, customer }: { store: string; customer: Cus
 
   const allProducts = { href: storePath(store, "/products"), label: "All products" };
   // Only when there's a drop with something on sale, so stores that don't use drops never see the link.
-  const shopLinks = drops.length > 0 ? [allProducts, { href: storePath(store, "/drops"), label: "Drops" }] : [allProducts];
+  const shopLinks = drops.length > 0 ? [allProducts, { href: storePath(store, "/drops"), label: settings?.dropsLabel ?? "Drops" }] : [allProducts];
   // Sorted so which categories land inline vs. under "More" is stable - the API doesn't guarantee an order.
   const categoryLinks = [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat) => ({
     href: storePath(store, `/products?category=${encodeURIComponent(cat.name)}`),

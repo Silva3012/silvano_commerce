@@ -16,6 +16,8 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(s => s.SearchPlaceholder).IsRequired().HasMaxLength(200);
             builder.Property(s => s.BusinessDescription).IsRequired().HasMaxLength(500);
 
+            builder.Property(s => s.DropsLabel).HasMaxLength(HomepageSections.MaxDropsLabelLength);
+
             builder.Property(s => s.ContactEmail).HasMaxLength(StoreContactRules.MaxEmailLength);
             builder.Property(s => s.ContactPhone).HasMaxLength(StoreContactRules.MaxPhoneLength);
             builder.Property(s => s.WhatsAppNumber).HasMaxLength(StoreContactRules.MaxPhoneLength);

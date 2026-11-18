@@ -53,6 +53,23 @@ test("drops: group a product, show it in the store, list its buyers and download
   await expect(partOf).toContainText("20:00");
   await expect(partOf).toContainText("The Old Biscuit Mill, Cape Town");
   await expect(partOf.getByRole("link", { name: "Summer Sessions" })).toBeVisible();
+
+  // The owner renames drops (in the homepage layout settings, a second tab signed in as the owner); the storefront's
+  // link, page heading and title follow.
+  const settings = await page.context().newPage();
+  await settings.goto(`/s/${slug}/admin/settings`);
+  await expect(settings.getByLabel("Name for drops")).toHaveValue("Drops");
+  await settings.getByLabel("Name for drops").fill("  Events ");
+  await settings.getByRole("button", { name: "Save homepage layout" }).click();
+  await expect(settings.getByText("Homepage layout saved.")).toBeVisible();
+  await expect(settings.getByLabel("Name for drops")).toHaveValue("Events");
+  await settings.close();
+  await shopper.goto(`/s/${slug}`);
+  await expect(shopper.locator("header").getByRole("link", { name: "Drops", exact: true })).toHaveCount(0);
+  await expect(shopper.locator("footer").getByRole("link", { name: "Events", exact: true })).toBeVisible();
+  await shopper.locator("header").getByRole("link", { name: "Events", exact: true }).click();
+  await expect(shopper.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+  await expect(shopper).toHaveTitle(/Events/);
   await shopper.close();
 
   // Two buyers, one agrees to marketing.

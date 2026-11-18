@@ -10,5 +10,7 @@ public record StoreSettingsDto(
     IReadOnlyList<string> HomepageSections,
     Guid? SpotlightProductId,
     Guid? HeroProductId,
-    StoreContactDetails Contact
+    StoreContactDetails Contact,
+    /// <summary>What the storefront calls drops; always filled ("Drops" unless the owner renamed them).</summary>
+    string DropsLabel
 );
