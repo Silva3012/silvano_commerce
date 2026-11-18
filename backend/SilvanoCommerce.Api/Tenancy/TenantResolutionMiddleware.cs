@@ -23,7 +23,9 @@ namespace SilvanoCommerce.Api.Tenancy
             var path = context.Request.Path;
             // Payment gateways post their confirmations with no store header; the order they name decides the store.
             if (!path.StartsWithSegments("/api") || path.StartsWithSegments("/api/stores")
-                || path.StartsWithSegments("/api/payment-notifications"))
+                || path.StartsWithSegments("/api/payment-notifications")
+                // Mail apps' one-click unsubscribe carries no store header; the token in the link names the store.
+                || path.StartsWithSegments("/api/unsubscribe/one-click"))
             {
                 await next(context);
                 return;

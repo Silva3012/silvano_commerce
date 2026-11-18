@@ -791,6 +791,56 @@ user as a generic **Drop** (not an events-only `Event`): a named group of produc
   cancelled-order rule fails the buyers test). Screenshots reviewed (admin detail, public drop page, product page,
   mobile without sideways scroll, drops page, homepage drops section). Totals: 338 unit + 76 integration + 13 e2e.
 
+**Post-drops: marketing emails** (branch `feat/marketing-emails`; ADR-018) — decided with the user: the audience is a
+drop's consenting buyers **or** all subscribers, the **owner only** sends, and the content is **plain text** with an
+automatic drop button and a test send first.
+- Domain: `MarketingEmail` (store-owned: Subject 150, Body 5000 plain text, `Audience` AllSubscribers/DropBuyers as a
+  string, `DropId` FK SetNull + `DropName` snapshot, `SentByUserId`) and `MarketingEmailRecipient` (one per person:
+  email/name snapshot, `Status` Pending/Sending/Sent/Skipped/Failed **as a concurrency token**, Attempts,
+  NextAttemptAt, ClaimedAt, SentAt, LastError). Migration `AddMarketingEmails`.
+- Application `Marketing/`:
+  - `MarketingEmailService`: audience count + remaining allowance, test send inline to the owner (nothing recorded),
+    queue (recipients = consenting customers at that moment; drop buyers via `DropService.GetBuyersAsync`), and a
+    per-store limit of `Marketing:MaxRecipientsPerStorePerDay` (200) in any 24h.
+  - `MarketingDispatchService`, used by the Api `MarketingEmailWorker` (every `Marketing:TickSeconds` 30s,
+    `SendsPerTick` 5 per store; docker-compose sets 5s): finds stores with due copies (IgnoreQueryFilters, ids only),
+    then per store in its own scope claims each copy (Pending → Sending, a concurrency failure means another replica
+    has it), **re-checks consent** (else Skipped), sends, and on `EmailUnavailableException` retries after 1/5/15/60
+    min then Failed. The round stops at the first failure. Copies stuck in Sending > 10 min go back to Pending.
+  - `MarketingMessageFactory`: `EmailLayout` with `linkify` (encode, then link http(s) addresses, keep line breaks)
+    and `footerLink` (the unsubscribe link shown as the word, since the token is long). Footer: "From {store}, sent
+    with Silvano Commerce…", contact email (also Reply-To). Headers `List-Unsubscribe` (one-click API URL) +
+    `List-Unsubscribe-Post`. `EmailMessage` gained optional `ReplyTo` and `Headers`, passed through by both senders.
+  - `UnsubscribeService`, `IUnsubscribeTokens` → Infrastructure `DataProtectionUnsubscribeTokens` (purpose
+    `SilvanoCommerce.Unsubscribe.v1`, no expiry), and `IMarketingLinks` → Api `MarketingLinks`.
+- API:
+  - `/api/marketing-emails` (StoreOwner): list, get, `audience`, `test`, send.
+  - `/api/unsubscribe` (public): GET describe and POST with `X-Store` (the token's store must match), plus
+    `POST /api/unsubscribe/one-click?token=`, exempt from `X-Store` in `TenantResolutionMiddleware`.
+- Frontend:
+  - Owner-only `/admin/marketing` (list with progress), `/admin/marketing/new` (`?drop=` preselects; audience select
+    with counts, test/send buttons via `intent`, confirm, values kept by `attempt` key), `/admin/marketing/[id]`.
+  - "Emails" link on `/admin`, and "Email these buyers" on the drop page.
+  - Public `/s/[store]/unsubscribe` (confirm button; `token=test` explains test copies; a bad token gets a friendly
+    message).
+- Bug caught by screenshots: the long unsubscribe token stretched the email sideways on phones; fixed with
+  `footerLink` and `word-break` on linked addresses.
+- Known: real volume needs a verified custom sending domain and an Azure quota increase (`infra/README.md`,
+  "Marketing email"). There's no open/click tracking, bounce handling, scheduling or double opt-in. A crash
+  mid-send can rarely double-send one copy.
+- Local e2e gotcha: repeated runs use up the silvano store's Body Wave stock (`customer-account.spec.ts` then times
+  out on a disabled "Add to cart"); restock it through `PUT /api/inventory/{variantId}`.
+- Tests:
+  - 17 unit (`Marketing/MarketingEmailTests`): audiences, validation, the daily limit, test send, dispatch sent /
+    batch / skipped / backoff and failed / stuck release, unsubscribe incl. another store's token, and content
+    encoding / links / drop button / footer.
+  - 2 integration: `MarketingEmailTests`, the full flow through the real worker, incl. the one-click POST without
+    `X-Store` and two concurrent rounds sending each copy once; and SMTP Reply-To + headers in `EmailDeliveryTests`.
+  - Playwright `marketing-emails.spec.ts`.
+  - Mutation-checked: dropping the consent re-check fails the Skipped test, and dropping the concurrency token makes
+    the concurrent-rounds test send duplicates.
+  - Totals: 351 unit + 78 integration + 14 e2e.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

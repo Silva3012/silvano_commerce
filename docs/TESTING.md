@@ -26,6 +26,10 @@ Runs two projects:
   settings and encrypted credentials. Only PayFast's `/eng/query/validate` call is faked.
   Storefront videos: `StoreVideoTests` cover video management and reorder over HTTP, who may change videos and the
   homepage layout, store isolation (another store gets `404`s and never sees them), and the layout's `text[]` column.
+  Marketing emails: `MarketingEmailTests` send through the real worker into a capturing sender: owner only, test
+  copies, a drop's consenting buyers only, one-click unsubscribe from the `List-Unsubscribe` header with no `X-Store`,
+  a queued copy skipped after unsubscribing, two rounds at once still sending each copy once, and store isolation.
+  `EmailDeliveryTests` checks Reply-To and the unsubscribe headers really go out over SMTP (Mailpit).
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 

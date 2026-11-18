@@ -23,5 +23,7 @@ namespace SilvanoCommerce.Application.Tests
         public DbSet<StoreVideo> StoreVideos => Set<StoreVideo>();
         public DbSet<StorePolicy> StorePolicies => Set<StorePolicy>();
         public DbSet<Drop> Drops => Set<Drop>();
+        public DbSet<MarketingEmail> MarketingEmails => Set<MarketingEmail>();
+        public DbSet<MarketingEmailRecipient> MarketingEmailRecipients => Set<MarketingEmailRecipient>();
     }
 }

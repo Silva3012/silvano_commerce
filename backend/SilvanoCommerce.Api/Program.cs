@@ -1,4 +1,7 @@
 
+using SilvanoCommerce.Api.Marketing;
+using SilvanoCommerce.Application.Marketing;
+using SilvanoCommerce.Infrastructure.Marketing;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -148,6 +151,18 @@ if (!Uri.TryCreate(publicApiUrl, UriKind.Absolute, out _))
 }
 builder.Services.Configure<PublicApiOptions>(builder.Configuration.GetSection(PublicApiOptions.SectionName));
 builder.Services.AddSingleton<IPaymentLinks, FrontendPaymentLinks>();
+// Marketing emails (ADR-018): queued in the database and sent gradually by a background worker, each with its own
+// unsubscribe link (sealed with the same Data Protection keys as the payment credentials).
+builder.Services.AddSingleton(builder.Configuration.GetSection(MarketingLimits.SectionName).Get<MarketingLimits>() ?? new MarketingLimits());
+builder.Services.Configure<MarketingWorkerOptions>(builder.Configuration.GetSection(MarketingWorkerOptions.SectionName));
+builder.Services.AddSingleton<IMarketingLinks, MarketingLinks>();
+builder.Services.AddSingleton<IUnsubscribeTokens, DataProtectionUnsubscribeTokens>();
+builder.Services.AddScoped<MarketingMessageFactory>();
+builder.Services.AddScoped<MarketingEmailService>();
+builder.Services.AddScoped<MarketingDispatchService>();
+builder.Services.AddScoped<UnsubscribeService>();
+builder.Services.AddSingleton<MarketingEmailWorker>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MarketingEmailWorker>());
 builder.Services.AddScoped<PaymentSettingsService>();
 builder.Services.AddScoped<PaymentCheckoutService>();
 builder.Services.AddScoped<PaymentService>();

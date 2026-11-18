@@ -20,6 +20,8 @@ namespace SilvanoCommerce.Application.Abstractions
         DbSet<StoreVideo> StoreVideos { get; }
         DbSet<StorePolicy> StorePolicies { get; }
         DbSet<Drop> Drops { get; }
+        DbSet<MarketingEmail> MarketingEmails { get; }
+        DbSet<MarketingEmailRecipient> MarketingEmailRecipients { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 }

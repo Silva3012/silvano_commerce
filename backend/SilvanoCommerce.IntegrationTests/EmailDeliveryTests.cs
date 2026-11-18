@@ -59,6 +59,31 @@ namespace SilvanoCommerce.IntegrationTests
         }
 
         [Fact]
+        public async Task SmtpSender_SendsTheReplyToAddress_AndExtraHeaders()
+        {
+            var message = EmailLayout.Build("fan@example.com", "Winter line-up", "Winter line-up", ["Announcing soon."]) with
+            {
+                ReplyTo = "hello@crumb.test",
+                Headers = new Dictionary<string, string>
+                {
+                    ["List-Unsubscribe"] = "<https://api.example.com/api/unsubscribe/one-click?token=abc>",
+                    ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
+                },
+            };
+
+            await Sender().SendAsync(message);
+
+            using var http = new HttpClient { BaseAddress = new Uri($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(8025)}") };
+            var list = await http.GetFromJsonAsync<JsonElement>("/api/v1/messages");
+            var id = list.GetProperty("messages").EnumerateArray()
+                .Single(m => m.GetProperty("Subject").GetString() == "Winter line-up").GetProperty("ID").GetString();
+            var headers = await http.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}/headers");
+            Assert.Equal("<https://api.example.com/api/unsubscribe/one-click?token=abc>", headers.GetProperty("List-Unsubscribe")[0].GetString());
+            Assert.Equal("List-Unsubscribe=One-Click", headers.GetProperty("List-Unsubscribe-Post")[0].GetString());
+            Assert.Contains("hello@crumb.test", headers.GetProperty("Reply-To")[0].GetString());
+        }
+
+        [Fact]
         public async Task SmtpSender_UnreachableServer_ThrowsEmailUnavailable()
         {
             var message = EmailLayout.Build("a@example.com", "Hi", "Hi", ["Body."]);

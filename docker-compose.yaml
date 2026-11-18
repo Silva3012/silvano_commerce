@@ -53,6 +53,8 @@ services:
       Storage__PublicBaseUrl: http://localhost:10000/devstoreaccount1
       # Same service-name-vs-localhost split: inside Docker, Mailpit is reachable as "mailpit".
       Email__Smtp__Host: mailpit
+      # Marketing emails go out in rounds; locally every 5s (staging: every 30s) so a test email shows up quickly.
+      Marketing__TickSeconds: "5"
       # Lets the frontend pass each shopper's IP on server-side calls (see TrustedClientIpMiddleware).
       # Dev-only value; Azure generates a real one per deployment.
       Frontend__ProxyKey: dev-only-frontend-proxy-key
