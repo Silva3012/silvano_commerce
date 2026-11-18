@@ -111,6 +111,44 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Drop", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "StartsAt");
+
+                    b.ToTable("Drops");
+                });
+
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Inventory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -287,6 +325,9 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("DropId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
@@ -308,6 +349,8 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("DropId");
 
                     b.HasIndex("StoreId");
 
@@ -645,6 +688,15 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Drop", b =>
+                {
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Inventory", b =>
                 {
                     b.HasOne("SilvanoCommerce.Domain.Entities.ProductVariant", "ProductVariant")
@@ -721,6 +773,11 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Drop", "Drop")
+                        .WithMany("Products")
+                        .HasForeignKey("DropId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
                         .WithMany()
                         .HasForeignKey("StoreId")
@@ -728,6 +785,8 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+
+                    b.Navigation("Drop");
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.ProductVariant", b =>
@@ -800,6 +859,11 @@ namespace SilvanoCommerce.Infrastructure.Migrations
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Orders");
+                });
+
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Drop", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Order", b =>

@@ -14,7 +14,11 @@ namespace SilvanoCommerce.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+        /// <summary>The drop this product is part of, if any (at most one).</summary>
+        public Guid? DropId { get; set; }
+
         public Category Category { get; set; } = null!;
+        public Drop? Drop { get; set; }
         public ICollection<ProductVariant> Variants { get; set; } = [];
 
     }

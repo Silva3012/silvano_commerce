@@ -9,5 +9,6 @@ public record ProductDto(
     string CategoryName,
     bool IsActive,
     string? ImageUrl,
-    bool IsAvailable
+    bool IsAvailable,
+    Guid? DropId = null
 );

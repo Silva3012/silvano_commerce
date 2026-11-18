@@ -20,12 +20,14 @@ namespace SilvanoCommerce.Api.Controllers
             [FromQuery] decimal? maxLength,
             [FromQuery] decimal? maxPrice,
             [FromQuery] bool includeInactive,
+            [FromQuery] Guid? drop,
             CancellationToken cancellationToken)
         {
             var filter = new ProductFilter(
                 category, colour, texture, minLength, maxLength, maxPrice,
                 IncludeInactive: includeInactive && User.IsStoreAdmin(),
-                Size: size);
+                Size: size,
+                DropId: drop);
             return Ok(await productService.GetAllProductsAsync(filter, cancellationToken));
         }
 

@@ -9,5 +9,9 @@ public record ProductDetailDto(
     string CategoryName,
     bool IsActive,
     string? ImageUrl,
-    List<ProductVariantDto> Variants
+    List<ProductVariantDto> Variants,
+    ProductDropDto? Drop = null
 );
+
+/// <summary>The drop a product is part of, as shown on its page.</summary>
+public record ProductDropDto(Guid Id, string Name, DateTime? StartsAt, string? Location);

@@ -29,6 +29,7 @@ namespace SilvanoCommerce.Infrastructure.Persistence
         public DbSet<StorePaymentSettings> StorePaymentSettings => Set<StorePaymentSettings>();
         public DbSet<StoreVideo> StoreVideos => Set<StoreVideo>();
         public DbSet<StorePolicy> StorePolicies => Set<StorePolicy>();
+        public DbSet<Drop> Drops => Set<Drop>();
 
         // ASP.NET Core Data Protection's keys (they encrypt stored gateway credentials). Platform-wide, not store-owned.
         public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

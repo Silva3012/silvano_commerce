@@ -80,6 +80,23 @@ is only ever opened by whoever controls the email address.
 | PUT | `/api/account/marketing-consent` | Customer | `{consent}` → `204`. Subscribe to or unsubscribe from the store's news and offers; unsubscribing records when |
 | GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
 
+## Drops — `/api/drops`
+
+A drop groups products sold together, with an optional date and place: an event and its tickets, a launch, a
+collection. A product is in at most one drop. Its buyers are everyone with a completed order (not cancelled, not
+awaiting payment) that includes one of its products.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/drops` | StoreAdmin | `{id, name, description, startsAt, location, productCount}`, most recent date first |
+| GET | `/api/drops/{id}` | — | `{drop, products}`: only products visible on the storefront; `includeInactive` for store admins; `404` if not this store's |
+| POST | `/api/drops` | StoreAdmin | `{name, description, startsAt, location}` → `201`. `startsAt` is UTC (a time without a zone is taken as UTC); blank optional fields become null; `400` without a name |
+| PUT | `/api/drops/{id}` | StoreAdmin | Same body; replaces the details |
+| PUT | `/api/drops/{id}/products` | StoreAdmin | `{productIds}` → `204`: exactly these become the drop's products; one in another drop moves here; `400` if an id isn't one of the store's products |
+| DELETE | `/api/drops/{id}` | StoreAdmin | Real delete → `204`. Its products and orders stay, no longer grouped |
+| GET | `/api/drops/{id}/buyers` | StoreAdmin | `{customerId, name, email, orderCount, spent, lastOrderAt, marketingConsentAt}`; `spent` counts only the drop's products |
+| GET | `/api/drops/{id}/buyers/marketing-list` | StoreOwner | The same CSV as the store's marketing list, limited to the drop's buyers who agreed |
+
 ## Customers — `/api/customers`
 
 Everyone who has ordered from or registered with the store, guests included. Viewing is for owner and staff; the
@@ -105,8 +122,8 @@ All endpoints Owner-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`size`/`minLength`/`maxLength`/`maxPrice` filters (variant filters must all match the same variant); `includeInactive` honored only for Admin callers |
-| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
+| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`size`/`minLength`/`maxLength`/`maxPrice`/`drop` (a drop id) filters (variant filters must all match the same variant); each product carries its `dropId`; `includeInactive` honored only for Admin callers |
+| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock, and `drop: {id, name, startsAt, location}` when it's part of one; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
 | POST | `/api/products` | Admin | Create |
 | PUT | `/api/products/{id}` | Admin | Update |
 | DELETE | `/api/products/{id}` | Admin | Deactivate (soft delete — no hard deletes anywhere in this API) |

@@ -28,6 +28,11 @@ namespace SilvanoCommerce.Application.Products
                 query = query.Where(p => p.Category.Name.ToLower() == category);
             }
 
+            if (filter.DropId is not null)
+            {
+                query = query.Where(p => p.DropId == filter.DropId);
+            }
+
             if (filter.MaxPrice is not null)
             {
                 query = query.Where(p => p.BasePrice <= filter.MaxPrice);
@@ -45,7 +50,8 @@ namespace SilvanoCommerce.Application.Products
                         p.Category.Name,
                         p.IsActive,
                         p.ImageUrl,
-                        p.Variants.Any(v => v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0)
+                        p.Variants.Any(v => v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0),
+                        p.DropId
                     )).ToListAsync(cancellationToken);
             }
 
@@ -70,7 +76,8 @@ namespace SilvanoCommerce.Application.Products
                     p.Category.Name,
                     p.IsActive,
                     p.ImageUrl,
-                    p.Variants.Any(v => v.IsActive && v.Inventory is { Quantity: > 0 })
+                    p.Variants.Any(v => v.IsActive && v.Inventory is { Quantity: > 0 }),
+                    p.DropId
                 ))
                 .ToList();
         }
@@ -171,7 +178,8 @@ namespace SilvanoCommerce.Application.Products
                             v.Price,
                             v.IsActive,
                             v.Inventory != null ? v.Inventory.Quantity : 0
-                        )).ToList()
+                        )).ToList(),
+                    p.Drop == null ? null : new ProductDropDto(p.Drop.Id, p.Drop.Name, p.Drop.StartsAt, p.Drop.Location)
                 )).SingleOrDefaultAsync(cancellationToken);
         }
 
@@ -196,7 +204,7 @@ namespace SilvanoCommerce.Application.Products
             dbContext.Products.Add(product);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, IsAvailable: false);
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, IsAvailable: false, DropId: product.DropId);
         }
 
         public async Task<ProductDto> UpdateProductAsync(Guid id, UpdateProductRequest request, CancellationToken cancellationToken = default)
@@ -219,7 +227,7 @@ namespace SilvanoCommerce.Application.Products
             var isAvailable = await dbContext.ProductVariants
                 .AnyAsync(v => v.ProductId == product.Id && v.IsActive && v.Inventory != null && v.Inventory.Quantity > 0, cancellationToken);
 
-            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, isAvailable);
+            return new ProductDto(product.Id, product.Name, product.Description, product.BasePrice, product.CategoryId, category.Name, product.IsActive, product.ImageUrl, isAvailable, product.DropId);
         }
 
         public async Task DeactivateProductAsync(Guid id, CancellationToken cancellationToken = default)
