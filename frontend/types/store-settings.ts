@@ -1,5 +1,5 @@
 /** The homepage sections a store can show. Keep in sync with `HomepageSections` in the API (Application/Settings). */
-export type HomepageSection = "hero" | "categories" | "featured" | "videos" | "spotlight" | "shelves";
+export type HomepageSection = "hero" | "categories" | "featured" | "videos" | "spotlight" | "shelves" | "drops";
 
 /** The text settings, saved with PUT /api/store-settings. */
 export interface StoreSettingsText {
@@ -31,4 +31,6 @@ export interface StoreSettings extends StoreSettingsText {
     /** The product whose photo the hero shows; null lets the hero choose. */
     heroProductId: string | null;
     contact: StoreContact;
+    /** What the storefront calls drops; "Drops" unless the owner renamed them. */
+    dropsLabel: string;
 }

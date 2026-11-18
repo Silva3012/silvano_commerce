@@ -43,6 +43,7 @@ export default async function StoreSettingsPage({ params, searchParams }: PagePr
         initialSections={settings.homepageSections}
         initialSpotlightProductId={settings.spotlightProductId}
         initialHeroProductId={settings.heroProductId}
+        initialDropsLabel={settings.dropsLabel}
         products={products.map((p) => ({ id: p.id, name: p.name, isActive: p.isActive, hasImage: !!p.imageUrl }))}
       />
     </main>

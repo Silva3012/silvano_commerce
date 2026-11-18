@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Customers;
+using SilvanoCommerce.Application.Drops;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Products;
 using SilvanoCommerce.Application.Settings;
@@ -194,7 +195,7 @@ namespace SilvanoCommerce.IntegrationTests
             var staff = await SignedInAsync(SlugA, StaffA);
             var ownerA = await SignedInAsync(SlugA, OwnerA);
             var ownerB = await SignedInAsync(SlugB, OwnerB);
-            var layout = new UpdateHomepageRequest(["hero", "videos", "spotlight", "shelves"], productA, productA);
+            var layout = new UpdateHomepageRequest(["hero", "videos", "spotlight", "shelves"], productA, productA, "Events");
 
             Assert.Equal(HttpStatusCode.Forbidden, (await staff.PutAsJsonAsync("/api/store-settings/homepage", layout)).StatusCode);
             // Store B can't spotlight store A's product, or use its photo as the hero.
@@ -206,6 +207,7 @@ namespace SilvanoCommerce.IntegrationTests
 
             var settingsA = await Client(SlugA).GetFromJsonAsync<StoreSettingsDto>("/api/store-settings");
             Assert.Equal(["hero", "videos", "spotlight", "shelves"], settingsA!.HomepageSections);
+            Assert.Equal("Events", settingsA.DropsLabel);
             Assert.Equal(productA, settingsA.SpotlightProductId);
             Assert.Equal(productA, settingsA.HeroProductId);
 
@@ -300,6 +302,83 @@ namespace SilvanoCommerce.IntegrationTests
             var withdrawn = (await ownerA.GetFromJsonAsync<List<CustomerSummaryDto>>("/api/customers"))!.Single(c => c.Email == CustomerA);
             Assert.Null(withdrawn.MarketingConsentAt);
             Assert.NotNull(withdrawn.MarketingConsentWithdrawnAt);
+        }
+
+        [Fact]
+        public async Task Drops_GroupProducts_ListTheirBuyers_AreKeptPerStore_AndDeletingOneKeepsItsProducts()
+        {
+            await StoresAsync();
+            var staff = await SignedInAsync(SlugA, StaffA);
+            var ownerA = await SignedInAsync(SlugA, OwnerA);
+            var ownerB = await SignedInAsync(SlugB, OwnerB);
+            var customer = await SignedInAsync(SlugA, CustomerA, "/api/account/login");
+
+            // A product of its own, with stock, so other tests' products are untouched.
+            var categories = (await ownerA.GetFromJsonAsync<List<SilvanoCommerce.Application.Categories.CategoryDto>>("/api/categories"))!;
+            var productResponse = await ownerA.PostAsJsonAsync("/api/products",
+                new CreateProductRequest("Summer Sessions GA", null, categories[0].Id, 200m));
+            Assert.Equal(HttpStatusCode.Created, productResponse.StatusCode);
+            var product = (await productResponse.Content.ReadFromJsonAsync<ProductDto>())!;
+            var variant = (await (await ownerA.PostAsJsonAsync($"/api/products/{product.Id}/variants",
+                new CreateVariantRequest($"DROP-{Guid.NewGuid():N}"[..20], null, null, null, 200m))).Content.ReadFromJsonAsync<ProductVariantDto>())!;
+            Assert.Equal(HttpStatusCode.OK, (await ownerA.PutAsJsonAsync($"/api/inventory/{variant.Id}", new { quantity = 50 })).StatusCode);
+
+            // Staff create the drop (the time round-trips as UTC) and put the product in it; customers can't.
+            var startsAt = new DateTime(2026, 12, 12, 18, 0, 0, DateTimeKind.Utc);
+            Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync("/api/drops", new SaveDropRequest("Nope", null, null, null))).StatusCode);
+            var created = await staff.PostAsJsonAsync("/api/drops", new SaveDropRequest("Summer Sessions", "Open-air", startsAt, "Cape Town"));
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            var drop = (await created.Content.ReadFromJsonAsync<DropDto>())!;
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.PutAsJsonAsync($"/api/drops/{drop.Id}/products", new SetDropProductsRequest([product.Id]))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await staff.PostAsJsonAsync("/api/drops", new SaveDropRequest(" ", null, null, null))).StatusCode);
+
+            // The storefront: the drop page is public, and the product's page names its drop.
+            var publicDrop = (await Client(SlugA).GetFromJsonAsync<DropDetailDto>($"/api/drops/{drop.Id}"))!;
+            Assert.Equal(startsAt, publicDrop.Drop.StartsAt!.Value.ToUniversalTime());
+            Assert.Equal(["Summer Sessions GA"], publicDrop.Products.Select(p => p.Name));
+            var productPage = (await Client(SlugA).GetFromJsonAsync<ProductDetailDto>($"/api/products/{product.Id}"))!;
+            Assert.Equal("Summer Sessions", productPage.Drop!.Name);
+            // The public list shows drops with something on sale; an empty one only shows to admins asking for all.
+            var empty = (await (await staff.PostAsJsonAsync("/api/drops", new SaveDropRequest("Nothing yet", null, null, null))).Content.ReadFromJsonAsync<DropDto>())!;
+            var publicList = (await Client(SlugA).GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!;
+            Assert.Equal(1, publicList.Single(d => d.Id == drop.Id).ProductCount);
+            Assert.DoesNotContain(publicList, d => d.Id == empty.Id);
+            Assert.Contains((await staff.GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!, d => d.Id == empty.Id);
+            Assert.DoesNotContain((await staff.GetFromJsonAsync<List<DropDto>>("/api/drops"))!, d => d.Id == empty.Id);
+
+            // Two buyers, one agrees to marketing.
+            var consenting = $"drop-yes-{Guid.NewGuid():N}"[..20] + "@example.com";
+            var notConsenting = $"drop-no-{Guid.NewGuid():N}"[..20] + "@example.com";
+            foreach (var (email, consent) in new[] { (consenting, true), (notConsenting, false) })
+            {
+                var order = await Client(SlugA).PostAsJsonAsync("/api/orders",
+                    new CreateOrderRequest("Drop Buyer", email, [new CreateOrderItemRequest(variant.Id, 2)], consent));
+                Assert.Equal(HttpStatusCode.OK, order.StatusCode);
+            }
+
+            var buyers = (await staff.GetFromJsonAsync<List<DropBuyerDto>>($"/api/drops/{drop.Id}/buyers"))!;
+            Assert.Equal(2, buyers.Count);
+            Assert.Equal(400m, buyers.Single(b => b.Email == consenting).Spent);
+            Assert.NotNull(buyers.Single(b => b.Email == consenting).MarketingConsentAt);
+
+            // The drop's marketing list: owner only, consenting buyers only.
+            Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync($"/api/drops/{drop.Id}/buyers/marketing-list")).StatusCode);
+            var csv = await (await ownerA.GetAsync($"/api/drops/{drop.Id}/buyers/marketing-list")).Content.ReadAsStringAsync();
+            Assert.Contains(consenting, csv);
+            Assert.DoesNotContain(notConsenting, csv);
+
+            // Another store sees none of it.
+            Assert.DoesNotContain((await ownerB.GetFromJsonAsync<List<DropDto>>("/api/drops?includeInactive=true"))!, d => d.Id == drop.Id);
+            Assert.DoesNotContain((await Client(SlugB).GetFromJsonAsync<List<DropDto>>("/api/drops"))!, d => d.Id == drop.Id);
+            Assert.Equal(HttpStatusCode.NotFound, (await Client(SlugB).GetAsync($"/api/drops/{drop.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.GetAsync($"/api/drops/{drop.Id}/buyers")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await ownerB.DeleteAsync($"/api/drops/{drop.Id}")).StatusCode);
+
+            // Deleting the drop keeps the product (now ungrouped) and the orders.
+            Assert.Equal(HttpStatusCode.NoContent, (await staff.DeleteAsync($"/api/drops/{drop.Id}")).StatusCode);
+            var after = (await Client(SlugA).GetFromJsonAsync<ProductDetailDto>($"/api/products/{product.Id}"))!;
+            Assert.Null(after.Drop);
+            Assert.Contains((await staff.GetFromJsonAsync<List<CustomerSummaryDto>>("/api/customers"))!, c => c.Email == consenting);
         }
 
         [Fact]

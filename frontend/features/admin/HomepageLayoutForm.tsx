@@ -21,16 +21,20 @@ export function HomepageLayoutForm({
   initialSections,
   initialSpotlightProductId,
   initialHeroProductId,
+  initialDropsLabel,
   products,
 }: {
   initialSections: string[];
   initialSpotlightProductId: string | null;
   initialHeroProductId: string | null;
+  initialDropsLabel: string;
   products: ProductOption[];
 }) {
   const store = useStore();
   const [state, formAction, pending] = useActionState<HomepageFormState, FormData>(updateHomepageAction.bind(null, store), {});
   const [shown, setShown] = useState<HomepageSection[]>(initialSections.filter(isHomepageSection));
+  // Controlled, so a refused save (React resets the form after an action) keeps what the owner typed.
+  const [dropsLabel, setDropsLabel] = useState(initialDropsLabel);
 
   const hidden = homepageSectionInfo.map((s) => s.key).filter((key) => !shown.includes(key));
   const info = (key: HomepageSection) => homepageSectionInfo.find((s) => s.key === key)!;
@@ -145,6 +149,22 @@ export function HomepageLayoutForm({
         <span className="text-xs text-ink-muted">
           The product photo shown in the hero. Only products with a photo are listed. If the product is hidden or
           its photo is removed, the hero picks another photo itself.
+        </span>
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm">
+        Name for drops
+        <input
+          name="dropsLabel"
+          value={dropsLabel}
+          onChange={(event) => setDropsLabel(event.target.value)}
+          maxLength={40}
+          placeholder="Drops"
+          className="border border-border rounded-lg px-3 py-2 bg-surface"
+        />
+        <span className="text-xs text-ink-muted">
+          What shoppers see your drops called, for example Events or Collections: the menu link, the page and the
+          homepage section. Leave blank for &quot;Drops&quot;.
         </span>
       </label>
 

@@ -80,6 +80,23 @@ is only ever opened by whoever controls the email address.
 | PUT | `/api/account/marketing-consent` | Customer | `{consent}` → `204`. Subscribe to or unsubscribe from the store's news and offers; unsubscribing records when |
 | GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
 
+## Drops — `/api/drops`
+
+A drop groups products sold together, with an optional date and place: an event and its tickets, a launch, a
+collection. A product is in at most one drop. Its buyers are everyone with a completed order (not cancelled, not
+awaiting payment) that includes one of its products.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/drops` | — | For shoppers: only drops with at least one product on sale (product and category active), upcoming soonest first, then undated by name, then past most recent first; `{id, name, description, startsAt, location, productCount, imageUrl}` where `productCount` counts products on sale and `imageUrl` is the photo of the cheapest one that has a photo. With `includeInactive=true` a store admin gets every drop (empty ones too), most recent date first, `productCount` counting all products and `imageUrl` null |
+| GET | `/api/drops/{id}` | — | `{drop, products}`: only products visible on the storefront; `includeInactive` for store admins; `404` if not this store's |
+| POST | `/api/drops` | StoreAdmin | `{name, description, startsAt, location}` → `201`. `startsAt` is UTC (a time without a zone is taken as UTC); blank optional fields become null; `400` without a name |
+| PUT | `/api/drops/{id}` | StoreAdmin | Same body; replaces the details |
+| PUT | `/api/drops/{id}/products` | StoreAdmin | `{productIds}` → `204`: exactly these become the drop's products; one in another drop moves here; `400` if an id isn't one of the store's products |
+| DELETE | `/api/drops/{id}` | StoreAdmin | Real delete → `204`. Its products and orders stay, no longer grouped |
+| GET | `/api/drops/{id}/buyers` | StoreAdmin | `{customerId, name, email, orderCount, spent, lastOrderAt, marketingConsentAt}`; `spent` counts only the drop's products |
+| GET | `/api/drops/{id}/buyers/marketing-list` | StoreOwner | The same CSV as the store's marketing list, limited to the drop's buyers who agreed |
+
 ## Customers — `/api/customers`
 
 Everyone who has ordered from or registered with the store, guests included. Viewing is for owner and staff; the
@@ -105,8 +122,8 @@ All endpoints Owner-only.
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`size`/`minLength`/`maxLength`/`maxPrice` filters (variant filters must all match the same variant); `includeInactive` honored only for Admin callers |
-| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
+| GET | `/api/products` | — | List, with `category`/`colour`/`texture`/`size`/`minLength`/`maxLength`/`maxPrice`/`drop` (a drop id) filters (variant filters must all match the same variant); each product carries its `dropId`; `includeInactive` honored only for Admin callers |
+| GET | `/api/products/{id}` | — | Detail, including active variants + resolved stock, and `drop: {id, name, startsAt, location}` when it's part of one; `404` if the product isn't visible on the storefront; `includeInactive` for Admin callers |
 | POST | `/api/products` | Admin | Create |
 | PUT | `/api/products/{id}` | Admin | Update |
 | DELETE | `/api/products/{id}` | Admin | Deactivate (soft delete — no hard deletes anywhere in this API) |
@@ -176,7 +193,7 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order), `spotlightProductId`, `heroProductId` and `contact` (the footer's contact details and social links; empty fields are null). Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
+| GET | `/api/store-settings` | — | Storefront branding/copy (store name, homepage hero text, search placeholder, AI business description), plus `homepageSections` (section keys in display order), `spotlightProductId`, `heroProductId`, `dropsLabel` (what the storefront calls drops; `"Drops"` unless renamed) and `contact` (the footer's contact details and social links; empty fields are null). Returns business-agnostic defaults, and the original homepage `["hero","categories","featured"]`, if nothing has been configured yet |
 | PUT | `/api/store-settings` | Owner | Update the text settings (every field required). Leaves the homepage layout as it is |
 | GET | `/api/store-policies` | — | The store's published policies, `[{kind, title, updatedAt}]`, in the order privacy, returns, terms (empty until the owner publishes one) |
 | GET | `/api/store-policies/{kind}` | — | `{kind, title, body, updatedAt}`. `kind` is `privacy`, `returns` or `terms`; `404` if unpublished or unknown. `body` is plain text (`## ` headings, `- ` bullets), never HTML |
@@ -184,7 +201,7 @@ Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinu
 | DELETE | `/api/store-policies/{kind}` | Owner | Unpublishes it. `204`, also when there was none |
 | GET | `/api/store-policies/{kind}/template` | Owner | `{kind, title, body}`: a South African starting point (POPIA, ECT Act cooling-off, CPA) filled in with the store's name and contact details, with `[...]` placeholders. Saves nothing |
 | PUT | `/api/store-settings/contact` | Owner | `{email, phone, whatsApp, address, instagramUrl, facebookUrl, tikTokUrl, youTubeUrl}`, all optional, replaced as a whole (a missing field is cleared); the text settings and layout are left as they are. WhatsApp needs the country code (`+27 …`). Each social link must be a page on that platform's own site (e.g. `instagram.com/name`) and is stored as https. `400` otherwise |
-| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId}`: the homepage layout, saved as a whole (a missing optional id clears it). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
+| PUT | `/api/store-settings/homepage` | Owner | `{homepageSections, spotlightProductId, heroProductId, dropsLabel}`: the homepage layout, saved as a whole (a missing optional field clears it). `dropsLabel` renames drops on the storefront (spaces tidied, at most 40 characters; blank or missing means `"Drops"`). Keys: `hero`, `categories`, `featured`, `videos`, `spotlight`, `shelves`, `drops`; at least one, no repeats; the spotlight product and the hero image product (both optional) must be this store's. The hero uses the chosen product's photo while it's visible and has one, and otherwise picks a photo itself. `400` otherwise. See [ADR-017](./decisions/ADR-017-storefront-sections-and-youtube.md) |
 
 ## Store videos — `/api/store-videos`
 

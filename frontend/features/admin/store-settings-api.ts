@@ -23,6 +23,8 @@ export interface HomepageInput {
   homepageSections: string[];
   spotlightProductId: string | null;
   heroProductId: string | null;
+  /** Blank means "Drops". */
+  dropsLabel: string;
 }
 
 /** Saves only the homepage layout; the text settings are untouched. */

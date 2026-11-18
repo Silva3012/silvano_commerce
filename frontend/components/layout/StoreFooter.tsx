@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCategories } from "@/features/categories/api";
 import { getStorePolicies } from "@/features/store-policies/api";
 import { getStoreSettings } from "@/features/store-settings/api";
+import { getDrops } from "@/features/drops/api";
 import { storePath } from "@/lib/store-path";
 import { StoreContact } from "@/types/store-settings";
 
@@ -35,10 +36,11 @@ function FooterHeading({ children }: { children: React.ReactNode }) {
  * links the owner filled in. Empty ones are hidden, and so is the whole Contact column when there are none.
  */
 export async function StoreFooter({ store }: { store: string }) {
-  const [settings, categories, policies] = await Promise.all([
+  const [settings, categories, policies, drops] = await Promise.all([
     getStoreSettings(store).catch(() => null),
     getCategories(store).catch(() => []),
     getStorePolicies(store).catch(() => []),
+    getDrops(store),
   ]);
   const storeName = settings?.storeName ?? "Store";
   const contact = settings?.contact;
@@ -65,6 +67,13 @@ export async function StoreFooter({ store }: { store: string }) {
                 All products
               </Link>
             </li>
+            {drops.length > 0 && (
+              <li>
+                <Link href={storePath(store, "/drops")} className={linkClass}>
+                  {settings?.dropsLabel ?? "Drops"}
+                </Link>
+              </li>
+            )}
             {categoryLinks.map((category) => (
               <li key={category.id}>
                 <Link href={storePath(store, `/products?category=${encodeURIComponent(category.name)}`)} className={linkClass}>

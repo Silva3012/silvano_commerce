@@ -7,5 +7,7 @@ namespace SilvanoCommerce.Application.Settings;
 public record UpdateHomepageRequest(
     List<string>? HomepageSections,
     Guid? SpotlightProductId,
-    Guid? HeroProductId = null
+    Guid? HeroProductId = null,
+    /// <summary>What shoppers see drops called; blank means "Drops".</summary>
+    string? DropsLabel = null
 );

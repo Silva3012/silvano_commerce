@@ -1,3 +1,5 @@
+import type { ProductDrop } from "./drop";
+
 export interface Product {
     id: string;
     name: string;
@@ -8,6 +10,8 @@ export interface Product {
     isActive: boolean;
     imageUrl: string | null;
     isAvailable: boolean;
+    /** The drop it's part of, if any. */
+    dropId?: string | null;
 }
 
 export interface ProductFilters {
@@ -33,4 +37,5 @@ export interface ProductVariant {
 
 export interface ProductDetail extends Product {
     variants: ProductVariant[];
+    drop?: ProductDrop | null;
 }

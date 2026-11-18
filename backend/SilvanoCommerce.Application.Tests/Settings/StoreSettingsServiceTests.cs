@@ -147,6 +147,24 @@ namespace SilvanoCommerce.Application.Tests.Settings
         }
 
         [Fact]
+        public async Task UpdateHomepageAsync_RenamesDrops_TidyingSpaces_AndBlankGoesBackToTheDefault()
+        {
+            var sut = new StoreSettingsService(CreateContext());
+            Assert.Equal("Drops", (await sut.GetAsync()).DropsLabel);
+
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero", "drops"], null, null, "  Upcoming   events "));
+            Assert.Equal("Upcoming events", (await sut.GetAsync()).DropsLabel);
+
+            // The layout is saved as a whole: leaving the name out goes back to "Drops".
+            await sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero", "drops"], null));
+            Assert.Equal("Drops", (await sut.GetAsync()).DropsLabel);
+
+            var tooLong = new string('x', HomepageSections.MaxDropsLabelLength + 1);
+            await Assert.ThrowsAsync<ValidationException>(() =>
+                sut.UpdateHomepageAsync(new UpdateHomepageRequest(["hero"], null, null, tooLong)));
+        }
+
+        [Fact]
         public async Task UpdateHomepageAsync_SavesTheHeroProduct_AndLeavingItOutClearsIt()
         {
             var dbContext = CreateContext();

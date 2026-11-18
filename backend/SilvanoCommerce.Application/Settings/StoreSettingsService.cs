@@ -19,7 +19,8 @@ namespace SilvanoCommerce.Application.Settings
             HomepageSections: HomepageSections.Default,
             SpotlightProductId: null,
             HeroProductId: null,
-            Contact: StoreContactDetails.Empty);
+            Contact: StoreContactDetails.Empty,
+            DropsLabel: HomepageSections.DefaultDropsLabel);
 
         public async Task<StoreSettingsDto> GetAsync(CancellationToken cancellationToken = default)
         {
@@ -70,6 +71,11 @@ namespace SilvanoCommerce.Application.Settings
                 && !await dbContext.Products.AnyAsync(p => p.Id == heroId, cancellationToken))
                 throw new ValidationException("The hero image product was not found.");
 
+            // Spaces tidied; blank (or the default spelled out) goes back to the default, so it follows any future change.
+            var dropsLabel = string.Join(' ', (request.DropsLabel ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (dropsLabel.Length > HomepageSections.MaxDropsLabelLength)
+                throw new ValidationException($"The name for drops can be at most {HomepageSections.MaxDropsLabelLength} characters.");
+
             var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
             if (settings is null)
             {
@@ -80,6 +86,7 @@ namespace SilvanoCommerce.Application.Settings
             settings.HomepageSections = sections;
             settings.SpotlightProductId = request.SpotlightProductId;
             settings.HeroProductId = request.HeroProductId;
+            settings.DropsLabel = dropsLabel.Length == 0 || dropsLabel == HomepageSections.DefaultDropsLabel ? null : dropsLabel;
             settings.UpdatedAt = DateTime.UtcNow;
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -149,6 +156,7 @@ namespace SilvanoCommerce.Application.Settings
             s.HeroProductId,
             new StoreContactDetails(
                 s.ContactEmail, s.ContactPhone, s.WhatsAppNumber, s.Address,
-                s.InstagramUrl, s.FacebookUrl, s.TikTokUrl, s.YouTubeUrl));
+                s.InstagramUrl, s.FacebookUrl, s.TikTokUrl, s.YouTubeUrl),
+            s.DropsLabel ?? HomepageSections.DefaultDropsLabel);
     }
 }

@@ -135,9 +135,10 @@ for (const item of catalogue.products) {
 }
 
 // 5. Homepage layout (optional): which sections show, in order, plus the spotlight product and the product whose
-//    photo the hero shows (both by name). The layout is saved as a whole, so leaving one out clears it.
+//    photo the hero shows (both by name), and what the store calls drops. The layout is saved as a whole, so leaving
+//    one out clears it.
 if (catalogue.homepage) {
-  const { sections, spotlightProduct, heroProduct } = catalogue.homepage;
+  const { sections, spotlightProduct, heroProduct, dropsLabel } = catalogue.homepage;
   const productIdByName = (name, what) => {
     if (!name) return null;
     const id = productIds.get(name.toLowerCase())
@@ -147,8 +148,12 @@ if (catalogue.homepage) {
   };
   const spotlightProductId = productIdByName(spotlightProduct, "Spotlight");
   const heroProductId = productIdByName(heroProduct, "Hero image");
-  await api("PUT", "/api/store-settings/homepage", { homepageSections: sections, spotlightProductId, heroProductId });
-  const extras = [spotlightProduct && `spotlight: ${spotlightProduct}`, heroProduct && `hero image: ${heroProduct}`].filter(Boolean);
+  await api("PUT", "/api/store-settings/homepage", { homepageSections: sections, spotlightProductId, heroProductId, dropsLabel: dropsLabel ?? "" });
+  const extras = [
+    spotlightProduct && `spotlight: ${spotlightProduct}`,
+    heroProduct && `hero image: ${heroProduct}`,
+    dropsLabel && `drops called: ${dropsLabel}`,
+  ].filter(Boolean);
   console.log(`Homepage layout set: ${sections.join(", ")}${extras.length ? ` (${extras.join("; ")})` : ""}.`);
 }
 

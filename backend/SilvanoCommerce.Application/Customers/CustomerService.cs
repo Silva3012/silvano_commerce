@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Orders;
@@ -68,7 +66,7 @@ public class CustomerService(IAppDbContext dbContext, OrderService orders)
     /// <summary>
     /// A CSV of the customers who agreed to marketing (name, email, when they agreed), for the owner to use in a mailing
     /// tool. Only consenting customers are ever included. Cells that a spreadsheet would treat as a formula are
-    /// prefixed with an apostrophe, so a customer's name can't run anything when the file is opened.
+    /// neutralised (<see cref="MarketingListCsv"/>).
     /// </summary>
     public async Task<string> ExportMarketingListAsync(CancellationToken cancellationToken = default)
     {
@@ -78,16 +76,7 @@ public class CustomerService(IAppDbContext dbContext, OrderService orders)
             .Select(c => new { c.Name, c.Email, c.MarketingConsentAt })
             .ToListAsync(cancellationToken);
 
-        var csv = new StringBuilder();
-        csv.Append("Name,Email,Consent given (UTC)\r\n");
-        foreach (var row in rows)
-        {
-            csv.Append(Cell(row.Name)).Append(',')
-               .Append(Cell(row.Email)).Append(',')
-               .Append(Cell(row.MarketingConsentAt!.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))
-               .Append("\r\n");
-        }
-        return csv.ToString();
+        return MarketingListCsv.Build(rows.Select(r => new MarketingListRow(r.Name, r.Email, r.MarketingConsentAt!.Value)));
     }
 
     private static IQueryable<CustomerSummaryDto> Summaries(IQueryable<Customer> customers) =>
@@ -104,14 +93,4 @@ public class CustomerService(IAppDbContext dbContext, OrderService orders)
             c.CreatedAt,
             c.MarketingConsentAt,
             c.MarketingConsentWithdrawnAt));
-
-    /// <summary>A CSV cell: quoted, quotes doubled, and a leading = + - @ (or tab/return) neutralised.</summary>
-    internal static string Cell(string value)
-    {
-        if (value.Length > 0 && "=+-@\t\r".Contains(value[0]))
-        {
-            value = "'" + value;
-        }
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
-    }
 }

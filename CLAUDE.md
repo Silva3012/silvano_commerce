@@ -750,6 +750,47 @@ scanning/sales, event dates/venues, seating and attendees: tickets are ordinary 
   export), Playwright `customers.spec.ts` (checkbox starts unticked, list/filter/search/detail, real CSV download).
   Totals: 329 unit + 75 integration + 12 e2e.
 
+**Post-customers: drops** (branch `feat/drops`) — the "group sales, then reach those buyers" step, decided with the
+user as a generic **Drop** (not an events-only `Event`): a named group of products with an optional date and place
+(an event and its tickets, a launch, a collection). Grouping + audience only; sending emails is the next slice.
+- `Drop` (store-owned: Name 200, Description 2000, `StartsAt` UTC nullable, Location 200), `Product.DropId` (nullable,
+  at most one drop, FK `SetNull`); migration `AddDrops`.
+- `DropService` (`Application/Drops/`): list, get (visible products only unless an admin asks; reuses
+  `ProductService` through the new `ProductFilter.DropId`, also `GET /api/products?drop=`), create/update (zoneless time
+  taken as UTC), real delete (products and orders stay, ungrouped), `SetProductsAsync` (exactly these products; moves
+  one from another drop), buyers (completed orders, i.e. not Cancelled and not AwaitingPayment, with a drop product;
+  `Spent` counts only the drop's products) and the drop's marketing list CSV. `MarketingListCsv` (Application/Customers)
+  now builds both CSVs. `ProductDto` gained `DropId`, `ProductDetailDto` gained `Drop`.
+- Products are added to a drop from the drop's page (`PUT /api/drops/{id}/products`), not from the product form, so
+  `seed.mjs` (which updates products by name) can never clear a product's drop.
+- `/api/drops`: create/update/products/delete/buyers `StoreAdmin`, `GET {id}` public, buyers marketing list `StoreOwner`.
+  The list is public (`ListVisibleAsync`: only drops with a product on sale, upcoming soonest first, then undated, then
+  past; `ProductCount` counts products on sale, `ImageUrl` = cheapest one's photo); admins get every drop with
+  `includeInactive=true` (`ListAsync`). `DropService` takes an optional `TimeProvider`.
+- Frontend: `/admin/drops` (list + create), `/admin/drops/[id]` (details, product checklist with "In <other drop>",
+  buyers table, owner CSV via route handler, delete with confirm), public `/s/[store]/drops/[id]`, "Part of <drop> ·
+  date · place" on the product page. Shoppers find drops through a `/s/[store]/drops` page (`DropCard` with a date
+  tile, "Past" badge for past ones), a "Drops" link in the header (desktop and mobile) and the footer's Shop column,
+  both shown only while the store has a drop with something on sale, and a new `drops` homepage section (next 3,
+  "View all"), also added to the "Events & media" preset. The owner can rename drops for shoppers ("Events",
+  "Collections"): `StoreSettings.DropsLabel` (nullable, max 40, migration `AddDropsLabel`; null = "Drops"), saved with
+  the homepage layout (`UpdateHomepageRequest.DropsLabel`, "Name for drops" in the layout form, controlled so a refused
+  save keeps it) and used by the header/footer links, the drops page heading and title, and the homepage section.
+  URLs stay `/drops` and admin keeps saying drops. `seed.mjs` takes `homepage.dropsLabel`; the events demo uses
+  "Events". Dates are entered and shown in South African time (`lib/drop-time.ts`, fixed
+  +02:00; SA has no daylight saving). `DropForm` keeps typed values on a refused save (values + `attempt` key).
+- E2E helpers `e2e/helpers/store.ts` (`openStoreWithProduct`, `guestOrder`) now shared by `customers.spec.ts` and the new
+  `drops.spec.ts`. Flake fixed there: `guestOrder` waited for any "test order" text, which the checkout note matches
+  before the order is placed; it now waits for the confirmation line.
+- Local gotcha: Azurite has no volume, so `docker compose down` deletes uploaded photos while Postgres keeps the URLs
+  (403s). Re-upload with `seed.mjs --replace-images`.
+- Tests: 8 unit (`DropServiceTests`, incl. the public list's visibility/order and its photo), 1 integration
+  (permissions, public list hides an empty drop, public page, product detail drop, buyers + spent, owner-only CSV,
+  store isolation, delete keeps product), Playwright `drops.spec.ts` (no Drops link while empty, then header → Drops →
+  card → drop → product, then renaming to "Events" through the settings form). Mutation-checked (dropping the
+  cancelled-order rule fails the buyers test). Screenshots reviewed (admin detail, public drop page, product page,
+  mobile without sideways scroll, drops page, homepage drops section). Totals: 338 unit + 76 integration + 13 e2e.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

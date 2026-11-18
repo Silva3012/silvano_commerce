@@ -4,18 +4,22 @@ import { CartBadge } from "@/features/cart/CartBadge";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { MoreMenu } from "@/components/layout/MoreMenu";
 import { getStoreSettings } from "@/features/store-settings/api";
+import { getDrops } from "@/features/drops/api";
 import { storePath } from "@/lib/store-path";
 import { CustomerProfile } from "@/types/customer";
 
 const MAX_INLINE_CATEGORIES = 3;
 
 export async function Header({ store, customer }: { store: string; customer: CustomerProfile | null }) {
-  const [categories, settings] = await Promise.all([
+  const [categories, settings, drops] = await Promise.all([
     getCategories(store).catch(() => []),
     getStoreSettings(store).catch(() => null),
+    getDrops(store),
   ]);
 
   const allProducts = { href: storePath(store, "/products"), label: "All products" };
+  // Only when there's a drop with something on sale, so stores that don't use drops never see the link.
+  const shopLinks = drops.length > 0 ? [allProducts, { href: storePath(store, "/drops"), label: settings?.dropsLabel ?? "Drops" }] : [allProducts];
   // Sorted so which categories land inline vs. under "More" is stable - the API doesn't guarantee an order.
   const categoryLinks = [...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat) => ({
     href: storePath(store, `/products?category=${encodeURIComponent(cat.name)}`),
@@ -40,7 +44,7 @@ export async function Header({ store, customer }: { store: string; customer: Cus
         </Link>
 
         <nav className="hidden lg:flex items-center gap-7 min-w-0">
-          {[allProducts, ...inlineCategories].map((link) => (
+          {[...shopLinks, ...inlineCategories].map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -93,7 +97,7 @@ export async function Header({ store, customer }: { store: string; customer: Cus
 
           <MobileNav
             links={[
-              allProducts,
+              ...shopLinks,
               ...categoryLinks,
               customer
                 ? { href: storePath(store, "/account"), label: "My account" }

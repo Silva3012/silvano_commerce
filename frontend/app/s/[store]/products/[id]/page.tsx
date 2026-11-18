@@ -7,6 +7,7 @@ import { VariantSelector } from "@/features/products/VariantSelector";
 import { storePath } from "@/lib/store-path";
 import { sortVariants } from "@/features/products/variant-order";
 import { ProductImage } from "@/components/ProductImage";
+import { formatDropDate } from "@/lib/drop-time";
 
 export default async function ProductDetailPage({ params }: PageProps<"/s/[store]/products/[id]">) {
   const { store, id } = await params;
@@ -59,6 +60,16 @@ export default async function ProductDetailPage({ params }: PageProps<"/s/[store
             {product.categoryName}
           </span>
           <h1 className="font-display text-3xl font-medium">{product.name}</h1>
+          {product.drop && (
+            <p className="text-sm text-ink-muted">
+              Part of{" "}
+              <Link href={storePath(store, `/drops/${product.drop.id}`)} className="text-ink underline">
+                {product.drop.name}
+              </Link>
+              {product.drop.startsAt && ` · ${formatDropDate(product.drop.startsAt)}`}
+              {product.drop.location && ` · ${product.drop.location}`}
+            </p>
+          )}
           {product.description && (
             <p className="text-ink-muted text-[15px] leading-relaxed">{product.description}</p>
           )}
