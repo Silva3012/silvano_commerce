@@ -97,6 +97,30 @@ awaiting payment) that includes one of its products.
 | GET | `/api/drops/{id}/buyers` | StoreAdmin | `{customerId, name, email, orderCount, spent, lastOrderAt, marketingConsentAt}`; `spent` counts only the drop's products |
 | GET | `/api/drops/{id}/buyers/marketing-list` | StoreOwner | The same CSV as the store's marketing list, limited to the drop's buyers who agreed |
 
+## Marketing emails — `/api/marketing-emails`
+
+The owner's emails to customers who agreed to news and offers (ADR-018). Recipients are fixed when an email is sent
+and a background worker sends to them gradually; each copy has its reader's own unsubscribe link. All routes are
+**StoreOwner**.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/marketing-emails` | Newest first: `{id, subject, body, audience, dropId, dropName, createdAt, total, sent, waiting, skipped, failed}`. `audience` is `AllSubscribers` or `DropBuyers`; `waiting` includes copies being sent now; `skipped` are people who unsubscribed before their copy went |
+| GET | `/api/marketing-emails/{id}` | One email; `404` if not this store's |
+| GET | `/api/marketing-emails/audience?audience=&dropId=` | `{count, remainingToday}`: how many people the audience reaches now, and how many more the store can email in the next 24 hours |
+| POST | `/api/marketing-emails/test` | `{audience, dropId, subject, body}` → `204`: one copy to the signed-in owner now, subject prefixed `[Test]`; nothing recorded. `503` if the email provider refuses |
+| POST | `/api/marketing-emails` | Same body → `201` with the email. `400` for a blank or too long subject (150) or body (5000), an unknown audience or drop, nobody in the audience, or going over the daily limit (`Marketing:MaxRecipientsPerStorePerDay`, default 200) |
+
+## Unsubscribe — `/api/unsubscribe`
+
+Public; the token in each marketing email names the store and the customer.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/unsubscribe?token=` | `{storeName, maskedEmail, subscribed}` for the confirm page; `404` for a token that isn't valid for this store |
+| POST | `/api/unsubscribe` | `{token}` → `204`: withdraws the customer's marketing consent (fine to repeat); `404` as above |
+| POST | `/api/unsubscribe/one-click?token=` | RFC 8058 one-click target from the `List-Unsubscribe` header → `200`. **No `X-Store` needed** (exempt in the tenant middleware): the token names the store |
+
 ## Customers — `/api/customers`
 
 Everyone who has ordered from or registered with the store, guests included. Viewing is for owner and staff; the

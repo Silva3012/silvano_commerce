@@ -28,6 +28,14 @@ public class AzureCommunicationEmailSender : IEmailSender
             senderAddress: _options.FromAddress,
             recipientAddress: message.To,
             content: new EmailContent(message.Subject) { PlainText = message.TextBody, Html = message.HtmlBody });
+        if (message.ReplyTo is not null)
+        {
+            email.ReplyTo.Add(new EmailAddress(message.ReplyTo));
+        }
+        foreach (var (name, value) in message.Headers ?? new Dictionary<string, string>())
+        {
+            email.Headers.Add(name, value);
+        }
 
         try
         {

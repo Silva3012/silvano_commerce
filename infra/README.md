@@ -226,6 +226,29 @@ Azure emails the address once to say it was added to the action group. Alerts co
 (or set it to `none`) and redeploy to stop creating them; rules created by earlier deployments
 stay until deleted in the portal (Monitor → Alerts → Alert rules).
 
+## Marketing email
+
+Store owners can email customers who agreed to news and offers (ADR-018). A background worker in the API sends
+gradually, so nothing needs setting up for the beta. All settings are optional environment variables on the API:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Marketing__TickSeconds` | 30 | Seconds between sending rounds |
+| `Marketing__SendsPerTick` | 5 | Copies per store per round (about 10 a minute) |
+| `Marketing__MaxRecipientsPerStorePerDay` | 200 | People one store can email in any 24 hours |
+
+The defaults suit the **Azure-managed sending domain**, which has Azure's lowest limits. Before a store sends real
+volume:
+
+1. Add a custom domain to the Email Communication Service, verify it (SPF, DKIM, DMARC) and switch
+   `Email__FromAddress` to it.
+2. Request a sending quota increase (Azure support ticket, quota type "Azure Communication Services Email: Sending
+   Limits"). Increase volume gradually over a few weeks, as Microsoft recommends for new senders.
+3. Raise `Marketing__SendsPerTick` and `Marketing__MaxRecipientsPerStorePerDay` to match the new limits.
+
+Over-limit sends are refused by Azure and retried by the worker (after 1, 5, 15 and 60 minutes), so a low limit slows
+emails down rather than losing them.
+
 ## Payments (beta: PayFast sandbox)
 
 Each store connects its own PayFast sandbox account (or PayFast's public test merchant) in its admin, under

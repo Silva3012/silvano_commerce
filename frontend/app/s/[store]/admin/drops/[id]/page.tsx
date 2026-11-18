@@ -84,12 +84,20 @@ export default async function AdminDropPage({ params, searchParams }: PageProps<
         <div className="flex flex-wrap items-end justify-between gap-4 mb-1">
           <h2 className="font-medium">Buyers</h2>
           {admin.role === "Owner" && consenting > 0 && (
-            <a
-              href={storePath(store, `/admin/drops/${drop.id}/marketing-list`)}
-              className="border border-border rounded-lg px-4 py-2 text-sm font-medium hover:border-ink"
-            >
-              Download marketing list (CSV)
-            </a>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href={storePath(store, `/admin/marketing/new?drop=${drop.id}`)}
+                className="bg-ink text-white rounded-lg px-4 py-2 text-sm font-semibold"
+              >
+                Email these buyers
+              </Link>
+              <a
+                href={storePath(store, `/admin/drops/${drop.id}/marketing-list`)}
+                className="border border-border rounded-lg px-4 py-2 text-sm font-medium hover:border-ink"
+              >
+                Download marketing list (CSV)
+              </a>
+            </div>
           )}
         </div>
         <p className="text-sm text-ink-muted mb-3 max-w-2xl">

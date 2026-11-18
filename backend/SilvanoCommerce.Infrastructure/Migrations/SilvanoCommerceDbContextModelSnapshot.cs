@@ -177,6 +177,112 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.ToTable("Inventories");
                 });
 
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DropId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DropName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("SentByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DropId");
+
+                    b.HasIndex("StoreId", "CreatedAt");
+
+                    b.ToTable("MarketingEmails");
+                });
+
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmailRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("MarketingEmailId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("MarketingEmailId");
+
+                    b.HasIndex("StoreId");
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("MarketingEmailRecipients");
+                });
+
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.OneTimeToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -718,6 +824,43 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmail", b =>
+                {
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Drop", null)
+                        .WithMany()
+                        .HasForeignKey("DropId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmailRecipient", b =>
+                {
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SilvanoCommerce.Domain.Entities.MarketingEmail", "MarketingEmail")
+                        .WithMany("Recipients")
+                        .HasForeignKey("MarketingEmailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MarketingEmail");
+                });
+
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.OneTimeToken", b =>
                 {
                     b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
@@ -868,6 +1011,11 @@ namespace SilvanoCommerce.Infrastructure.Migrations
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Drop", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmail", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.Order", b =>
