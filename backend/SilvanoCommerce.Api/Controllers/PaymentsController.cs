@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Api.Payments;
 using SilvanoCommerce.Application.Payments;
 using SilvanoCommerce.Infrastructure.Payments;
@@ -31,7 +32,15 @@ namespace SilvanoCommerce.Api.Controllers
             {
                 return NotFound();
             }
-            await payments.ReleaseUnpaidAsync(id, cancellationToken);
+            try
+            {
+                await payments.ReleaseUnpaidAsync(id, cancellationToken);
+            }
+            catch (StockConflictException ex)
+            {
+                // Only when its stock stayed busy through every retry; the unpaid-order job releases it later anyway.
+                return Conflict(ex.Message);
+            }
             return NoContent();
         }
     }

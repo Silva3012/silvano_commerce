@@ -64,6 +64,8 @@ namespace SilvanoCommerce.Infrastructure.Persistence
             modelBuilder.Entity<T>().HasQueryFilter(e => e.StoreId == CurrentStoreId);
         }
 
+        public void ClearChangeTracker() => ChangeTracker.Clear();
+
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             ApplyStoreScope();

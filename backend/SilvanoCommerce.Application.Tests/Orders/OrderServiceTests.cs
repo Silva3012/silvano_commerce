@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Domain.Entities;
 using Xunit;
@@ -127,7 +128,8 @@ namespace SilvanoCommerce.Application.Tests.Orders
             var sut = new OrderService(dbContext);
             var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 5)]);
 
-            await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<StockConflictException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
+            Assert.Equal("Sorry, only 2 of Straight Bundle (14\") left.", ex.Message);
 
             var unchangedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
             Assert.Equal(2, unchangedVariant.Inventory!.Quantity);
@@ -296,7 +298,8 @@ namespace SilvanoCommerce.Application.Tests.Orders
             trackedVariant.Inventory!.Quantity = 0;
             await dbContext.SaveChangesAsync();
 
-            await Assert.ThrowsAsync<ValidationException>(() => sut.UpdateOrderStatusAsync(order.Id, "Pending", CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<StockConflictException>(() => sut.UpdateOrderStatusAsync(order.Id, "Pending", CancellationToken.None));
+            Assert.Contains("has 0 left and the order needs 3", ex.Message);
 
             var unchangedVariant = await dbContext.ProductVariants.Include(v => v.Inventory).SingleAsync(v => v.Id == variant.Id);
             Assert.Equal(0, unchangedVariant.Inventory!.Quantity);

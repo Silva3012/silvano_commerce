@@ -6,8 +6,9 @@ import { storePath } from "@/lib/store-path";
 
 const LOW_STOCK_THRESHOLD = 5;
 
-export default async function AdminInventoryPage({ params }: PageProps<"/s/[store]/admin/inventory">) {
+export default async function AdminInventoryPage({ params, searchParams }: PageProps<"/s/[store]/admin/inventory">) {
   const { store } = await params;
+  const { error } = await searchParams;
   const session = await requireAdminToken(store);
   const inventory = await getAdminInventory(session);
 
@@ -15,6 +16,11 @@ export default async function AdminInventoryPage({ params }: PageProps<"/s/[stor
     <main className="max-w-5xl mx-auto px-8 py-12">
       <BackLink href={storePath(store, "/admin")} label="Admin" />
       <h1 className="text-2xl font-semibold mb-6">Inventory</h1>
+      {typeof error === "string" && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {error}
+        </p>
+      )}
 
       <div className="divide-y border rounded-lg">
         {inventory.map((row) => (

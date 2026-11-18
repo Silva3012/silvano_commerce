@@ -25,5 +25,7 @@ namespace SilvanoCommerce.Application.Tests
         public DbSet<Drop> Drops => Set<Drop>();
         public DbSet<MarketingEmail> MarketingEmails => Set<MarketingEmail>();
         public DbSet<MarketingEmailRecipient> MarketingEmailRecipients => Set<MarketingEmailRecipient>();
+
+        public void ClearChangeTracker() => ChangeTracker.Clear();
     }
 }

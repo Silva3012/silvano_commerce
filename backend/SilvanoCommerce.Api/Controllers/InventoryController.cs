@@ -28,6 +28,10 @@ namespace SilvanoCommerce.Api.Controllers
             {
                 return NotFound();
             }
+            catch (StockConflictException ex)
+            {
+                return Conflict(ex.Message);
+            }
             catch (ValidationException ex)
             {
                 return BadRequest(ex.Message);
