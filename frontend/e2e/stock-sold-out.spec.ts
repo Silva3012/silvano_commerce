@@ -11,6 +11,8 @@ test("checkout says an item just sold out and keeps the cart", async ({ page }) 
   await shopper.goto(`/s/${slug}/products/${productId}`);
   await shopper.getByRole("button", { name: "Add to cart" }).click();
   await shopper.locator("header").getByRole("link", { name: /Cart/ }).click();
+  // Wait for the cart page itself: the product page's heading also reads "Festival Wristband".
+  await expect(shopper).toHaveURL(new RegExp(`/s/${slug}/cart$`));
   await expect(shopper.getByText("Festival Wristband", { exact: true })).toBeVisible();
 
   // Meanwhile the last of it goes (the owner, still signed in, sets it to 0 on the inventory page).

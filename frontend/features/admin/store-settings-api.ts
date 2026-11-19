@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { AdminSession } from "@/types/auth";
-import { StoreContact, StoreSettings, StoreSettingsText } from "@/types/store-settings";
+import { StoreContact, StoreFulfilment, StoreSettings, StoreSettingsText } from "@/types/store-settings";
 
 export function updateStoreSettings(session: AdminSession, input: StoreSettingsText): Promise<StoreSettings> {
   return apiFetch<StoreSettings>(session.store, "/api/store-settings", {
@@ -30,6 +30,14 @@ export interface HomepageInput {
 /** Saves only the homepage layout; the text settings are untouched. */
 export function updateHomepage(session: AdminSession, input: HomepageInput): Promise<StoreSettings> {
   return apiFetch<StoreSettings>(session.store, "/api/store-settings/homepage", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${session.token}` },
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateStoreFulfilment(session: AdminSession, input: StoreFulfilment): Promise<StoreSettings> {
+  return apiFetch<StoreSettings>(session.store, "/api/store-settings/fulfilment", {
     method: "PUT",
     headers: { Authorization: `Bearer ${session.token}` },
     body: JSON.stringify(input),

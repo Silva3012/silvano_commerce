@@ -42,6 +42,14 @@ namespace SilvanoCommerce.Domain.Entities
         public string? TikTokUrl { get; set; }
         public string? YouTubeUrl { get; set; }
 
+        // How shoppers can get their orders: the store arranges collection and delivery itself. At least one stays on.
+        public bool OffersCollection { get; set; } = true;
+        public bool OffersDelivery { get; set; } = true;
+        /// <summary>Where and when to collect, shown at checkout and in the confirmation email. Optional.</summary>
+        public string? CollectionDetails { get; set; }
+        /// <summary>What to expect from delivery (areas, timing, how the store gets in touch). Optional.</summary>
+        public string? DeliveryDetails { get; set; }
+
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     }
 }

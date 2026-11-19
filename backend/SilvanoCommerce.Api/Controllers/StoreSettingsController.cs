@@ -48,6 +48,24 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
+        /// <summary>
+        /// Collection and delivery: which ways the store offers (at least one) and what checkout says about each, replaced
+        /// as a whole. Separate, like contact details, so the other settings forms never reset it.
+        /// </summary>
+        [Authorize(Policy = Policies.StoreOwner)]
+        [HttpPut("fulfilment")]
+        public async Task<ActionResult<StoreSettingsDto>> UpdateFulfilment(StoreFulfilmentSettings request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await storeSettingsService.UpdateFulfilmentAsync(request, cancellationToken));
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>The homepage layout (sections in order, spotlight product). Separate from the text settings above.</summary>
         [Authorize(Policy = Policies.StoreOwner)]
         [HttpPut("homepage")]

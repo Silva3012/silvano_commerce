@@ -87,7 +87,7 @@ off `develop`, Domain → Persistence → Application → API → Frontend → T
   out"), stock never goes negative, and the same protection applies to un-cancelling an order
   (`OrderService.UpdateOrderStatusAsync`). Proven by an integration test that fires concurrent orders at real
   Postgres for the last unit.
-- **G2 Delivery details** (no fees, no courier logic — owners arrange and pay for their own delivery and packaging) —
+- ✅ **G2 Delivery details** (done, branch `feat/delivery-details`; see the state entry at the end of this file) (no fees, no courier logic — owners arrange and pay for their own delivery and packaging) —
   at checkout the shopper chooses Collect or Deliver to me. Deliver requires an address (simple SA address fields);
   both allow an optional note (e.g. a preferred Pudo locker). Stored on the order, shown in admin order detail,
   order emails and the owner alert. Checkout copy makes clear the store will arrange delivery. `Order.TotalAmount`
@@ -913,6 +913,57 @@ automatic drop button and a test send first.
 - Known, unchanged: two orders with a **new** email at the same moment can collide on the customers' unique email
   index (500); the admin stock form saves the number shown when the page loaded (the 409 covers only a clash inside
   the save).
+
+**Pre-tester G2 — delivery details, complete** (branch `feat/delivery-details`):
+- Domain: `FulfilmentMethod { Collection, Delivery }` and `DeliveryAddress` (Line1, Line2?, Suburb, City, Province,
+  PostalCode) in `Domain/Entities/Fulfilment.cs`; `Order` gains `FulfilmentMethod?` (null = placed before shoppers
+  could choose), `DeliveryAddress?` (owned type: `DeliveryAddress_*` columns on Orders, no table) and
+  `FulfilmentNote` (500). `StoreSettings` gains `OffersCollection` / `OffersDelivery` (both true, also for existing
+  stores: the migration's defaults were edited to `true`) and `CollectionDetails` / `DeliveryDetails` (300).
+  Migration `AddDeliveryDetails`. The unit tests' `TestDbContext` declares `OwnsOne` too (it doesn't load
+  Infrastructure configurations; without it every InMemory test failed on "DeliveryAddress requires a key").
+- Application: `Orders/OrderFulfilment.cs`: `FulfilmentRequest`, `DeliveryAddressDto`, `OrderFulfilmentDto`, and
+  `FulfilmentRules.Resolve`:
+  - Without a method, the order is for collection when the store offers it, else 400 "Choose how to get your order."
+    This was option (a), chosen by the user, so the ~40 existing API callers and tests keep working.
+  - A method the store doesn't offer gives a 400.
+  - Delivery needs a full address: one of the 9 provinces (any case, stored canonically), a 4-digit postal code, and a
+    400 naming the missing field.
+  - Collection drops any address sent.
+  - Texts are tidied.
+  - It is checked before stock, so a bad address never reads as "sold out".
+  - `CreateOrderRequest.Fulfilment` and `OrderDto.Fulfilment` are both optional and last.
+  - `Settings/StoreFulfilmentSettings` is both the DTO part and the request: at least one method, texts tidied.
+    `StoreSettingsService.UpdateFulfilmentAsync`.
+  - `OrderEmails`: "Delivery to: …" plus "{store} will arrange delivery…" (shopper) / "You arrange this delivery: no
+    delivery fee was added" (owner); collection shows the owner's collection details, else the contact address, else
+    "will let you know where and when"; the note as "Your note:" / "Note from the shopper:". Totals are unchanged.
+- API: `PUT /api/store-settings/fulfilment` (Owner; separate from the text, contact and homepage PUTs).
+- Frontend:
+  - `features/checkout/FulfilmentFields.tsx` on the cart's checkout form: Collect / Deliver to me radios, or one line
+    of text when only one is offered.
+  - Address fields: a province select and a 4-digit postal code. Copy: "No delivery fee is added to your order."
+  - An optional note.
+  - The cart reads `GET /api/store-settings` client-side for the offers and the contact address. The confirmation
+    shows how the order arrives.
+  - Admin order page: a "Deliver to" / "Collection" section with the note. The orders list shows a Deliver/Collect badge.
+  - `StoreFulfilmentForm` under store settings ("Collection and delivery"), keeping values on a refused save.
+  - The tester guide mentions delivery, and its "no delivery yet" limitation was reworded.
+- Not done from the plan: the PayFast "complete" page doesn't show the method (it only has the order's payment
+  status). The email and the admin order page do.
+- Tests: 22 unit (`Orders/FulfilmentTests`: default to collection, refused without collection, address tidied and
+  stored, each missing or invalid field, no address, collection ignores the address, methods not offered or unknown,
+  note too long, settings default, save and keep the rest, at least one, length, emails for delivery, collection,
+  and older orders, with the note encoded in HTML); 1 integration (`DeliveryDetailsTests`: public settings, delivery
+  round trip on Postgres, owner-only settings with staff 403 and anonymous 401, both off 400, delivery refused once
+  switched off with no stock taken, collection stores no address); Playwright `delivery.spec.ts`. Two locator fixes
+  in specs: `getByRole("alert")` also matches Next's route announcer (use the text), and `stock-sold-out.spec.ts` now
+  waits for the cart URL (the product page heading has the same name). Totals: 379 unit + 85 integration + 16 e2e,
+  all passing on rebuilt images (3 clean full runs).
+- Known: `storefront-videos.spec.ts` is intermittent. It failed in 2 of 5 full runs that weren't rate limited, passed
+  when run on its own, and passed in the last two full runs. Its error wasn't captured; G2 doesn't touch videos. Back-to-back full e2e runs hit the dev signup limit (restart the API).
+- Local gotcha: a background `docker compose build` was cut off when the session ended, leaving the API image 22 hours
+  old. Check `docker image ls` ages and that a new endpoint answers 401, not 404, before running e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

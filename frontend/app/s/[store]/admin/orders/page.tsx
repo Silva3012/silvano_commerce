@@ -28,6 +28,11 @@ export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/
               <p className="text-sm text-gray-500">{order.customerEmail}</p>
             </div>
             <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />
+            {order.fulfilment && (
+              <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">
+                {order.fulfilment.method === "Delivery" ? "Deliver" : "Collect"}
+              </span>
+            )}
             <span className="text-xs border rounded px-1.5 py-0.5">{order.status}</span>
             <p className="text-sm text-gray-500 w-32">
               {new Date(order.createdAt).toLocaleDateString()}

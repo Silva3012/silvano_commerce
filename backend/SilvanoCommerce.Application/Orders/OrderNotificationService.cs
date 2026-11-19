@@ -29,7 +29,9 @@ public class OrderNotificationService(
             // The name shoppers see on the storefront, which owners can change in store settings.
             var storeName = settings?.StoreName ?? store.Name;
 
-            Queue(OrderEmails.Confirmation(order, storeName, links.CustomerOrders(store.Slug)), order);
+            // Where to collect: the owner's own words, else the address shown in the storefront footer.
+            var collectionInfo = settings?.CollectionDetails ?? settings?.Address;
+            Queue(OrderEmails.Confirmation(order, storeName, links.CustomerOrders(store.Slug), collectionInfo), order);
 
             // Owners who have set a password; staff and pending invites don't get order alerts.
             var owners = await db.Users

@@ -20,7 +20,8 @@ namespace SilvanoCommerce.Application.Settings
             SpotlightProductId: null,
             HeroProductId: null,
             Contact: StoreContactDetails.Empty,
-            DropsLabel: HomepageSections.DefaultDropsLabel);
+            DropsLabel: HomepageSections.DefaultDropsLabel,
+            Fulfilment: StoreFulfilmentSettings.Default);
 
         public async Task<StoreSettingsDto> GetAsync(CancellationToken cancellationToken = default)
         {
@@ -119,6 +120,28 @@ namespace SilvanoCommerce.Application.Settings
             return ToDto(settings);
         }
 
+        /// <summary>Saves how shoppers can get their orders (collection, delivery, what each says); the rest is left as it is.</summary>
+        public async Task<StoreSettingsDto> UpdateFulfilmentAsync(StoreFulfilmentSettings request, CancellationToken cancellationToken = default)
+        {
+            var fulfilment = request.Normalised();
+
+            var settings = await dbContext.StoreSettings.FirstOrDefaultAsync(cancellationToken);
+            if (settings is null)
+            {
+                settings = NewSettingsFromDefaults();
+                dbContext.StoreSettings.Add(settings);
+            }
+
+            settings.OffersCollection = fulfilment.OffersCollection;
+            settings.OffersDelivery = fulfilment.OffersDelivery;
+            settings.CollectionDetails = fulfilment.CollectionDetails;
+            settings.DeliveryDetails = fulfilment.DeliveryDetails;
+            settings.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return ToDto(settings);
+        }
+
         /// <summary>A settings row with the default text, for when a store saves its layout or contact details first.</summary>
         private static StoreSettings NewSettingsFromDefaults() => new()
         {
@@ -157,6 +180,7 @@ namespace SilvanoCommerce.Application.Settings
             new StoreContactDetails(
                 s.ContactEmail, s.ContactPhone, s.WhatsAppNumber, s.Address,
                 s.InstagramUrl, s.FacebookUrl, s.TikTokUrl, s.YouTubeUrl),
-            s.DropsLabel ?? HomepageSections.DefaultDropsLabel);
+            s.DropsLabel ?? HomepageSections.DefaultDropsLabel,
+            new StoreFulfilmentSettings(s.OffersCollection, s.OffersDelivery, s.CollectionDetails, s.DeliveryDetails));
     }
 }

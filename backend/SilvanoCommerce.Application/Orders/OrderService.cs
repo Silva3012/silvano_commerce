@@ -67,6 +67,13 @@ namespace SilvanoCommerce.Application.Orders
         private async Task<(Order Order, Customer Customer, string? PaymentProvider)> SaveNewOrderAsync(
             CreateOrderRequest request, CancellationToken cancellationToken)
         {
+            // Checked first: a missing address shouldn't come back as "sold out". No settings row = both offered.
+            var offers = await dbContext.StoreSettings.AsNoTracking()
+                .Select(s => new { s.OffersCollection, s.OffersDelivery })
+                .FirstOrDefaultAsync(cancellationToken);
+            var (fulfilmentMethod, deliveryAddress, fulfilmentNote) =
+                FulfilmentRules.Resolve(request.Fulfilment, offers?.OffersCollection ?? true, offers?.OffersDelivery ?? true);
+
             var orderItems = new List<OrderItem>();
 
             foreach (var itemRequest in request.Items)
@@ -139,6 +146,9 @@ namespace SilvanoCommerce.Application.Orders
                 TotalAmount = orderItems.Sum(i => i.Subtotal),
                 PaymentStatus = paymentProvider is null ? PaymentStatus.NotRequired : PaymentStatus.AwaitingPayment,
                 PaymentProvider = paymentProvider,
+                FulfilmentMethod = fulfilmentMethod,
+                DeliveryAddress = deliveryAddress,
+                FulfilmentNote = fulfilmentNote,
                 CreatedAt = now,
                 UpdatedAt = now,
                 Items = orderItems,
@@ -280,7 +290,13 @@ namespace SilvanoCommerce.Application.Orders
                     i.Subtotal
                 )).ToList(),
                 order.PaymentStatus.ToString(),
-                order.PaidAt
+                order.PaidAt,
+                Fulfilment: order.FulfilmentMethod is { } method
+                    ? new OrderFulfilmentDto(
+                        method.ToString(),
+                        order.DeliveryAddress is { } address ? FulfilmentRules.ToDto(address) : null,
+                        order.FulfilmentNote)
+                    : null
             );
         }
 
