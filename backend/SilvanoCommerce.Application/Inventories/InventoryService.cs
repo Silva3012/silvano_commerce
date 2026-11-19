@@ -41,7 +41,18 @@ namespace SilvanoCommerce.Application.Inventories
             variant.Inventory.Quantity = request.Quantity;
             variant.Inventory.UpdatedAt = DateTime.UtcNow;
 
-            await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // An order (or another change) touched this stock between the read and the save. Not retried: this sets an
+                // exact number, and writing it again would silently undo the order that just took stock.
+                dbContext.ClearChangeTracker();
+                throw new StockConflictException(
+                    $"Stock for {variant.Product.Name} ({BuildVariationLabel(variant)}) changed while saving (an order just came in). Reload and try again.");
+            }
 
             return ToDto(variant);
         }

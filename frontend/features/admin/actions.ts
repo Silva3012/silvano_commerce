@@ -233,8 +233,14 @@ export async function updateStockAction(store: string, formData: FormData): Prom
   const session = await requireAdminToken(store);
   const productVariantId = String(formData.get("productVariantId") ?? "");
   const quantity = Number(formData.get("quantity"));
-  await apiUpdateStock(session, productVariantId, quantity);
-  redirect(storePath(store, "/admin/inventory"));
+  let error: string | null = null;
+  try {
+    await apiUpdateStock(session, productVariantId, quantity);
+  } catch (err) {
+    // e.g. 409: an order took stock between loading and saving. The page shows why and the current numbers.
+    error = errorMessage(err);
+  }
+  redirect(storePath(store, error ? `/admin/inventory?error=${encodeURIComponent(error)}` : "/admin/inventory"));
 }
 
 export async function updateStoreSettingsAction(store: string, _prev: FormState, formData: FormData): Promise<FormState> {

@@ -57,7 +57,8 @@ namespace SilvanoCommerce.IntegrationTests
                 [new CreateOrderItemRequest(variant.Id, variant.StockQuantity + 1000)]);
 
             var response = await client.PostAsJsonAsync("/api/orders", request);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.StartsWith("Sorry, only", await response.Content.ReadAsStringAsync());
 
             var afterDetail = await client.GetFromJsonAsync<ProductDetailDto>($"/api/products/{straightBundle.Id}");
             var variantAfter = afterDetail!.Variants.Single(v => v.Id == variant.Id);

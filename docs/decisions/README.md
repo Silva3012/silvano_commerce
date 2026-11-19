@@ -25,3 +25,4 @@ decisions the original Day-1 spec couldn't have anticipated, made during the rea
 | [ADR-016](./ADR-016-store-payment-gateways.md) | Each store connects its own payment gateway (PayFast sandbox in the beta) |
 | [ADR-017](./ADR-017-storefront-sections-and-youtube.md) | Configurable storefront sections and YouTube videos (first use: a DJ/event store) |
 | [ADR-018](./ADR-018-marketing-email-sending.md) | Marketing emails: a paced Postgres queue, claim-once sending, one-click unsubscribe |
+| [ADR-019](./ADR-019-stock-concurrency.md) | Stock concurrency: Postgres `xmin` row version on inventory, retried from a fresh read |

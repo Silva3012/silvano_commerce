@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Api.Auth;
 
@@ -17,6 +18,10 @@ namespace SilvanoCommerce.Api.Controllers
             {
                 var order = await orderService.CreateOrderAsync(request, cancellationToken);
                 return Ok(order);
+            }
+            catch (StockConflictException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (ValidationException ex)
             {
@@ -50,6 +55,10 @@ namespace SilvanoCommerce.Api.Controllers
             catch (KeyNotFoundException)
             {
                 return NotFound();
+            }
+            catch (StockConflictException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (ValidationException ex)
             {

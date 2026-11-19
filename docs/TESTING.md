@@ -30,6 +30,11 @@ Runs two projects:
   copies, a drop's consenting buyers only, one-click unsubscribe from the `List-Unsubscribe` header with no `X-Store`,
   a queued copy skipped after unsubscribing, two rounds at once still sending each copy once, and store isolation.
   `EmailDeliveryTests` checks Reply-To and the unsubscribe headers really go out over SMTP (Mailpit).
+  Stock races: `StockConcurrencyTests` fire requests at the same moment against real Postgres: 10 orders for the last
+  unit (one succeeds, nine get `409`), 20 orders for 10 units (exactly 10 succeed: a clash with another sale is
+  retried, not reported as sold out), an order losing one of its items takes no stock at all, reopening two cancelled
+  orders for one unit reopens one, an order released four times at once gives its stock back once, and the database
+  refuses negative stock. Removing the `xmin` concurrency check makes the first four fail (they oversell).
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -53,7 +58,8 @@ second browser → owner password reset), and customer accounts (guest checkout 
 with that email via the emailed link → the guest order is in the account → checkout prefilled), and payments (a fresh store connects PayFast's sandbox test merchant → checkout
 posts a signed form to PayFast, stubbed → cancelling releases the order), and storefront videos (a fresh store
 adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refused, and the "Events & media" layout
-shows them click-to-play through `youtube-nocookie.com`, stubbed). The onboarding,
+shows them click-to-play through `youtube-nocookie.com`, stubbed), and stock selling out (an item sells out while it's
+in a shopper's cart: checkout says it "just sold out" and the cart is kept). The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

@@ -167,6 +167,12 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductVariantId")
@@ -174,7 +180,10 @@ namespace SilvanoCommerce.Infrastructure.Migrations
 
                     b.HasIndex("StoreId");
 
-                    b.ToTable("Inventories");
+                    b.ToTable("Inventories", t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventories_Quantity_NotNegative", "\"Quantity\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.MarketingEmail", b =>

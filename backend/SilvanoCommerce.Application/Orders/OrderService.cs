@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using SilvanoCommerce.Application.Abstractions;
+using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Payments;
 using SilvanoCommerce.Domain.Entities;
 
@@ -12,6 +13,59 @@ namespace SilvanoCommerce.Application.Orders
         PaymentCheckoutService? payments = null)
     {
         public async Task<OrderDto> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
+        {
+            var (order, customer, paymentProvider) = await WithStockRetryAsync(() => SaveNewOrderAsync(request, cancellationToken), cancellationToken);
+
+            if (paymentProvider is not null)
+            {
+                // The stock stays reserved while the shopper pays. The order's emails go out once the gateway
+                // confirms payment (PaymentService), and an order never paid is released after a while.
+                var checkout = await payments!.CreateCheckoutAsync(order, customer, cancellationToken);
+                return ToDto(order, customer) with { Payment = checkout };
+            }
+
+            var placed = ToDto(order, customer);
+            // Only after the order is saved, and never able to fail it: this queues emails, it doesn't send them.
+            if (notifications is not null)
+            {
+                await notifications.QueueOrderPlacedAsync(placed, CancellationToken.None);
+            }
+            return placed;
+        }
+
+        /// <summary>
+        /// Runs an operation that changes stock, again from a fresh read when the stock changed between its read and its
+        /// save (Inventory's row version). The retry re-checks stock, so an order that lost the race for the last unit
+        /// gets "just sold out", while one that only clashed with another sale goes through.
+        /// </summary>
+        private async Task<T> WithStockRetryAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await operation();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    dbContext.ClearChangeTracker();
+                    if (attempt == StockConflictException.MaxAttempts)
+                    {
+                        throw new StockConflictException(StockConflictException.Busy);
+                    }
+                    await Task.Delay(StockConflictException.RetryDelay(attempt), cancellationToken);
+                }
+            }
+        }
+
+        private static string NotEnoughStock(ProductVariant variant, int available) =>
+            available <= 0
+                ? $"Sorry, {variant.Product.Name} ({BuildVariationLabel(variant)}) just sold out."
+                : $"Sorry, only {available} of {variant.Product.Name} ({BuildVariationLabel(variant)}) left.";
+
+        /// <summary>Everything up to and including the save: checks, stock taken, customer found or created.</summary>
+        private async Task<(Order Order, Customer Customer, string? PaymentProvider)> SaveNewOrderAsync(
+            CreateOrderRequest request, CancellationToken cancellationToken)
         {
             var orderItems = new List<OrderItem>();
 
@@ -34,8 +88,7 @@ namespace SilvanoCommerce.Application.Orders
                 var availableQuantity = variant.Inventory?.Quantity ?? 0;
                 if (availableQuantity < itemRequest.Quantity)
                 {
-                    throw new ValidationException(
-                        $"Insufficient stock for '{variant.Product.Name}' ({variant.Sku}). Requested {itemRequest.Quantity}, available {availableQuantity}.");
+                    throw new StockConflictException(NotEnoughStock(variant, availableQuantity));
                 }
 
                 var unitPrice = variant.Price;
@@ -92,23 +145,9 @@ namespace SilvanoCommerce.Application.Orders
             };
 
             dbContext.Orders.Add(order);
+            // One save, so a lost race undoes the whole order: no stock taken, no order row.
             await dbContext.SaveChangesAsync(cancellationToken);
-
-            if (paymentProvider is not null)
-            {
-                // The stock stays reserved while the shopper pays. The order's emails go out once the gateway
-                // confirms payment (PaymentService), and an order never paid is released after a while.
-                var checkout = await payments!.CreateCheckoutAsync(order, customer, cancellationToken);
-                return ToDto(order, customer) with { Payment = checkout };
-            }
-
-            var placed = ToDto(order, customer);
-            // Only after the order is saved, and never able to fail it: this queues emails, it doesn't send them.
-            if (notifications is not null)
-            {
-                await notifications.QueueOrderPlacedAsync(placed, CancellationToken.None);
-            }
-            return placed;
+            return (order, customer, paymentProvider);
         }
 
         public async Task<List<OrderDto>> GetAllOrdersAsync(CancellationToken cancellationToken = default)
@@ -167,6 +206,14 @@ namespace SilvanoCommerce.Application.Orders
                 throw new ValidationException($"'{statusValue}' is not a valid order status.");
             }
 
+            // Cancelling gives stock back and reopening takes it again, so this races orders like checkout does. A retry
+            // also re-reads the order: if someone else cancelled it in the meantime (the shopper's cancelled page and the
+            // unpaid-order job can both release it), the retry finds it already cancelled and gives nothing back twice.
+            return await WithStockRetryAsync(() => SaveOrderStatusAsync(id, newStatus, cancellationToken), cancellationToken);
+        }
+
+        private async Task<OrderDto> SaveOrderStatusAsync(Guid id, OrderStatus newStatus, CancellationToken cancellationToken)
+        {
             var order = await dbContext.Orders
                 .Include(o => o.Customer)
                 .Include(o => o.Items).ThenInclude(i => i.ProductVariant).ThenInclude(v => v.Product)
@@ -193,8 +240,8 @@ namespace SilvanoCommerce.Application.Orders
                     var available = item.ProductVariant.Inventory?.Quantity ?? 0;
                     if (available < item.Quantity)
                     {
-                        throw new ValidationException(
-                            $"Cannot change status: insufficient stock for '{item.ProductVariant.Product.Name}' ({item.ProductVariant.Sku}). Available {available}, needed {item.Quantity}.");
+                        throw new StockConflictException(
+                            $"Can't reopen this order: {item.ProductVariant.Product.Name} ({BuildVariationLabel(item.ProductVariant)}) has {available} left and the order needs {item.Quantity}.");
                     }
                 }
 

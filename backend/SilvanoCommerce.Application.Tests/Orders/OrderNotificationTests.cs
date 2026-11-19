@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Logging.Abstractions;
 using SilvanoCommerce.Application.Email;
+using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Tests.Accounts;
 using SilvanoCommerce.Domain.Entities;
@@ -98,7 +99,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         {
             var (_, variant) = await SeedStoreAsync();
 
-            await Assert.ThrowsAsync<ValidationException>(() => Orders().CreateOrderAsync(Order(variant, quantity: 50)));
+            await Assert.ThrowsAsync<StockConflictException>(() => Orders().CreateOrderAsync(Order(variant, quantity: 50)));
 
             Assert.Empty(_outbox.Queued);
         }

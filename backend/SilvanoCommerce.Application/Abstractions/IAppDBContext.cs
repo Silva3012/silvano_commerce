@@ -23,5 +23,8 @@ namespace SilvanoCommerce.Application.Abstractions
         DbSet<MarketingEmail> MarketingEmails { get; }
         DbSet<MarketingEmailRecipient> MarketingEmailRecipients { get; }
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>Forgets every loaded entity, so a retried operation reads everything fresh.</summary>
+        void ClearChangeTracker();
     }
 }

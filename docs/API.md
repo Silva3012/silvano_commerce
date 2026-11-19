@@ -183,16 +183,16 @@ All endpoints Admin-only.
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/api/inventory` | List stock levels; `lowStockOnly` filters to 5 or fewer units |
-| PUT | `/api/inventory/{productVariantId}` | Set an **absolute** stock quantity (not a delta) |
+| PUT | `/api/inventory/{productVariantId}` | Set an **absolute** stock quantity (not a delta). `409` if an order changed this stock while saving (not retried, since writing the number again would undo that order): reload and try again |
 
 ## Orders — `/api/orders`
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}], marketingConsent}` — no price field; `marketingConsent` is optional and defaults to `false`; `true` records the customer's agreement to marketing (an unticked box never removes earlier consent); the backend always computes totals from the variant's current price). If the store has PayFast connected, the order is saved with `paymentStatus: "AwaitingPayment"` (stock reserved) and the response carries `payment: {provider, actionUrl, fields}`, a signed form for the browser to POST to PayFast's sandbox; its emails wait until PayFast confirms payment. Otherwise (`paymentStatus: "NotRequired"`), a confirmation email to the shopper and a new-order alert to each store owner are queued straight away. Either way, emails are sent in the background and never delay or fail the order |
+| POST | `/api/orders` | — | Place an order (`{customerName, customerEmail, items: [{productVariantId, quantity}], marketingConsent}` — no price field; `marketingConsent` is optional and defaults to `false`; `true` records the customer's agreement to marketing (an unticked box never removes earlier consent); the backend always computes totals from the variant's current price). If the store has PayFast connected, the order is saved with `paymentStatus: "AwaitingPayment"` (stock reserved) and the response carries `payment: {provider, actionUrl, fields}`, a signed form for the browser to POST to PayFast's sandbox; its emails wait until PayFast confirms payment. Otherwise (`paymentStatus: "NotRequired"`), a confirmation email to the shopper and a new-order alert to each store owner are queued straight away. Either way, emails are sent in the background and never delay or fail the order. Not enough stock → `409` with a message for the shopper (`Sorry, X (Black / M) just sold out.` or `Sorry, only 2 of X (…) left.`); this also covers losing a race for the last unit, and nothing is saved. Under heavy contention for one item, `409` `Lots of people are ordering this right now. Please try again.` |
 | GET | `/api/orders` | Admin | List, newest first |
 | GET | `/api/orders/{id}` | Admin | Detail |
-| PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock, un-cancelling re-decrements it (rejected if no longer sufficient) |
+| PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock (once, even if two releases race), un-cancelling re-decrements it (`409` if no longer sufficient) |
 
 ## Payments — `/api/payments`, `/api/store-payments`, `/api/payment-notifications`
 
@@ -203,7 +203,7 @@ own PayFast account, and money never passes through the platform. See [ADR-016](
 |---|---|---|---|
 | GET | `/api/payments/method` | — | `{provider}`: `"PayFast"`, or `null` when the store takes test orders without payment |
 | GET | `/api/payments/orders/{id}` | — | `{orderId, paymentStatus, status}` for the page the shopper returns to; `404` if it isn't this store's order |
-| POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on PayFast: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders) |
+| POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on PayFast: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders, or one already released). `409` only if its stock stayed busy through every retry; the unpaid-order job releases it later anyway |
 | GET | `/api/store-payments` | Owner | `{connected, provider, merchantId, hasPassphrase, usesTestMerchant, updatedAt}`; the key and passphrase are never returned |
 | PUT | `/api/store-payments/payfast` | Owner | `{merchantId, merchantKey, passphrase?}`: connect the store's own PayFast sandbox account (stored encrypted); `400` for malformed values |
 | POST | `/api/store-payments/payfast/test-merchant` | Owner | Connect PayFast's public sandbox test merchant, no PayFast account needed |
