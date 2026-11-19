@@ -4,13 +4,14 @@ import { getStoreSettings } from "@/features/store-settings/api";
 import { getAdminProducts } from "@/features/admin/products-api";
 import { HomepageLayoutForm } from "@/features/admin/HomepageLayoutForm";
 import { StoreContactForm } from "@/features/admin/StoreContactForm";
+import { StoreFulfilmentForm } from "@/features/admin/StoreFulfilmentForm";
 import { StoreSettingsForm } from "@/features/admin/StoreSettingsForm";
 import { storePath } from "@/lib/store-path";
 
 export default async function StoreSettingsPage({ params, searchParams }: PageProps<"/s/[store]/admin/settings">) {
   const { store } = await params;
   const session = await requireOwner(store);
-  const [settings, products, { saved, layoutSaved, contactSaved }] = await Promise.all([
+  const [settings, products, { saved, layoutSaved, contactSaved, fulfilmentSaved }] = await Promise.all([
     getStoreSettings(store),
     getAdminProducts(session),
     searchParams,
@@ -32,6 +33,14 @@ export default async function StoreSettingsPage({ params, searchParams }: PagePr
       </p>
       {contactSaved && <p className="text-sm text-success-text mb-4">Contact details saved.</p>}
       <StoreContactForm initial={settings.contact} />
+
+      <h2 id="fulfilment" className="font-display text-xl font-medium mt-12 mb-2">Collection and delivery</h2>
+      <p className="text-sm text-ink-muted mb-6 max-w-lg">
+        How shoppers can get their orders. You arrange collection and delivery yourself; checkout only asks which they
+        want and, for delivery, where to.
+      </p>
+      {fulfilmentSaved && <p className="text-sm text-success-text mb-4">Collection and delivery saved.</p>}
+      <StoreFulfilmentForm initial={settings.fulfilment} />
 
       <h2 id="homepage-layout" className="font-display text-xl font-medium mt-12 mb-2">Homepage layout</h2>
       <p className="text-sm text-ink-muted mb-6 max-w-lg">

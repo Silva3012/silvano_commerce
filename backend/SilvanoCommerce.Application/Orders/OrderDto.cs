@@ -14,5 +14,7 @@ public record OrderDto(
     string PaymentStatus = nameof(Domain.Entities.PaymentStatus.NotRequired),
     DateTime? PaidAt = null,
     // Only on the response to placing an order that needs paying: where to send the shopper to pay.
-    PaymentCheckout? Payment = null
+    PaymentCheckout? Payment = null,
+    // How the order reaches the shopper; null only for orders placed before shoppers could choose.
+    OrderFulfilmentDto? Fulfilment = null
 );

@@ -12,5 +12,7 @@ public record StoreSettingsDto(
     Guid? HeroProductId,
     StoreContactDetails Contact,
     /// <summary>What the storefront calls drops; always filled ("Drops" unless the owner renamed them).</summary>
-    string DropsLabel
+    string DropsLabel,
+    /// <summary>Collection and delivery: which the store offers and what checkout says about them.</summary>
+    StoreFulfilmentSettings Fulfilment
 );

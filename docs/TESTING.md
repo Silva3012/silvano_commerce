@@ -35,6 +35,8 @@ Runs two projects:
   retried, not reported as sold out), an order losing one of its items takes no stock at all, reopening two cancelled
   orders for one unit reopens one, an order released four times at once gives its stock back once, and the database
   refuses negative stock. Removing the `xmin` concurrency check makes the first four fail (they oversell).
+  Delivery details: `DeliveryDetailsTests` place a delivery order and read its address and note back from Postgres,
+  check only the owner changes collection/delivery settings, and that a way the store switched off is refused.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -59,7 +61,8 @@ with that email via the emailed link → the guest order is in the account → c
 posts a signed form to PayFast, stubbed → cancelling releases the order), and storefront videos (a fresh store
 adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refused, and the "Events & media" layout
 shows them click-to-play through `youtube-nocookie.com`, stubbed), and stock selling out (an item sells out while it's
-in a shopper's cart: checkout says it "just sold out" and the cart is kept). The onboarding,
+in a shopper's cart: checkout says it "just sold out" and the cart is kept), and delivery (an address and note reach
+the confirmation, the email and the admin order; the owner switches delivery off and checkout offers only collection). The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

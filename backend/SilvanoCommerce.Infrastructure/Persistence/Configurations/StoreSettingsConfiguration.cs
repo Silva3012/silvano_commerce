@@ -27,6 +27,9 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(s => s.TikTokUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
             builder.Property(s => s.YouTubeUrl).HasMaxLength(StoreContactRules.MaxUrlLength);
 
+            builder.Property(s => s.CollectionDetails).HasMaxLength(StoreFulfilmentSettings.MaxDetailsLength);
+            builder.Property(s => s.DeliveryDetails).HasMaxLength(StoreFulfilmentSettings.MaxDetailsLength);
+
             builder.HasIndex(s => s.StoreId).IsUnique();
         }
     }

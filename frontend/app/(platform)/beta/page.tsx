@@ -28,7 +28,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: "Place a test order",
-    body: "Shop your own store like a customer and check out. With no payments set up, nothing is paid. You'll get the shopper's confirmation email, and the owner's new-order alert.",
+    body: "Shop your own store like a customer and check out, once for collection and once with a delivery address. With no payments set up, nothing is paid. You'll get the shopper's confirmation email, and the owner's new-order alert with where to deliver. In Store settings, choose whether you offer collection, delivery or both.",
   },
   {
     title: "Take a test payment",
@@ -58,7 +58,7 @@ const REPORT: string[] = [
 
 const GOOD_TO_KNOW: string[] = [
   "Nothing is real money: payments only run in PayFast's sandbox, and stores without payments set up take test orders.",
-  "There's no delivery or shipping yet; orders stop at \"Confirmed\" or \"Completed\".",
+  "Shoppers choose collection or delivery, but you arrange delivery yourself: there are no delivery fees or couriers in the platform yet, and orders stop at \"Confirmed\" or \"Completed\".",
   "Emails come from a DoNotReply address and can land in spam.",
   "After a quiet spell the site can take a few seconds to wake up. If a page is slow the first time, give it a moment.",
   "Products have one photo each for now.",

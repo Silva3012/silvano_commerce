@@ -27,5 +27,11 @@ namespace SilvanoCommerce.Application.Tests
         public DbSet<MarketingEmailRecipient> MarketingEmailRecipients => Set<MarketingEmailRecipient>();
 
         public void ClearChangeTracker() => ChangeTracker.Clear();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // As in the real context: a delivery address is part of its order, not a table of its own.
+            modelBuilder.Entity<Order>().OwnsOne(o => o.DeliveryAddress);
+        }
     }
 }

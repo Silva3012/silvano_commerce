@@ -8,6 +8,15 @@ import { useCustomer } from "@/features/account/CustomerContext";
 import { createOrder } from "@/features/orders/api";
 import { getPaymentProvider, goToPayment } from "@/features/payments/api";
 import { getStorePolicies } from "@/features/store-policies/api";
+import { getStoreSettings } from "@/features/store-settings/api";
+import {
+  EMPTY_ADDRESS,
+  FulfilmentChoice,
+  FulfilmentFields,
+  defaultMethod,
+  describeFulfilment,
+} from "@/features/checkout/FulfilmentFields";
+import { StoreFulfilment } from "@/types/store-settings";
 import { StorePolicySummary } from "@/types/store-policy";
 import { Order } from "@/types/order";
 import { storePath } from "@/lib/store-path";
@@ -27,6 +36,26 @@ export default function CartPage() {
   const [marketingConsent, setMarketingConsent] = useState(false);
   // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
   const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+
+  // Which ways the store offers (both until its settings arrive) and the address shown for collection.
+  const [offers, setOffers] = useState<StoreFulfilment>({
+    offersCollection: true,
+    offersDelivery: true,
+    collectionDetails: null,
+    deliveryDetails: null,
+  });
+  const [storeAddress, setStoreAddress] = useState<string | null>(null);
+  const [fulfilment, setFulfilment] = useState<FulfilmentChoice>({ method: "Collection", address: EMPTY_ADDRESS, note: "" });
+
+  useEffect(() => {
+    getStoreSettings(store)
+      .then((settings) => {
+        setOffers(settings.fulfilment);
+        setStoreAddress(settings.contact.address);
+        setFulfilment((current) => ({ ...current, method: defaultMethod(settings.fulfilment) }));
+      })
+      .catch(() => {});
+  }, [store]);
 
   // The store's published policies, so checkout can link its terms and returns policy (none until the owner publishes).
   const [policies, setPolicies] = useState<StorePolicySummary[]>([]);
@@ -53,6 +82,11 @@ export default function CartPage() {
         customerName,
         customerEmail,
         marketingConsent,
+        fulfilment: {
+          method: fulfilment.method,
+          address: fulfilment.method === "Delivery" ? fulfilment.address : null,
+          note: fulfilment.note.trim() || null,
+        },
         items: items.map((item) => ({
           productVariantId: item.productVariantId,
           quantity: item.quantity,
@@ -79,7 +113,12 @@ export default function CartPage() {
         <p className="text-sm text-ink-muted mb-2">
           Order {confirmedOrder.id} &middot; Status: {confirmedOrder.status}
         </p>
-        <p className="text-sm text-warning-text mb-6">This was a test order: no payment was taken.</p>
+        <p className="text-sm text-warning-text mb-2">This was a test order: no payment was taken.</p>
+        {confirmedOrder.fulfilment && (
+          <p className="text-sm mb-6" data-testid="order-fulfilment">
+            {describeFulfilment(confirmedOrder.fulfilment.method, confirmedOrder.fulfilment.address)}
+          </p>
+        )}
 
         <div className="divide-y divide-border border border-border rounded-lg bg-surface">
           {confirmedOrder.items.map((item) => (
@@ -223,6 +262,7 @@ export default function CartPage() {
               </span>
             </label>
           )}
+          <FulfilmentFields offers={offers} storeAddress={storeAddress} value={fulfilment} onChange={setFulfilment} />
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-sm rounded-lg bg-warning-bg text-warning-text px-3 py-2">
             {paymentProvider

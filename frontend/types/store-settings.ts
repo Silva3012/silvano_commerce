@@ -33,4 +33,13 @@ export interface StoreSettings extends StoreSettingsText {
     contact: StoreContact;
     /** What the storefront calls drops; "Drops" unless the owner renamed them. */
     dropsLabel: string;
+    fulfilment: StoreFulfilment;
+}
+
+/** Which ways shoppers can get orders (at least one) and what checkout says about each. PUT /api/store-settings/fulfilment. */
+export interface StoreFulfilment {
+    offersCollection: boolean;
+    offersDelivery: boolean;
+    collectionDetails: string | null;
+    deliveryDetails: string | null;
 }

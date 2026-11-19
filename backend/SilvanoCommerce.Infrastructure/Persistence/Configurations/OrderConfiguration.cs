@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
@@ -13,6 +14,19 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(o => o.PaymentStatus).HasConversion<string>().HasMaxLength(20);
             builder.Property(o => o.PaymentProvider).HasMaxLength(30);
             builder.Property(o => o.PaymentReference).HasMaxLength(100);
+
+            builder.Property(o => o.FulfilmentMethod).HasConversion<string>().HasMaxLength(20);
+            builder.Property(o => o.FulfilmentNote).HasMaxLength(FulfilmentRules.MaxNoteLength);
+            // Columns on Orders (DeliveryAddress_Line1, ...), all empty for collection orders.
+            builder.OwnsOne(o => o.DeliveryAddress, address =>
+            {
+                address.Property(a => a.Line1).HasMaxLength(FulfilmentRules.MaxLineLength);
+                address.Property(a => a.Line2).HasMaxLength(FulfilmentRules.MaxLineLength);
+                address.Property(a => a.Suburb).HasMaxLength(FulfilmentRules.MaxPlaceLength);
+                address.Property(a => a.City).HasMaxLength(FulfilmentRules.MaxPlaceLength);
+                address.Property(a => a.Province).HasMaxLength(30);
+                address.Property(a => a.PostalCode).HasMaxLength(4);
+            });
 
             builder.HasOne(o => o.Customer)
                    .WithMany(c => c.Orders)
