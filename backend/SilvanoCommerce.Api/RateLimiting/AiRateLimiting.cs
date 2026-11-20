@@ -8,6 +8,7 @@ namespace SilvanoCommerce.Api.RateLimiting
         ProductSearch,
         Recommendations,
         AdminAssistant,
+        ProductDraft,
     }
 
     /// <summary>Marks an endpoint that calls the AI provider, so <see cref="AiRateLimiting"/> limits it.</summary>
@@ -35,12 +36,15 @@ namespace SilvanoCommerce.Api.RateLimiting
             var searchPerStorePerHour = configuration.GetValue("RateLimiting:AiSearchPerStorePerHour", 200);
             var recommendationsPerMinute = configuration.GetValue("RateLimiting:RecommendationsPerMinute", 30);
             var assistantPerHour = configuration.GetValue("RateLimiting:AdminAssistantPerHour", 30);
+            // Drafts read a photo, so they cost more per call than the other admin feature.
+            var draftsPerHour = configuration.GetValue("RateLimiting:ProductDraftsPerHour", 20);
 
             var perCaller = PartitionedRateLimiter.Create<HttpContext, string>(context => EndpointOf(context) switch
             {
                 AiEndpoint.ProductSearch => Window($"search:{ClientIp(context)}", searchPerMinute, TimeSpan.FromMinutes(1)),
                 AiEndpoint.Recommendations => Window($"recommendations:{ClientIp(context)}", recommendationsPerMinute, TimeSpan.FromMinutes(1)),
                 AiEndpoint.AdminAssistant => Window($"assistant:{context.User.UserId()}", assistantPerHour, TimeSpan.FromHours(1)),
+                AiEndpoint.ProductDraft => Window($"draft:{context.User.UserId()}", draftsPerHour, TimeSpan.FromHours(1)),
                 _ => RateLimitPartition.GetNoLimiter("unlimited"),
             });
 

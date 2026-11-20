@@ -15,10 +15,22 @@ namespace SilvanoCommerce.Infrastructure.Ai
     /// </summary>
     public class AnthropicAiProvider(IOptions<AiOptions> options, ILogger<AnthropicAiProvider> logger) : IAiProvider
     {
+        public Task<string> GenerateStructuredOutputAsync(
+            string systemPrompt,
+            string userMessage,
+            string jsonSchema,
+            CancellationToken cancellationToken = default) =>
+            GenerateStructuredOutputAsync(systemPrompt, userMessage, jsonSchema, image: null, cancellationToken);
+
+        /// <summary>
+        /// The same structured output, with an optional image the model looks at (sent base64, ahead of the text, and
+        /// not kept). Image drafts need more room for the reply, so they get a larger token budget.
+        /// </summary>
         public async Task<string> GenerateStructuredOutputAsync(
             string systemPrompt,
             string userMessage,
             string jsonSchema,
+            AiImage? image,
             CancellationToken cancellationToken = default)
         {
             var apiKey = options.Value.ApiKey;
@@ -38,14 +50,14 @@ namespace SilvanoCommerce.Infrastructure.Ai
                 response = await client.Messages.Create(new MessageCreateParams
                 {
                     Model = options.Value.Model,
-                    MaxTokens = 1024,
+                    MaxTokens = image is null ? 1024 : 2048,
                     System = systemPrompt,
                     OutputConfig = new OutputConfig
                     {
                         Effort = Effort.Low,
                         Format = new JsonOutputFormat { Schema = schema },
                     },
-                    Messages = [new MessageParam(new UserMessageParam(userMessage), null)],
+                    Messages = [new MessageParam(UserContent(userMessage, image), null)],
                 }, cancellationToken: cancellationToken);
             }
             catch (Exception ex) when (ex is not AiSearchUnavailableException)
@@ -65,6 +77,29 @@ namespace SilvanoCommerce.Infrastructure.Ai
             }
 
             return text;
+        }
+
+        private static UserMessageParam UserContent(string text, AiImage? image)
+        {
+            if (image is null) return new UserMessageParam(text);
+            List<ContentBlockParam> content =
+            [
+                new ImageBlockParam
+                {
+                    Source = new Base64ImageSource
+                    {
+                        Data = Convert.ToBase64String(image.Data),
+                        MediaType = image.MediaType switch
+                        {
+                            "image/png" => MediaType.ImagePng,
+                            "image/webp" => MediaType.ImageWebP,
+                            _ => MediaType.ImageJpeg,
+                        },
+                    },
+                },
+                new TextBlockParam { Text = text },
+            ];
+            return new UserMessageParam(content);
         }
 
         private const int MaxToolIterations = 5;

@@ -12,8 +12,45 @@ namespace SilvanoCommerce.Api.Controllers
     public class AiController(
         AiSearchService aiSearchService,
         AiRecommendationService aiRecommendationService,
-        AiAdminAssistantService aiAdminAssistantService) : ControllerBase
+        AiAdminAssistantService aiAdminAssistantService,
+        ProductDraftService productDraftService) : ControllerBase
     {
+        /// <summary>
+        /// The listing assistant: notes and/or one photo (multipart) in, a product draft out. Nothing is saved, and the
+        /// photo is only passed to the AI; the owner saves the product (and uploads the photo) through the usual endpoints.
+        /// </summary>
+        [Authorize(Policy = Policies.StoreAdmin)]
+        [HttpPost("product-draft")]
+        [AiRateLimit(AiEndpoint.ProductDraft)]
+        [RequestSizeLimit(3_000_000)]
+        public async Task<ActionResult<ProductDraftDto>> ProductDraft([FromForm] string? notes, IFormFile? image, CancellationToken cancellationToken)
+        {
+            AiImage? photo = null;
+            if (image is not null)
+            {
+                if (image.Length > ProductDraftService.MaxImageBytes)
+                {
+                    return BadRequest("The photo must be under 2 MB.");
+                }
+                using var buffer = new MemoryStream();
+                await image.CopyToAsync(buffer, cancellationToken);
+                photo = new AiImage(buffer.ToArray(), image.ContentType);
+            }
+            try
+            {
+                return Ok(await productDraftService.DraftAsync(new ProductDraftRequest(notes, photo), cancellationToken));
+            }
+            catch (System.ComponentModel.DataAnnotations.ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (AiProductDraftUnavailableException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    "The listing assistant is temporarily unavailable. Fill the form in yourself, or try again shortly.");
+            }
+        }
+
         [HttpPost("product-search")]
         [AiRateLimit(AiEndpoint.ProductSearch)]
         public async Task<ActionResult<AiProductSearchResponseDto>> ProductSearch(AiProductSearchRequest request, CancellationToken cancellationToken)

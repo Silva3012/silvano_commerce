@@ -24,7 +24,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: "Add your products",
-    body: "Create a few categories and products, upload a photo, add variants (colour, size and so on) with their own prices, and set the stock.",
+    body: "Create a few categories and products, upload a photo, add variants (colour, size and so on) with their own prices, and set the stock. On a new product, try \"Draft with AI\": describe it, add a photo, or both, and check what it fills in before saving.",
   },
   {
     title: "Place a test order",

@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { storePath } from "@/lib/store-path";
 import { requireAdminToken } from "./require-token";
 import {
-  createProduct as apiCreateProduct,
   updateProduct as apiUpdateProduct,
   deactivateProduct as apiDeactivateProduct,
   reactivateProduct as apiReactivateProduct,
@@ -52,19 +51,6 @@ function readProductInput(formData: FormData): ProductInput {
     categoryId: String(formData.get("categoryId") ?? ""),
     basePrice: Number(formData.get("basePrice")),
   };
-}
-
-export async function createProductAction(store: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireAdminToken(store);
-  let product;
-  try {
-    product = await apiCreateProduct(session, readProductInput(formData));
-  } catch (err) {
-    return { error: errorMessage(err) };
-  }
-  // Straight to the edit page, not the list - image upload and variants both require a product
-  // id to already exist, so this is the first point either becomes possible.
-  redirect(storePath(store, `/admin/products/${product.id}/edit`));
 }
 
 export async function updateProductAction(store: string, id: string, _prev: FormState, formData: FormData): Promise<FormState> {

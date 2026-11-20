@@ -16,8 +16,9 @@ import { storePath } from "@/lib/store-path";
 import { sortVariants } from "@/features/products/variant-order";
 import { ShareLinks } from "@/features/admin/ShareLinks";
 
-export default async function EditProductPage({ params }: PageProps<"/s/[store]/admin/products/[id]/edit">) {
+export default async function EditProductPage({ params, searchParams }: PageProps<"/s/[store]/admin/products/[id]/edit">) {
   const { store, id } = await params;
+  const { created, draftIssues } = await searchParams;
   const session = await requireAdminToken(store);
   const [product, categories] = await Promise.all([
     getAdminProduct(session, id),
@@ -28,6 +29,12 @@ export default async function EditProductPage({ params }: PageProps<"/s/[store]/
     <main className="max-w-5xl mx-auto px-8 py-12">
       <BackLink href={storePath(store, "/admin/products")} label="Products" />
       <h1 className="text-2xl font-semibold mb-6">Edit product</h1>
+      {created && <p className="text-sm text-success-text mb-4">Product saved. Set stock for its variants on the Inventory page.</p>}
+      {typeof draftIssues === "string" && (
+        <p role="alert" className="text-sm text-red-600 mb-4">
+          The product was saved, but not everything else: {draftIssues}. Add what&apos;s missing below.
+        </p>
+      )}
       {product.isActive && <ShareLinks path={`/products/${id}`} title={product.name} />}
       <ProductForm action={updateProductAction.bind(null, store, id)} categories={categories} initial={product} />
 
