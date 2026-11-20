@@ -29,11 +29,6 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        /// <summary>Connects PayFast's public sandbox test merchant, so a store can try payments without a PayFast account.</summary>
-        [HttpPost("payfast/test-merchant")]
-        public async Task<ActionResult<PaymentSettingsDto>> UsePayFastTestMerchant(CancellationToken cancellationToken) =>
-            Ok(await settings.UsePayFastTestMerchantAsync(cancellationToken));
-
         [HttpDelete]
         public async Task<IActionResult> Disconnect(CancellationToken cancellationToken)
         {

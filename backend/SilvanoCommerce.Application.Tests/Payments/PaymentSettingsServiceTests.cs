@@ -45,21 +45,34 @@ namespace SilvanoCommerce.Application.Tests.Payments
         }
 
         [Fact]
-        public async Task TheTestMerchant_ConnectsPayFastsPublicSandboxAccount()
+        public async Task PayFastsSharedTestMerchant_IsRefused_SinceItNoLongerWorks()
         {
             await _kit.Accounts.AddStoreWithOwnerAsync();
 
-            var saved = await _kit.Settings().UsePayFastTestMerchantAsync();
+            var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+                _kit.Settings().SavePayFastAsync(new SavePayFastSettingsRequest("10000100", "46f0cd694581a", "jt7NOE43FZPn")));
 
-            Assert.True(saved.UsesTestMerchant);
-            Assert.Equal(PaymentSettingsService.PayFastTestMerchant, await _kit.Settings().GetCredentialsAsync());
+            Assert.Contains("your own free sandbox account", ex.Message);
+            Assert.False((await _kit.Settings().GetAsync()).Connected);
+        }
+
+        [Fact]
+        public async Task AStoreStillOnTheSharedTestMerchant_IsFlagged()
+        {
+            await _kit.Accounts.AddStoreWithOwnerAsync();
+            await _kit.ConnectPayFastAsync();
+            // Connected before the shared account was refused: the admin page warns about it.
+            (await _kit.Db.StorePaymentSettings.SingleAsync()).MerchantId = PaymentSettingsService.SharedTestMerchantId;
+            await _kit.Db.SaveChangesAsync();
+
+            Assert.True((await _kit.Settings().GetAsync()).UsesTestMerchant);
         }
 
         [Fact]
         public async Task Disconnecting_ReturnsTheStoreToTestOrders()
         {
             await _kit.Accounts.AddStoreWithOwnerAsync();
-            await _kit.Settings().UsePayFastTestMerchantAsync();
+            await _kit.ConnectPayFastAsync();
 
             await _kit.Settings().DisconnectAsync();
 

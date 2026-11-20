@@ -83,6 +83,12 @@ namespace SilvanoCommerce.Application.Tests.Payments
 
         public PaymentSettingsService Settings() => new(Db, Protector);
 
+        /// <summary>A store's own PayFast sandbox account, as an owner would enter it.</summary>
+        public static readonly GatewayCredentials SandboxAccount = new("10012345", "a1b2c3d4e5f6g", "test-passphrase");
+
+        public Task<PaymentSettingsDto> ConnectPayFastAsync() =>
+            Settings().SavePayFastAsync(new SavePayFastSettingsRequest(SandboxAccount.MerchantId, SandboxAccount.MerchantKey, SandboxAccount.Passphrase));
+
         private OrderNotificationService Notifications() =>
             new(Db, Accounts.Tenant, Outbox, new AccountTestKit.FakeLinks(), new AccountTestKit.FakeOrderStatusKeys(),
                 NullLogger<OrderNotificationService>.Instance);

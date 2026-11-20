@@ -21,13 +21,6 @@ export function savePayFastSettings(
   });
 }
 
-export function connectPayFastTestMerchant(session: AdminSession): Promise<PaymentSettings> {
-  return apiFetch<PaymentSettings>(session.store, "/api/store-payments/payfast/test-merchant", {
-    method: "POST",
-    headers: authHeaders(session),
-  });
-}
-
 export function disconnectPayments(session: AdminSession): Promise<void> {
   return apiFetch<void>(session.store, "/api/store-payments", { method: "DELETE", headers: authHeaders(session) });
 }

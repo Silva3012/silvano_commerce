@@ -32,7 +32,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: "Take a test payment",
-    body: "In Admin → Payments, connect PayFast's test merchant (one click, no PayFast account needed) or your own PayFast sandbox account. Check out again: you'll pay on PayFast's sandbox page, and the order shows as paid once PayFast confirms. Cancel on PayFast once too, and see the stock come back.",
+    body: "Sign up for a free PayFast sandbox account at sandbox.payfast.co.za, set a Salt Passphrase under its Settings, then enter its merchant ID, key and passphrase in Admin → Payments. Check out again: you'll pay on PayFast's sandbox page, and the order shows as paid once PayFast confirms. Cancel on PayFast once too, and see the stock come back.",
   },
   {
     title: "Run the store",

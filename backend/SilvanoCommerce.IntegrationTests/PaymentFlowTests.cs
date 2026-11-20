@@ -114,11 +114,18 @@ namespace SilvanoCommerce.IntegrationTests
             return client;
         }
 
+        /// <summary>A store's own PayFast sandbox account, as the owner enters it on the payments page.</summary>
+        private static readonly GatewayCredentials SandboxAccount = new("10012345", "a1b2c3d4e5f6g", "test-passphrase");
+
+        private static Task<HttpResponseMessage> ConnectPayFastAsync(HttpClient owner) =>
+            owner.PutAsJsonAsync("/api/store-payments/payfast",
+                new SavePayFastSettingsRequest(SandboxAccount.MerchantId, SandboxAccount.MerchantKey, SandboxAccount.Passphrase));
+
         private async Task<OrderDto> PlacePaidStoreOrderAsync(WebApplicationFactory<Program> app, string shopperEmail, int quantity = 1)
         {
             var (_, variantId) = await StoreAsync();
             var owner = await SignedInAsync(app, OwnerEmail);
-            Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync("/api/store-payments/payfast/test-merchant", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await ConnectPayFastAsync(owner)).StatusCode);
 
             var response = await ForStore(app).PostAsJsonAsync("/api/orders",
                 new CreateOrderRequest("Thandi Shopper", shopperEmail, [new CreateOrderItemRequest(variantId, quantity)], "082 123 4567"));
@@ -126,7 +133,7 @@ namespace SilvanoCommerce.IntegrationTests
             return (await response.Content.ReadFromJsonAsync<OrderDto>())!;
         }
 
-        /// <summary>An ITN as PayFast would post it for this order, signed with the test merchant's passphrase.</summary>
+        /// <summary>An ITN as PayFast would post it for this order, signed with the store's sandbox passphrase.</summary>
         private static FormUrlEncodedContent SignedItn(Guid orderId, decimal amount, string? passphrase = null)
         {
             var fields = new List<KeyValuePair<string, string>>
@@ -136,10 +143,10 @@ namespace SilvanoCommerce.IntegrationTests
                 new("payment_status", "COMPLETE"),
                 new("item_name", "Order from Pay Store"),
                 new("amount_gross", amount.ToString("F2", CultureInfo.InvariantCulture)),
-                new("merchant_id", PaymentSettingsService.PayFastTestMerchant.MerchantId),
+                new("merchant_id", SandboxAccount.MerchantId),
             };
             var paramString = string.Join("&", fields.Select(f => $"{f.Key}={PayFastGateway.UrlEncode(f.Value)}"))
-                + $"&passphrase={PayFastGateway.UrlEncode(passphrase ?? PaymentSettingsService.PayFastTestMerchant.Passphrase!)}";
+                + $"&passphrase={PayFastGateway.UrlEncode(passphrase ?? SandboxAccount.Passphrase!)}";
             fields.Add(new("signature", Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(paramString)))));
             return new FormUrlEncodedContent(fields);
         }
@@ -237,7 +244,7 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Equal(HttpStatusCode.Unauthorized, (await ForStore(app).GetAsync("/api/store-payments")).StatusCode);
             var staff = await SignedInAsync(app, StaffEmail);
             Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/store-payments")).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await staff.PostAsync("/api/store-payments/payfast/test-merchant", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await ConnectPayFastAsync(staff)).StatusCode);
             var owner = await SignedInAsync(app, OwnerEmail);
             Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/store-payments")).StatusCode);
         }
@@ -248,12 +255,12 @@ namespace SilvanoCommerce.IntegrationTests
             var app = App();
             var (storeId, _) = await StoreAsync();
             var owner = await SignedInAsync(app, OwnerEmail);
-            await owner.PostAsync("/api/store-payments/payfast/test-merchant", null);
+            await ConnectPayFastAsync(owner);
 
             await using var db = Db(storeId);
             var row = await db.StorePaymentSettings.SingleAsync();
-            Assert.DoesNotContain(PaymentSettingsService.PayFastTestMerchant.MerchantKey, row.ProtectedMerchantKey);
-            Assert.DoesNotContain(PaymentSettingsService.PayFastTestMerchant.Passphrase!, row.ProtectedPassphrase);
+            Assert.DoesNotContain(SandboxAccount.MerchantKey, row.ProtectedMerchantKey);
+            Assert.DoesNotContain(SandboxAccount.Passphrase!, row.ProtectedPassphrase);
             Assert.True(await db.DataProtectionKeys.AnyAsync());
         }
     }

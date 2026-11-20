@@ -49,7 +49,7 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
 `feat/*` branch and PR, verified before moving on.
 
 1. ✅ **B1 Cost + abuse protection** (done, branch `feat/beta-cost-abuse-protection`, see ADR-015 and the state
-   entry at the end of this file; the Anthropic console spend limit is still a manual step) — rate-limit the public AI endpoints (`POST /api/ai/product-search`,
+   entry at the end of this file; the Anthropic console spend limit has been set by the user) — rate-limit the public AI endpoints (`POST /api/ai/product-search`,
    `POST /api/ai/recommendations`, both currently unthrottled) and the admin assistant; set a monthly spend
    limit in the Anthropic console (manual, outside the code). **Must resolve first:** the storefront calls the
    API from the Next.js server (Server Components and Server Actions), and nothing forwards the shopper's IP,
@@ -73,8 +73,9 @@ Production (`main`) stays unpromoted. Same working method as the slices: one ite
    Analytics, so problems surface before testers report them.
 7. ✅ **B7 Payments, PayFast sandbox** (done in code, branch `feat/beta-payments`; ADR-016 and the state entry at the
    end of this file) — scoped in at the user's request: each store connects its own PayFast sandbox account (or
-   PayFast's public test merchant), shoppers pay on PayFast's page, and stores without a gateway keep test orders.
-   The ITN round trip against real PayFast is still to be checked on staging after merge.
+   PayFast's public test merchant, since removed: see the follow-up entry at the end of this file), shoppers pay on
+   PayFast's page, and stores without a gateway keep test orders. The ITN round trip was verified on staging on
+   2026-11-20 with the user's own sandbox account (order 7ee4b42a turned Paid, "Paid (sandbox)" in admin, emails sent).
 
 ### Pre-tester gaps (current; B8 is on hold until these are closed)
 
@@ -1145,6 +1146,29 @@ pre-tester gaps are done in code):
 - Gotcha: one Docker `next build` failed fetching Google Fonts (`next/font/google`, "Module not found …
   internal/font/google/font"). It was a network blip; a plain retry worked. Always check the build log's exit code
   and the image ages, not just the background task's exit code.
+
+**Pre-tester follow-up: own PayFast sandbox accounts only** (branch `feat/own-payfast-sandbox`):
+- Found on staging: checkout with the one-click "Use PayFast's test merchant" failed at PayFast with "Generated
+  signature does not match submitted signature". Reproduced from scratch: forms signed for the shared merchant
+  `10000100`, with or without its published passphrase `jt7NOE43FZPn` (still in PayFast's docs), are all refused by the
+  sandbox now. Forms from our own code for the user's own sandbox account are accepted (six awkward-name orders). So
+  the shared account changed (anyone can edit it), and our signing is fine. The user then completed a real sandbox
+  payment on staging, and the ITN arrived: B7's last open item.
+- Removed: `POST /api/store-payments/payfast/test-merchant`, `PaymentSettingsService.UsePayFastTestMerchantAsync` and
+  the `PayFastTestMerchant` credentials, and the admin button, action and API helper.
+  `PaymentSettingsService.SharedTestMerchantId` stays: `SavePayFastAsync` refuses that ID with a pointer to
+  sandbox.payfast.co.za, and `UsesTestMerchant` now drives a warning on `/admin/payments` for any store still connected
+  to it.
+- The payments page now gives 3 steps: sign up, set a Salt Passphrase, enter the ID, key and passphrase. The tester
+  guide step and docs were updated (API, ADR-016 note, TESTING, infra/README, e2e README).
+- Tests:
+  - The unit kit has its own `PaymentTestKit.SandboxAccount` and `ConnectPayFastAsync()`. New unit tests: the shared
+    ID is refused, and a still-connected store is flagged.
+  - `PaymentFlowTests` connect through `PUT /api/store-payments/payfast` (staff 403 via the same call).
+  - `PayFastGatewayTests` keep the published sample values as local signing fixtures.
+  - `payments.spec.ts` checks there's no test-merchant button, the shared ID is refused in the form, then connects a
+    made-up account (PayFast's page is stubbed).
+  - Totals: 454 unit + 89 integration + 20 e2e.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

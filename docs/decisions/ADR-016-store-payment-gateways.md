@@ -114,8 +114,11 @@ gateway keep taking test orders (nothing to pay).
   reliable. The signature and the server-to-server validate call already prove the ITN came from PayFast for that
   merchant.
 - **Sandbox only, enforced in config.** `Payments:PayFast:BaseUrl` defaults to `https://sandbox.payfast.co.za`, and
-  the API refuses to start with any other value. Owners can connect their own PayFast sandbox account, or PayFast's
-  public test merchant (`10000100`, from PayFast's SDK examples) with one click.
+  the API refuses to start with any other value. Owners connect their own PayFast sandbox account. (A one-click
+  option for PayFast's shared public test merchant, `10000100` from PayFast's SDK examples, was removed in November
+  2026: PayFast's sandbox stopped accepting payments signed with its published passphrase, likely because anyone can
+  change a shared account's settings. The API now refuses that merchant ID, and the admin page warns a store still
+  connected to it.)
 - **Credentials are encrypted with ASP.NET Core Data Protection**, with its keys in the database
   (`DataProtectionKeys`). Every replica and restart can then decrypt, with nothing to configure by hand. Only Owners
   can see or change the gateway (`/api/store-payments`, `StoreOwner` policy), and the secrets are never returned.

@@ -6,7 +6,11 @@ using SilvanoCommerce.Domain.Entities;
 
 namespace SilvanoCommerce.Application.Payments;
 
-/// <summary>What the store admin sees about its connected gateway. Secrets are never sent back, only whether they're set.</summary>
+/// <summary>
+/// What the store admin sees about its connected gateway. Secrets are never sent back, only whether they're set.
+/// <see cref="UsesTestMerchant"/> flags a store still connected to PayFast's shared test merchant, which no longer
+/// works, so the admin page can ask the owner to connect their own sandbox account.
+/// </summary>
 public record PaymentSettingsDto(bool Connected, string? Provider, string? MerchantId, bool HasPassphrase, bool UsesTestMerchant, DateTime? UpdatedAt);
 
 public record SavePayFastSettingsRequest(string MerchantId, string MerchantKey, string? Passphrase);
@@ -20,10 +24,11 @@ public partial class PaymentSettingsService(IAppDbContext db, ISecretProtector p
     public const string PayFast = "PayFast";
 
     /// <summary>
-    /// PayFast's public sandbox merchant, published in PayFast's own SDK examples. Lets a tester try paying without
-    /// opening a PayFast account: payments land in PayFast's shared sandbox account, and no real money moves.
+    /// PayFast's shared public sandbox merchant from its SDK examples. Stores used to be able to connect it in one click,
+    /// but PayFast's sandbox now rejects payments signed for it (its published passphrase no longer matches: anyone can
+    /// change a shared account's settings), so each store connects its own free sandbox account instead.
     /// </summary>
-    public static readonly GatewayCredentials PayFastTestMerchant = new("10000100", "46f0cd694581a", "jt7NOE43FZPn");
+    public const string SharedTestMerchantId = "10000100";
 
     public async Task<PaymentSettingsDto> GetAsync(CancellationToken cancellationToken = default)
     {
@@ -35,7 +40,7 @@ public partial class PaymentSettingsService(IAppDbContext db, ISecretProtector p
                 settings.Provider,
                 settings.MerchantId,
                 settings.ProtectedPassphrase is not null,
-                settings.MerchantId == PayFastTestMerchant.MerchantId,
+                settings.MerchantId == SharedTestMerchantId,
                 settings.UpdatedAt);
     }
 
@@ -51,6 +56,9 @@ public partial class PaymentSettingsService(IAppDbContext db, ISecretProtector p
 
         if (!MerchantIdPattern().IsMatch(merchantId))
             throw new ValidationException("Merchant ID must be the number shown in your PayFast account (digits only).");
+        if (merchantId == SharedTestMerchantId)
+            throw new ValidationException(
+                "That's PayFast's shared test account, which PayFast no longer accepts payments for. Create your own free sandbox account at sandbox.payfast.co.za and use its details.");
         if (!MerchantKeyPattern().IsMatch(merchantKey))
             throw new ValidationException("Merchant key must be the letters and digits shown in your PayFast account.");
         if (passphrase is not null && passphrase.Length > 100)
@@ -58,9 +66,6 @@ public partial class PaymentSettingsService(IAppDbContext db, ISecretProtector p
 
         return await SaveAsync(new GatewayCredentials(merchantId, merchantKey, passphrase), cancellationToken);
     }
-
-    public Task<PaymentSettingsDto> UsePayFastTestMerchantAsync(CancellationToken cancellationToken = default) =>
-        SaveAsync(PayFastTestMerchant, cancellationToken);
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
