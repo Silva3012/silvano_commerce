@@ -13,7 +13,8 @@ namespace SilvanoCommerce.IntegrationTests
     public class PayFastGatewayTests
     {
         private const string OrderId = "7508544f-9b0d-4358-ba12-6edeb2a52ece";
-        private static readonly GatewayCredentials TestMerchant = PaymentSettingsService.PayFastTestMerchant;
+        // PayFast's published sample sandbox credentials, kept here only as fixed signing data for these checks.
+        private static readonly GatewayCredentials TestMerchant = new("10000100", "46f0cd694581a", "jt7NOE43FZPn");
 
         // An ITN as PayFast posts it (form-encoded, fields in PayFast's order), signed with the test merchant's passphrase.
         private const string SignedItnBody =

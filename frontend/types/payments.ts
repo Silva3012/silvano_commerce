@@ -25,6 +25,7 @@ export interface PaymentSettings {
   provider: string | null;
   merchantId: string | null;
   hasPassphrase: boolean;
+  /** Still connected to PayFast's shared test merchant, which no longer works: the admin page warns. */
   usesTestMerchant: boolean;
   updatedAt: string | null;
 }

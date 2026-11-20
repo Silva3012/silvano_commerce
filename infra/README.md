@@ -251,8 +251,9 @@ emails down rather than losing them.
 
 ## Payments (beta: PayFast sandbox)
 
-Each store connects its own PayFast sandbox account (or PayFast's public test merchant) in its admin, under
-Payments. Nothing needs setting up in Azure or GitHub:
+Each store connects its own free PayFast sandbox account (sandbox.payfast.co.za: merchant ID, key and a Salt
+Passphrase) in its admin, under Payments. PayFast's shared test merchant (`10000100`) is refused: PayFast's sandbox no
+longer accepts payments signed for it. Nothing needs setting up in Azure or GitHub:
 
 - `Api__PublicBaseUrl` (where PayFast posts its payment confirmations) is set by `environment.bicep` from the API
   app's own address.

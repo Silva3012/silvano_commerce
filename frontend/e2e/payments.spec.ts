@@ -50,7 +50,8 @@ async function openFreshStore(page: Page, run: string) {
 }
 
 /**
- * The owner connects PayFast's sandbox test merchant, and checkout then sends the shopper to PayFast with a signed
+ * The owner connects their own PayFast sandbox account (PayFast's shared test merchant is refused, since PayFast no
+ * longer accepts it), and checkout then sends the shopper to PayFast with a signed
  * form. PayFast's page itself is stubbed (no dependence on the sandbox being up); what's checked is what we post to
  * it. Then the shopper "cancels" back to the store, which releases the order.
  */
@@ -59,9 +60,21 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   const { slug } = await openFreshStore(page, Date.now().toString(36));
 
   await page.getByRole("link", { name: "Payments" }).click();
-  await page.getByRole("button", { name: "Use PayFast's test merchant" }).click();
+  await expect(page.getByRole("button", { name: /test merchant/ })).toHaveCount(0);
+
+  // PayFast's shared test account is refused with a pointer to a free account of your own.
+  await page.getByLabel("Merchant ID").fill("10000100");
+  await page.getByLabel("Merchant key").fill("46f0cd694581a");
+  await page.getByRole("button", { name: "Save PayFast account" }).click();
+  await expect(page.getByText(/your own free sandbox account/)).toBeVisible();
+
+  // The owner's own sandbox account (made-up details: PayFast's page is stubbed below).
+  await page.getByLabel("Merchant ID").fill("10012345");
+  await page.getByLabel("Merchant key").fill("a1b2c3d4e5f6g");
+  await page.getByLabel("Passphrase").fill("test-passphrase");
+  await page.getByRole("button", { name: "Save PayFast account" }).click();
   await expect(page.getByText("PayFast connected.")).toBeVisible();
-  await expect(page.getByText(/Connected to PayFast \(sandbox\), merchant 10000100/)).toBeVisible();
+  await expect(page.getByText(/Connected to PayFast \(sandbox\), merchant 10012345, with a passphrase/)).toBeVisible();
 
   let posted: URLSearchParams | null = null;
   await page.route("https://sandbox.payfast.co.za/**", async (route) => {
@@ -84,7 +97,7 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   await expect(page.getByRole("heading", { name: "PayFast sandbox (stub)" })).toBeVisible();
   expect(page.url()).toBe("https://sandbox.payfast.co.za/eng/process");
   const form = posted as URLSearchParams | null;
-  expect(form?.get("merchant_id")).toBe("10000100");
+  expect(form?.get("merchant_id")).toBe("10012345");
   expect(form?.get("amount")).toBe("899.00");
   expect(form?.get("signature")).toMatch(/^[0-9a-f]{32}$/);
   expect(form?.get("notify_url")).toMatch(/\/api\/payment-notifications\/payfast$/);

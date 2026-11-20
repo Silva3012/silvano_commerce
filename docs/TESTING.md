@@ -66,7 +66,7 @@ browsing, cart behaviour, AI search (asserts only on structure — a results vie
 fallback — never exact AI-generated wording), admin functionality (login → real product list),
 and onboarding (store signup → verification email → owner signed in → staff invite accepted in a
 second browser → owner password reset), and customer accounts (guest checkout → create an account
-with that email via the emailed link → the guest order is in the account → checkout prefilled), and payments (a fresh store connects PayFast's sandbox test merchant → checkout
+with that email via the emailed link → the guest order is in the account → checkout prefilled), and payments (a fresh store is refused PayFast's shared test merchant, connects its own sandbox account → checkout
 posts a signed form to PayFast, stubbed → cancelling releases the order), and storefront videos (a fresh store
 adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refused, and the "Events & media" layout
 shows them click-to-play through `youtube-nocookie.com`, stubbed), and stock selling out (an item sells out while it's

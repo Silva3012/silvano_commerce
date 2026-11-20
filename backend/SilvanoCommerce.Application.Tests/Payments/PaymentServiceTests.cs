@@ -12,7 +12,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
         private async Task<ProductVariant> StoreWithPayFastAsync(int stock = 5)
         {
             var (_, variant) = await _kit.SeedStoreAsync(stock);
-            await _kit.Settings().UsePayFastTestMerchantAsync();
+            await _kit.ConnectPayFastAsync();
             return variant;
         }
 
@@ -42,7 +42,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
             var request = Assert.Single(_kit.Gateway.Checkouts);
             Assert.Equal(order.Id, request.OrderId);
             Assert.Equal(1798m, request.Amount);
-            Assert.Equal(PaymentSettingsService.PayFastTestMerchant, request.Credentials);
+            Assert.Equal(PaymentTestKit.SandboxAccount, request.Credentials);
             Assert.Equal($"https://shop.test/s/crumb-and-co/checkout/complete?order={order.Id}", request.Urls.ReturnUrl);
             Assert.Equal($"https://shop.test/s/crumb-and-co/checkout/cancelled?order={order.Id}", request.Urls.CancelUrl);
             Assert.Equal("https://api.test/api/payment-notifications/payfast", request.Urls.NotifyUrl);
@@ -63,7 +63,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
             Assert.Equal(PaymentStatus.Paid, saved.PaymentStatus);
             Assert.Equal("pf-123", saved.PaymentReference);
             Assert.NotNull(saved.PaidAt);
-            Assert.Equal(PaymentSettingsService.PayFastTestMerchant, Assert.Single(_kit.Gateway.VerifiedWith));
+            Assert.Equal(PaymentTestKit.SandboxAccount, Assert.Single(_kit.Gateway.VerifiedWith));
             var confirmation = Assert.Single(_kit.Outbox.Queued, m => m.To == "thandi@example.com");
             Assert.Contains("Paid with PayFast", confirmation.TextBody);
             Assert.Contains("sandbox test payment", confirmation.TextBody);

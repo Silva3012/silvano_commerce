@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireOwner } from "@/features/auth/session";
 import { apiErrorMessage } from "@/lib/api-error";
 import { storePath } from "@/lib/store-path";
-import { disconnectPayments, savePayFastSettings, connectPayFastTestMerchant } from "./payments-api";
+import { disconnectPayments, savePayFastSettings } from "./payments-api";
 
 export interface PayFastFormState {
   error?: string;
@@ -22,12 +22,6 @@ export async function savePayFastAction(store: string, _prev: PayFastFormState, 
   } catch (err) {
     return { error: apiErrorMessage(err) };
   }
-  redirect(storePath(store, "/admin/payments?saved=1"));
-}
-
-export async function connectTestMerchantAction(store: string): Promise<void> {
-  const session = await requireOwner(store);
-  await connectPayFastTestMerchant(session);
   redirect(storePath(store, "/admin/payments?saved=1"));
 }
 

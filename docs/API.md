@@ -217,9 +217,8 @@ own PayFast account, and money never passes through the platform. See [ADR-016](
 | GET | `/api/payments/method` | — | `{provider}`: `"PayFast"`, or `null` when the store takes test orders without payment |
 | GET | `/api/payments/orders/{id}` | — | `{orderId, paymentStatus, status}` for the page the shopper returns to; `404` if it isn't this store's order |
 | POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on PayFast: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders, or one already released). `409` only if its stock stayed busy through every retry; the unpaid-order job releases it later anyway |
-| GET | `/api/store-payments` | Owner | `{connected, provider, merchantId, hasPassphrase, usesTestMerchant, updatedAt}`; the key and passphrase are never returned |
-| PUT | `/api/store-payments/payfast` | Owner | `{merchantId, merchantKey, passphrase?}`: connect the store's own PayFast sandbox account (stored encrypted); `400` for malformed values |
-| POST | `/api/store-payments/payfast/test-merchant` | Owner | Connect PayFast's public sandbox test merchant, no PayFast account needed |
+| GET | `/api/store-payments` | Owner | `{connected, provider, merchantId, hasPassphrase, usesTestMerchant, updatedAt}`; the key and passphrase are never returned. `usesTestMerchant` flags a store still connected to PayFast's shared test merchant (`10000100`), which no longer works |
+| PUT | `/api/store-payments/payfast` | Owner | `{merchantId, merchantKey, passphrase?}`: connect the store's own PayFast sandbox account (stored encrypted); `400` for malformed values or PayFast's shared test merchant ID `10000100` |
 | DELETE | `/api/store-payments` | Owner | Disconnect; orders become test orders again → `204` |
 | POST | `/api/payment-notifications/payfast` | — (no `X-Store`) | PayFast's ITN, form-encoded. The store comes from the order it names. It's verified with that store's credentials (signature, merchant, PayFast's `/eng/query/validate`, amount = order total) before the order is marked `Paid`. `200` once handled, including rejected notifications (logged); `500` if PayFast or the database can't be reached, so PayFast retries |
 
