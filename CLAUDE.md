@@ -93,7 +93,7 @@ off `develop`, Domain → Persistence → Application → API → Frontend → T
   order emails and the owner alert. Checkout copy makes clear the store will arrange delivery. `Order.TotalAmount`
   is unchanged (no delivery fee), so PayFast's amount check is unaffected. A store setting lets the owner turn off
   "Deliver to me" or "Collect" if they don't offer it.
-- **G3 Fulfilment status** — a separate `FulfilmentStatus` (Unfulfilled, ReadyForCollection, Shipped, Delivered),
+- ✅ **G3 Fulfilment status** (done, branch `feat/fulfilment-status`; see the state entry at the end of this file) — a separate `FulfilmentStatus` (Unfulfilled, ReadyForCollection, Shipped, Delivered),
   kept separate from `OrderStatus` the same way `PaymentStatus` is. Optional tracking number/link, a "shipped" /
   "ready for collection" email via the existing outbox, and a shopper-facing order status page.
 - **G4 Phone + channel** — optional `Customer.Phone` (normalised to E.164, SA default +27; email stays required),
@@ -964,6 +964,67 @@ automatic drop button and a test send first.
   when run on its own, and passed in the last two full runs. Its error wasn't captured; G2 doesn't touch videos. Back-to-back full e2e runs hit the dev signup limit (restart the API).
 - Local gotcha: a background `docker compose build` was cut off when the session ended, leaving the API image 22 hours
   old. Check `docker image ls` ages and that a new endpoint answers 401, not 404, before running e2e.
+
+**Pre-tester G3 — fulfilment status, complete** (branch `feat/fulfilment-status`):
+- Decided with the user: (1a) the shopper's order status page opens with a key in the link, so guests can use it too;
+  (2a) emails only for "ready for collection" and "shipped", not for delivered/collected.
+- Domain: `FulfilmentStatus { Unfulfilled, ReadyForCollection, Shipped, Delivered }` (in `Fulfilment.cs`, separate from
+  `OrderStatus` and `PaymentStatus`). `Order` gains `FulfilmentStatus` (stored as a string, default Unfulfilled),
+  `TrackingNumber` (100), `TrackingUrl` (500) and `FulfilmentUpdatedAt`. Migration `AddFulfilmentStatus`, with the
+  default edited to `'Unfulfilled'` for existing orders.
+- Application:
+  - `Orders/OrderTracking.cs`: the `IOrderStatusKeys` port, `UpdateFulfilmentRequest`, `ShopperOrderDto` and
+    `FulfilmentStatusRules`.
+  - Allowed steps: collection orders go Unfulfilled → ReadyForCollection → Delivered; delivery orders go Unfulfilled →
+    Shipped → Delivered; orders with no method can use any step.
+  - Refused: cancelled orders and those still awaiting payment.
+  - Tracking is only accepted with Shipped (an https link with a host and no user info); other steps clear it.
+  - `Label()`: Being prepared / Ready for collection / On its way / Collected or Delivered.
+  - `OrderTrackingService`:
+    - `UpdateFulfilmentAsync` queues an email only on a real change to ReadyForCollection or Shipped. Going back a step,
+      or saving the same step, sends nothing.
+    - `GetForShopperAsync(key)` returns null unless the key's store is the request's store.
+    - `WithStatusKeys` adds keys to the account's orders.
+  - `OrderNotificationService` gains `QueueFulfilmentUpdateAsync`, and its constructor gains `IOrderStatusKeys`.
+  - `OrderEmails` adds `ReadyForCollection` (collection details or the address, plus the note) and `Shipped` (the
+    tracking number, and the courier link made clickable with `linkify`).
+  - The confirmation's button is now "Track your order", linking to the status page; the account page link is gone.
+  - `IAccountLinks.OrderStatus(slug, orderId, key)` builds `/s/{slug}/orders/{id}?key=`.
+  - `OrderDto` gains `FulfilmentStatus`, `TrackingNumber`, `TrackingUrl`, `FulfilmentUpdatedAt` and `StatusKey`
+    (filled only for the customer's own orders).
+- Infrastructure: `Orders/DataProtectionOrderStatusKeys` (purpose `SilvanoCommerce.OrderStatus.v1`, no expiry, the
+  same pattern as unsubscribe tokens).
+- API:
+  - `PUT /api/orders/{id}/fulfilment` (StoreAdmin).
+  - Public `GET /api/order-status?key=`: no email address, and `DeliveryArea` without the street line. Any bad key, or
+    another store's key, gets a 404.
+  - `/api/account/orders` now carries a `statusKey` on each order.
+- Frontend:
+  - Public `/s/[store]/orders/[id]?key=` (noindex): a heading, a three-step progress line (not shown when cancelled or
+    awaiting payment), tracking, collection/delivery details with the note, and the items. An invalid key gets
+    "This order link isn't valid".
+  - Admin order page: a "Fulfilment" section with `FulfilmentStatusForm`. It offers only the steps for the order's
+    method, shows tracking fields only for Shipped, notes "The shopper gets an email…", keeps typed values on a
+    refused save, and is hidden for cancelled or unpaid orders. The orders list shows the step label.
+  - The account page shows the step and a "Track this order" link.
+  - `features/orders/fulfilment-label.ts` is a plain module, so server components can call it (a function exported
+    from a `"use client"` file can't be).
+  - The tester guide covers marking an order ready or shipped.
+- Tests:
+  - 16 unit (`Orders/FulfilmentStatusTests`): shipped with tracking and one email (with the link and key, and a
+    clickable courier link); saving the same step again sends nothing; ready for collection says where; delivered or
+    going back sends nothing and clears tracking; wrong steps and bad tracking are refused; cancelled and unpaid
+    orders are refused; not found; the status page without the street, for its own store only; collected label; account
+    keys. 2 existing assertions were updated (the confirmation link).
+  - 2 integration (`FulfilmentTrackingTests`, with the real outbox worker and real Data Protection keys): permissions
+    (anonymous 401, customer 403, staff OK), a wrong step 400, the email, the page without signing in and without the
+    street, another store's key and an edited key both 404, delivered sends nothing more; the account orders' key
+    opens the page. `OrderEmailTests` was updated for the new link.
+  - Playwright `fulfilment.spec.ts`.
+  - Mutation-checked: dropping the store check on the key fails the cross-store unit test.
+  - Totals: 395 unit + 87 integration + 17 e2e, all passing on rebuilt images (first full run clean).
+- Known: the PayFast "complete" page still doesn't link to the status page (the email does). The status page's dates
+  are shown in South African time.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

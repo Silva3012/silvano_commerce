@@ -3,6 +3,7 @@ import { BackLink } from "@/components/layout/BackLink";
 import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrders } from "@/features/admin/orders-api";
 import { PaymentBadge } from "@/features/payments/PaymentBadge";
+import { fulfilmentLabel } from "@/features/orders/fulfilment-label";
 import { storePath } from "@/lib/store-path";
 
 export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/admin/orders">) {
@@ -31,6 +32,11 @@ export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/
             {order.fulfilment && (
               <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">
                 {order.fulfilment.method === "Delivery" ? "Deliver" : "Collect"}
+              </span>
+            )}
+            {order.status !== "Cancelled" && (
+              <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">
+                {fulfilmentLabel(order.fulfilmentStatus, order.fulfilment?.method)}
               </span>
             )}
             <span className="text-xs border rounded px-1.5 py-0.5">{order.status}</span>

@@ -9,7 +9,7 @@ namespace SilvanoCommerce.Api.Controllers
 {
     [ApiController]
     [Route("api/orders")]
-    public class OrdersController(OrderService orderService) : ControllerBase
+    public class OrdersController(OrderService orderService, OrderTrackingService tracking) : ControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<OrderDto>> CreateOrder(CreateOrderRequest request, CancellationToken cancellationToken)
@@ -59,6 +59,25 @@ namespace SilvanoCommerce.Api.Controllers
             catch (StockConflictException ex)
             {
                 return Conflict(ex.Message);
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+    
+        /// <summary>Moves the order on (ready for collection, shipped with optional tracking, delivered); see FulfilmentStatusRules.</summary>
+        [Authorize(Policy = Policies.StoreAdmin)]
+        [HttpPut("{id:guid}/fulfilment")]
+        public async Task<ActionResult<OrderDto>> UpdateFulfilment(Guid id, UpdateFulfilmentRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await tracking.UpdateFulfilmentAsync(id, request, cancellationToken));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
             }
             catch (ValidationException ex)
             {

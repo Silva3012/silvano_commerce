@@ -13,7 +13,7 @@ namespace SilvanoCommerce.Api.Controllers
     /// <summary>Shopper accounts for the store in X-Store. Separate from /api/auth, which is for store staff.</summary>
     [ApiController]
     [Route("api/account")]
-    public class CustomerAccountController(CustomerAccountService accounts, OrderService orders) : ControllerBase
+    public class CustomerAccountController(CustomerAccountService accounts, OrderService orders, OrderTrackingService tracking) : ControllerBase
     {
         /// <summary>Always 202: emails a link to choose a password (or a sign-in reminder if they already have an account).</summary>
         [HttpPost("register")]
@@ -94,6 +94,7 @@ namespace SilvanoCommerce.Api.Controllers
         [HttpGet("orders")]
         [Authorize(Policy = Policies.Customer)]
         public async Task<ActionResult<List<OrderDto>>> Orders(CancellationToken cancellationToken) =>
-            Ok(await orders.GetOrdersForCustomerAsync(User.UserId()!.Value, cancellationToken));
+            // Each with its status page key, so the account page can link to it.
+            Ok(tracking.WithStatusKeys(await orders.GetOrdersForCustomerAsync(User.UserId()!.Value, cancellationToken)));
     }
 }

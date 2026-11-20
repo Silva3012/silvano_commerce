@@ -7,7 +7,8 @@ namespace SilvanoCommerce.Application.Orders;
 public static class OrderEmails
 {
     /// <param name="collectionInfo">Where and when to collect (the store's collection details or address), for collection orders.</param>
-    public static EmailMessage Confirmation(OrderDto order, string storeName, string accountLink, string? collectionInfo = null) => EmailLayout.Build(
+    /// <param name="statusLink">The shopper's order status page (opens without signing in).</param>
+    public static EmailMessage Confirmation(OrderDto order, string storeName, string statusLink, string? collectionInfo = null) => EmailLayout.Build(
         order.CustomerEmail,
         $"Your {storeName} order {ShortId(order)}",
         $"Thanks for your order, {order.CustomerName}",
@@ -18,8 +19,53 @@ public static class OrderEmails
             PaymentLine(order),
             .. FulfilmentLines(order, storeName, collectionInfo, forOwner: false),
         ],
-        new EmailAction("View your orders", accountLink),
-        "Order history needs an account with this email. You can create one from that page.");
+        new EmailAction("Track your order", statusLink),
+        "We'll email you again when your order is ready to collect or on its way.");
+
+    /// <summary>The store has the order ready: where and when to collect, and the shopper's own note.</summary>
+    public static EmailMessage ReadyForCollection(OrderDto order, string storeName, string statusLink, string? collectionInfo) => EmailLayout.Build(
+        order.CustomerEmail,
+        $"Your {storeName} order {ShortId(order)} is ready to collect",
+        "Your order is ready to collect",
+        [
+            $"Your order {ShortId(order)} from {storeName} is ready.",
+            string.IsNullOrWhiteSpace(collectionInfo)
+                ? $"{storeName} will let you know where and when to collect."
+                : $"Collect from: {OneLine(collectionInfo)}",
+            .. NoteLine(order),
+            .. ItemLines(order),
+        ],
+        new EmailAction("Track your order", statusLink),
+        $"You're getting this because you ordered from {storeName}.");
+
+    /// <summary>The store has sent the order: the tracking number and link when it gave them.</summary>
+    public static EmailMessage Shipped(OrderDto order, string storeName, string statusLink) => EmailLayout.Build(
+        order.CustomerEmail,
+        $"Your {storeName} order {ShortId(order)} is on its way",
+        "Your order is on its way",
+        [
+            $"{storeName} has sent your order {ShortId(order)}.",
+            .. TrackingLines(order),
+            .. order.Fulfilment?.Address is { } address
+                ? new[] { $"Delivering to: {string.Join(", ", FulfilmentRules.Lines(address))}" }
+                : [],
+            .. ItemLines(order),
+        ],
+        new EmailAction("Track your order", statusLink),
+        $"You're getting this because you ordered from {storeName}.",
+        // The courier's tracking page becomes a link; everything is encoded first, so nothing typed becomes markup.
+        linkify: true);
+
+    private static IEnumerable<string> TrackingLines(OrderDto order)
+    {
+        if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) yield return $"Tracking number: {order.TrackingNumber}";
+        if (!string.IsNullOrWhiteSpace(order.TrackingUrl)) yield return $"Track it with the courier: {order.TrackingUrl}";
+    }
+
+    private static IEnumerable<string> NoteLine(OrderDto order)
+    {
+        if (!string.IsNullOrWhiteSpace(order.Fulfilment?.Note)) yield return $"Your note: {OneLine(order.Fulfilment.Note)}";
+    }
 
     public static EmailMessage NewOrderAlert(OrderDto order, string ownerEmail, string storeName, string adminOrderLink) => EmailLayout.Build(
         ownerEmail,

@@ -21,6 +21,14 @@ namespace SilvanoCommerce.Domain.Entities
         public DeliveryAddress? DeliveryAddress { get; set; }
         /// <summary>The shopper's note for the store, e.g. a preferred Pudo locker or a gate code.</summary>
         public string? FulfilmentNote { get; set; }
+
+        /// <summary>How far the store has got with getting the order to the shopper.</summary>
+        public FulfilmentStatus FulfilmentStatus { get; set; } = FulfilmentStatus.Unfulfilled;
+        /// <summary>The courier's tracking number and page, for shipped orders. Both optional.</summary>
+        public string? TrackingNumber { get; set; }
+        public string? TrackingUrl { get; set; }
+        /// <summary>When the fulfilment status last changed.</summary>
+        public DateTime? FulfilmentUpdatedAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

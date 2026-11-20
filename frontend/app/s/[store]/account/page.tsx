@@ -4,6 +4,7 @@ import { requireCustomer } from "@/features/account/session";
 import { apiFetch } from "@/lib/api-client";
 import { storePath } from "@/lib/store-path";
 import { Order } from "@/types/order";
+import { fulfilmentLabel } from "@/features/orders/fulfilment-label";
 
 export default async function AccountPage({ params, searchParams }: PageProps<"/s/[store]/account">) {
   const { store } = await params;
@@ -64,7 +65,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                 <p className="flex-1 text-sm text-ink-muted">
                   {new Date(order.createdAt).toLocaleDateString()} · Order {order.id.slice(0, 8)}
                 </p>
-                <span className="text-xs border border-border rounded px-1.5 py-0.5">{order.status}</span>
+                <span className="text-xs border border-border rounded px-1.5 py-0.5">
+                  {order.status === "Cancelled" ? "Cancelled" : fulfilmentLabel(order.fulfilmentStatus, order.fulfilment?.method)}
+                </span>
                 <p className="font-medium w-24 text-right">R{order.totalAmount.toFixed(2)}</p>
               </div>
               <ul className="text-sm text-ink-muted">
@@ -75,6 +78,14 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                   </li>
                 ))}
               </ul>
+              {order.statusKey && (
+                <Link
+                  href={storePath(store, `/orders/${order.id}?key=${encodeURIComponent(order.statusKey)}`)}
+                  className="text-sm font-medium text-ink hover:text-accent w-fit"
+                >
+                  Track this order
+                </Link>
+              )}
             </div>
           ))}
         </div>

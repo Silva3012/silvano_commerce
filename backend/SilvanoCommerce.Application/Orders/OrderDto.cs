@@ -16,5 +16,12 @@ public record OrderDto(
     // Only on the response to placing an order that needs paying: where to send the shopper to pay.
     PaymentCheckout? Payment = null,
     // How the order reaches the shopper; null only for orders placed before shoppers could choose.
-    OrderFulfilmentDto? Fulfilment = null
+    OrderFulfilmentDto? Fulfilment = null,
+    // How far the store has got with it (Unfulfilled, ReadyForCollection, Shipped, Delivered) and tracking when shipped.
+    string FulfilmentStatus = nameof(Domain.Entities.FulfilmentStatus.Unfulfilled),
+    string? TrackingNumber = null,
+    string? TrackingUrl = null,
+    DateTime? FulfilmentUpdatedAt = null,
+    // Only on the shopper's own orders (their account): the key for that order's status page.
+    string? StatusKey = null
 );

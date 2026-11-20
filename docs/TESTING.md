@@ -37,6 +37,9 @@ Runs two projects:
   refuses negative stock. Removing the `xmin` concurrency check makes the first four fail (they oversell).
   Delivery details: `DeliveryDetailsTests` place a delivery order and read its address and note back from Postgres,
   check only the owner changes collection/delivery settings, and that a way the store switched off is refused.
+  Fulfilment: `FulfilmentTrackingTests` ship an order as staff (customers 403, anonymous 401), receive the "on its way"
+  email through the real outbox worker, open its status page with the real Data Protection key (no sign-in, no street),
+  and check the key opens nothing at another store or once edited; a customer's own orders carry working keys.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -62,7 +65,8 @@ posts a signed form to PayFast, stubbed → cancelling releases the order), and 
 adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refused, and the "Events & media" layout
 shows them click-to-play through `youtube-nocookie.com`, stubbed), and stock selling out (an item sells out while it's
 in a shopper's cart: checkout says it "just sold out" and the cart is kept), and delivery (an address and note reach
-the confirmation, the email and the admin order; the owner switches delivery off and checkout offers only collection). The onboarding,
+the confirmation, the email and the admin order; the owner switches delivery off and checkout offers only collection),
+and fulfilment (the owner ships with tracking, the shopper's email links to a status page that updates when delivered). The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

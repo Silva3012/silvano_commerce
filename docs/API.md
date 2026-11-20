@@ -78,7 +78,7 @@ is only ever opened by whoever controls the email address.
 | POST | `/api/account/reset-password` | — | `{token, password}` → `204`; `400` for a bad link |
 | GET | `/api/account/me` | Customer | `{name, email, marketingConsent}` |
 | PUT | `/api/account/marketing-consent` | Customer | `{consent}` → `204`. Subscribe to or unsubscribe from the store's news and offers; unsubscribing records when |
-| GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email |
+| GET | `/api/account/orders` | Customer | The shopper's own orders, newest first, including any placed as a guest with the same email. Each carries `statusKey`, the key for that order's status page |
 
 ## Drops — `/api/drops`
 
@@ -110,6 +110,16 @@ and a background worker sends to them gradually; each copy has its reader's own 
 | GET | `/api/marketing-emails/audience?audience=&dropId=` | `{count, remainingToday}`: how many people the audience reaches now, and how many more the store can email in the next 24 hours |
 | POST | `/api/marketing-emails/test` | `{audience, dropId, subject, body}` → `204`: one copy to the signed-in owner now, subject prefixed `[Test]`; nothing recorded. `503` if the email provider refuses |
 | POST | `/api/marketing-emails` | Same body → `201` with the email. `400` for a blank or too long subject (150) or body (5000), an unknown audience or drop, nobody in the audience, or going over the daily limit (`Marketing:MaxRecipientsPerStorePerDay`, default 200) |
+
+## Order status — `/api/order-status`
+
+The shopper's order status page, linked from every order email ("Track your order") and the account page. No sign-in:
+the key in the link names the order and is sealed with Data Protection (purpose `SilvanoCommerce.OrderStatus.v1`, no
+expiry).
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/api/order-status?key=` | — | `{id, customerFirstName, createdAt, status, paymentStatus, fulfilmentMethod, fulfilmentStatus, fulfilmentLabel, fulfilmentUpdatedAt, trackingNumber, trackingUrl, deliveryArea, note, totalAmount, items}`. No email address, and `deliveryArea` leaves out the street line, since the link can be forwarded. `404` for a broken or edited key, or a key for another store than `X-Store` |
 
 ## Unsubscribe — `/api/unsubscribe`
 
@@ -193,6 +203,7 @@ All endpoints Admin-only.
 | GET | `/api/orders` | Admin | List, newest first |
 | GET | `/api/orders/{id}` | Admin | Detail |
 | PUT | `/api/orders/{id}/status` | Admin | Transition status (`Pending`/`Confirmed`/`Completed`/`Cancelled`) — cancelling restores stock (once, even if two releases race), un-cancelling re-decrements it (`409` if no longer sufficient) |
+| PUT | `/api/orders/{id}/fulfilment` | StoreAdmin | `{status, trackingNumber?, trackingUrl?}`: move the order on. `status` is `Unfulfilled`, `ReadyForCollection` (collection orders), `Shipped` (delivery orders) or `Delivered`; orders from before shoppers chose a method can use any. Tracking only with `Shipped` (link must be `https://`); other steps clear it. `400` for a step that doesn't fit, a cancelled order, or one still awaiting payment. Changing to `ReadyForCollection` or `Shipped` queues an email to the shopper with a "Track your order" link; going back or saving the same step sends nothing. Orders carry `fulfilmentStatus`, `trackingNumber`, `trackingUrl`, `fulfilmentUpdatedAt` |
 
 ## Payments — `/api/payments`, `/api/store-payments`, `/api/payment-notifications`
 

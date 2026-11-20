@@ -67,7 +67,8 @@ namespace SilvanoCommerce.IntegrationTests
 
             var confirmation = Assert.Single(await WaitForAsync(emails, shopper, 1));
             Assert.Contains(order!.Id.ToString()[..8], confirmation.Subject);
-            Assert.Contains("http://localhost:3000/s/silvano/account", confirmation.TextBody);
+            // "Track your order" opens the order's status page, keyed, no sign-in.
+            Assert.Contains($"Track your order: http://localhost:3000/s/silvano/orders/{order.Id}?key=", confirmation.TextBody);
 
             var alert = (await WaitForAsync(emails, "admin@silvano.local", 1))
                 .Single(m => m.TextBody.Contains(order.Id.ToString()));

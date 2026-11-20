@@ -3,11 +3,14 @@ import { requireAdminToken } from "@/features/admin/require-token";
 import { getAdminOrder } from "@/features/admin/orders-api";
 import { updateOrderStatusAction } from "@/features/admin/actions";
 import { OrderStatusForm } from "@/features/admin/OrderStatusForm";
+import { FulfilmentStatusForm } from "@/features/admin/FulfilmentStatusForm";
+import { fulfilmentLabel } from "@/features/orders/fulfilment-label";
 import { PaymentBadge } from "@/features/payments/PaymentBadge";
 import { storePath } from "@/lib/store-path";
 
-export default async function AdminOrderDetailPage({ params }: PageProps<"/s/[store]/admin/orders/[id]">) {
+export default async function AdminOrderDetailPage({ params, searchParams }: PageProps<"/s/[store]/admin/orders/[id]">) {
   const { store, id } = await params;
+  const { fulfilmentSaved } = await searchParams;
   const session = await requireAdminToken(store);
   const order = await getAdminOrder(session, id);
 
@@ -74,6 +77,37 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/s/[st
         <span className="text-gray-600">Total</span>
         <span className="text-xl font-semibold">R{order.totalAmount.toFixed(2)}</span>
       </div>
+
+      <section className="border rounded-lg p-4 mb-8" data-testid="order-fulfilment-admin">
+        <h2 className="font-medium mb-1">
+          Fulfilment: {fulfilmentLabel(order.fulfilmentStatus, order.fulfilment?.method)}
+        </h2>
+        {order.trackingNumber && <p className="text-sm text-gray-600">Tracking number: {order.trackingNumber}</p>}
+        {order.trackingUrl && (
+          <p className="text-sm text-gray-600 break-all">
+            Tracking link:{" "}
+            <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">
+              {order.trackingUrl}
+            </a>
+          </p>
+        )}
+        {fulfilmentSaved && <p className="text-sm text-success-text mt-2">Fulfilment saved.</p>}
+        <div className="mt-3">
+          {order.status === "Cancelled" ? (
+            <p className="text-sm text-gray-600">This order is cancelled, so it isn&apos;t fulfilled.</p>
+          ) : order.paymentStatus === "AwaitingPayment" ? (
+            <p className="text-sm text-gray-600">This order is waiting for payment. Fulfil it once it&apos;s paid.</p>
+          ) : (
+            <FulfilmentStatusForm
+              orderId={order.id}
+              method={order.fulfilment?.method}
+              current={order.fulfilmentStatus}
+              trackingNumber={order.trackingNumber}
+              trackingUrl={order.trackingUrl}
+            />
+          )}
+        </div>
+      </section>
 
       <OrderStatusForm
         action={updateOrderStatusAction.bind(null, store, order.id)}

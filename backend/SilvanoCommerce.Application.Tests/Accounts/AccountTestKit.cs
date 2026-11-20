@@ -4,6 +4,7 @@ using SilvanoCommerce.Application.Abstractions;
 using SilvanoCommerce.Application.Accounts;
 using SilvanoCommerce.Application.Auth;
 using SilvanoCommerce.Application.Email;
+using SilvanoCommerce.Application.Orders;
 using SilvanoCommerce.Application.Stores;
 using SilvanoCommerce.Application.Team;
 using SilvanoCommerce.Application.Tokens;
@@ -36,6 +37,19 @@ namespace SilvanoCommerce.Application.Tests.Accounts
             }
         }
 
+        /// <summary>Readable status-page keys: "store.order" (the real ones are sealed with Data Protection).</summary>
+        public class FakeOrderStatusKeys : IOrderStatusKeys
+        {
+            public string Create(Guid storeId, Guid orderId) => $"{storeId:N}.{orderId:N}";
+
+            public bool TryRead(string key, out Guid storeId, out Guid orderId)
+            {
+                storeId = orderId = Guid.Empty;
+                var parts = key.Split('.');
+                return parts.Length == 2 && Guid.TryParseExact(parts[0], "N", out storeId) && Guid.TryParseExact(parts[1], "N", out orderId);
+            }
+        }
+
         public class FakeLinks : IAccountLinks
         {
             public string StoreVerification(string token) => $"https://shop.test/signup/verify?token={token}";
@@ -44,6 +58,7 @@ namespace SilvanoCommerce.Application.Tests.Accounts
             public string CustomerSetPassword(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/set-password?token={token}";
             public string CustomerPasswordReset(string storeSlug, string token) => $"https://shop.test/s/{storeSlug}/account/reset-password?token={token}";
             public string CustomerOrders(string storeSlug) => $"https://shop.test/s/{storeSlug}/account";
+            public string OrderStatus(string storeSlug, Guid orderId, string key) => $"https://shop.test/s/{storeSlug}/orders/{orderId}?key={key}";
             public string AdminOrder(string storeSlug, Guid orderId) => $"https://shop.test/s/{storeSlug}/admin/orders/{orderId}";
         }
 

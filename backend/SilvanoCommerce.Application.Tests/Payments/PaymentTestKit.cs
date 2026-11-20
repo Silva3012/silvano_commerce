@@ -84,7 +84,8 @@ namespace SilvanoCommerce.Application.Tests.Payments
         public PaymentSettingsService Settings() => new(Db, Protector);
 
         private OrderNotificationService Notifications() =>
-            new(Db, Accounts.Tenant, Outbox, new AccountTestKit.FakeLinks(), NullLogger<OrderNotificationService>.Instance);
+            new(Db, Accounts.Tenant, Outbox, new AccountTestKit.FakeLinks(), new AccountTestKit.FakeOrderStatusKeys(),
+                NullLogger<OrderNotificationService>.Instance);
 
         public OrderService Orders() => new(Db, Notifications(), new PaymentCheckoutService(Db, Accounts.Tenant, Settings(), Gateway, new FakeLinks()));
 

@@ -28,5 +28,8 @@ namespace SilvanoCommerce.Api.Accounts
 
         public string AdminOrder(string storeSlug, Guid orderId) =>
             $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/admin/orders/{orderId}";
+
+        public string OrderStatus(string storeSlug, Guid orderId, string key) =>
+            $"{Base}/s/{Uri.EscapeDataString(storeSlug)}/orders/{orderId}?key={Uri.EscapeDataString(key)}";
     }
 }
