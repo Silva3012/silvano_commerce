@@ -2,6 +2,7 @@
 using SilvanoCommerce.Api.Marketing;
 using SilvanoCommerce.Application.Marketing;
 using SilvanoCommerce.Infrastructure.Marketing;
+using SilvanoCommerce.Infrastructure.Orders;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -89,6 +90,8 @@ builder.Services.AddScoped<StorePolicyService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<OrderNotificationService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<OrderTrackingService>();
+builder.Services.AddSingleton<IOrderStatusKeys, DataProtectionOrderStatusKeys>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();

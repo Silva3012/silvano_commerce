@@ -30,7 +30,8 @@ namespace SilvanoCommerce.Application.Tests.Orders
         private readonly RecordingOutbox _outbox = new();
 
         private OrderService Orders() => new(_kit.Db, new OrderNotificationService(
-            _kit.Db, _kit.Tenant, _outbox, new AccountTestKit.FakeLinks(), NullLogger<OrderNotificationService>.Instance));
+            _kit.Db, _kit.Tenant, _outbox, new AccountTestKit.FakeLinks(), new AccountTestKit.FakeOrderStatusKeys(),
+            NullLogger<OrderNotificationService>.Instance));
 
         /// <summary>An open store (owner owner@crumb.test) with one dress in stock, plus a staff member and a pending invite.</summary>
         private async Task<(Store Store, ProductVariant Variant)> SeedStoreAsync()
@@ -64,7 +65,8 @@ namespace SilvanoCommerce.Application.Tests.Orders
             Assert.Contains("2 × Linen Wrap Dress (Sand / M): R1798.00", confirmation.TextBody);
             Assert.Contains("Total: R1798.00", confirmation.TextBody);
             Assert.Contains("No payment has been taken", confirmation.TextBody);
-            Assert.Contains("https://shop.test/s/crumb-and-co/account", confirmation.TextBody);
+            // "Track your order" opens this order's status page, with its key, no sign-in needed.
+            Assert.Contains($"Track your order: https://shop.test/s/crumb-and-co/orders/{order.Id}?key=", confirmation.TextBody);
         }
 
         [Fact]

@@ -17,6 +17,7 @@ public class OrderNotificationService(
     ITenantContext tenant,
     IEmailOutbox outbox,
     IAccountLinks links,
+    IOrderStatusKeys statusKeys,
     ILogger<OrderNotificationService> logger)
 {
     public async Task QueueOrderPlacedAsync(OrderDto order, CancellationToken cancellationToken = default)
@@ -31,7 +32,7 @@ public class OrderNotificationService(
 
             // Where to collect: the owner's own words, else the address shown in the storefront footer.
             var collectionInfo = settings?.CollectionDetails ?? settings?.Address;
-            Queue(OrderEmails.Confirmation(order, storeName, links.CustomerOrders(store.Slug), collectionInfo), order);
+            Queue(OrderEmails.Confirmation(order, storeName, StatusLink(store.Id, store.Slug, order.Id), collectionInfo), order);
 
             // Owners who have set a password; staff and pending invites don't get order alerts.
             var owners = await db.Users
@@ -48,6 +49,38 @@ public class OrderNotificationService(
             logger.LogWarning(ex, "Could not queue the emails for order {OrderId}", order.Id);
         }
     }
+
+    /// <summary>
+    /// The shopper's email when their order moves on: ready to collect, or on its way. Other steps send nothing. Like
+    /// the order emails, it never throws, so the status change it follows is never undone by an email problem.
+    /// </summary>
+    public async Task QueueFulfilmentUpdateAsync(OrderDto order, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var storeId = tenant.StoreId ?? throw new InvalidOperationException("No store is set for this request.");
+            var store = await db.Stores.SingleAsync(s => s.Id == storeId, cancellationToken);
+            var settings = await db.StoreSettings.SingleOrDefaultAsync(cancellationToken);
+            var storeName = settings?.StoreName ?? store.Name;
+            var link = StatusLink(store.Id, store.Slug, order.Id);
+
+            if (order.FulfilmentStatus == nameof(FulfilmentStatus.ReadyForCollection))
+            {
+                Queue(OrderEmails.ReadyForCollection(order, storeName, link, settings?.CollectionDetails ?? settings?.Address), order);
+            }
+            else if (order.FulfilmentStatus == nameof(FulfilmentStatus.Shipped))
+            {
+                Queue(OrderEmails.Shipped(order, storeName, link), order);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not queue the fulfilment email for order {OrderId}", order.Id);
+        }
+    }
+
+    private string StatusLink(Guid storeId, string slug, Guid orderId) =>
+        links.OrderStatus(slug, orderId, statusKeys.Create(storeId, orderId));
 
     private void Queue(EmailMessage message, OrderDto order)
     {

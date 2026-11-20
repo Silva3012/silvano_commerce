@@ -26,6 +26,35 @@ export interface Order {
     payment?: PaymentCheckout | null;
     /** How the order reaches the shopper; null only for orders placed before shoppers could choose. */
     fulfilment?: OrderFulfilment | null;
+    /** How far the store has got: Unfulfilled, ReadyForCollection, Shipped or Delivered. */
+    fulfilmentStatus: FulfilmentStatus;
+    trackingNumber: string | null;
+    trackingUrl: string | null;
+    fulfilmentUpdatedAt: string | null;
+    /** Only on the shopper's own orders: the key for the order's status page. */
+    statusKey?: string | null;
+}
+
+export type FulfilmentStatus = "Unfulfilled" | "ReadyForCollection" | "Shipped" | "Delivered";
+
+/** What the shopper's order status page shows (GET /api/order-status?key=): no email, no street line. */
+export interface ShopperOrder {
+    id: string;
+    customerFirstName: string;
+    createdAt: string;
+    status: string;
+    paymentStatus: string;
+    fulfilmentMethod: FulfilmentMethod | null;
+    fulfilmentStatus: FulfilmentStatus;
+    /** "Being prepared", "Ready for collection", "On its way", "Collected" or "Delivered". */
+    fulfilmentLabel: string;
+    fulfilmentUpdatedAt: string | null;
+    trackingNumber: string | null;
+    trackingUrl: string | null;
+    deliveryArea: string | null;
+    note: string | null;
+    totalAmount: number;
+    items: OrderItem[];
 }
 
 export type FulfilmentMethod = "Collection" | "Delivery";

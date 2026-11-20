@@ -296,7 +296,11 @@ namespace SilvanoCommerce.Application.Orders
                         method.ToString(),
                         order.DeliveryAddress is { } address ? FulfilmentRules.ToDto(address) : null,
                         order.FulfilmentNote)
-                    : null
+                    : null,
+                FulfilmentStatus: order.FulfilmentStatus.ToString(),
+                TrackingNumber: order.TrackingNumber,
+                TrackingUrl: order.TrackingUrl,
+                FulfilmentUpdatedAt: order.FulfilmentUpdatedAt
             );
         }
 

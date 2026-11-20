@@ -27,3 +27,17 @@ export function updateOrderStatus(session: AdminSession, id: string, status: str
     body: JSON.stringify({ status }),
   });
 }
+
+export interface FulfilmentInput {
+  status: string;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+}
+
+export function updateOrderFulfilment(session: AdminSession, id: string, input: FulfilmentInput): Promise<Order> {
+  return apiFetch<Order>(session.store, `/api/orders/${id}/fulfilment`, {
+    method: "PUT",
+    headers: authHeaders(session),
+    body: JSON.stringify(input),
+  });
+}

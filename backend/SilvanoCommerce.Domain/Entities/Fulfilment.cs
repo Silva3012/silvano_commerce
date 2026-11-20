@@ -11,6 +11,19 @@ namespace SilvanoCommerce.Domain.Entities
     }
 
     /// <summary>
+    /// How far the store has got with getting the order to the shopper, kept apart from <see cref="OrderStatus"/> and
+    /// <see cref="PaymentStatus"/>. A collection order goes Unfulfilled, ReadyForCollection, Delivered (collected); a
+    /// delivery order goes Unfulfilled, Shipped, Delivered.
+    /// </summary>
+    public enum FulfilmentStatus
+    {
+        Unfulfilled,
+        ReadyForCollection,
+        Shipped,
+        Delivered,
+    }
+
+    /// <summary>
     /// A South African delivery address, as the shopper typed it at checkout (tidied and checked). Stored in columns on
     /// the order: it's a snapshot of where this order goes, not the customer's address book.
     /// </summary>

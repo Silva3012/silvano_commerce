@@ -13,4 +13,6 @@ public interface IAccountLinks
     string CustomerPasswordReset(string storeSlug, string token);
     string CustomerOrders(string storeSlug);
     string AdminOrder(string storeSlug, Guid orderId);
+    /// <summary>The shopper's order status page; the key lets anyone with the email open it, no sign-in.</summary>
+    string OrderStatus(string storeSlug, Guid orderId, string key);
 }
