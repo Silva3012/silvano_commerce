@@ -100,7 +100,7 @@ off `develop`, Domain → Persistence → Application → API → Frontend → T
   `Order.Channel` (Web, WhatsApp, Instagram, TikTok, Other) taken from a `?ch=` tag on shared links, kept in the
   cart and sent at checkout. Admin "Share on WhatsApp" / copy-link buttons on product and drop pages. Channel shown
   on orders and in the sales summary.
-- **G5 AI listing assistant** (AI-004), text notes **and** photo from the start — `POST /api/ai/product-draft`
+- ✅ **G5 AI listing assistant** (done, branch `feat/ai-listing-assistant`; see the state entry at the end of this file) (AI-004), text notes **and** photo from the start — `POST /api/ai/product-draft`
   (StoreAdmin, own `AiEndpoint` rate limit per user), multipart: notes and/or one image (jpeg/png/webp, resized to
   ~1000px on the long side before sending, size-capped). On `/admin/products/new` the owner gets a draft (name,
   description, category, variants with attributes) that fills the form; nothing is saved until the owner saves
@@ -115,7 +115,7 @@ off `develop`, Domain → Persistence → Application → API → Frontend → T
 
 Later, not now: delivery fees/options, Pudo API adapter, returns workflow.
 
-8. **B8 Invite testers** (on hold until the pre-tester gaps above are closed) — send the staging link with the guide, collect feedback, then write the next roadmap
+8. **B8 Invite testers** (unblocked: G1–G5 are all done in code) — send the staging link with the guide, collect feedback, then write the next roadmap
    from it (expected candidates: live payments and a second gateway (the feedback form asks which), stock
    reservation/concurrency, delivery, order lifecycle, legal pages, production bootstrap).
 
@@ -1079,6 +1079,72 @@ automatic drop button and a test send first.
   - Totals: 429 unit + 88 integration + 18 e2e, all passing on rebuilt images (first full run clean).
 - Known: the channel is whatever the browser reports, so it's attribution only. The shopper's account page has no way
   to change the phone except ordering again. Old customers and orders have no phone.
+
+**Pre-tester G5 — AI listing assistant, complete** (branch `feat/ai-listing-assistant`; with it, all five
+pre-tester gaps are done in code):
+- Decided with the user:
+  - (1a) the photo is resized in the browser (canvas, longest side 1000 px, JPEG 0.85), and the API refuses anything
+    over 2 MB, so there's no server-side image library;
+  - (2a) the suggested variants the owner keeps are created on save, at the product's price and 0 in stock;
+  - (3a) a live check against real Claude.
+- Application:
+  - `Ai/ProductDraft.cs` holds `AiImage`, `ProductDraftRequest`, `ProductDraftDto`, `ProductDraftVariantDto` and
+    `AiProductDraftUnavailableException`. `Ai/Prompts/ProductDraftPrompt.cs` grounds the draft in the store's active
+    categories (id and name) and the attribute values its variants already use. The schema has no stock or SKU fields.
+  - `IAiProvider` gains an image overload of `GenerateStructuredOutputAsync`. Its default implementation refuses an
+    image, so the existing fakes keep compiling.
+  - `ProductDraftService.DraftAsync` checks in code:
+    - **Input:** notes and/or a photo; notes up to 2,000 characters; jpeg/png/webp; under 2 MB.
+    - **Category:** only an active store category is kept. A made-up or inactive id is dropped with a warning. A
+      suggested new name that `NearlySame` matches (case, spacing, plural, a Levenshtein distance of 2 or less for
+      names of 5+ characters) becomes the existing category; otherwise it's returned as `SuggestedCategoryName`.
+    - **Price:** kept only if `AmountsIn(notes)` finds that amount (R450, R 1 299.00, 1,299, 450,50), so a photo-only
+      draft never has a price.
+    - **Claims:** sentences with an `UnprovableClaims` term (100%, human hair, silk, leather, linen, "made in",
+      authentic…) that the notes don't contain are removed, with a warning.
+    - **Variants:** tidied, deduplicated, at most 20, at least one.
+    - **SKUs:** name initials plus up to 3 letters of colour/texture plus size/length, unique against the store and
+      the draft (with a -2 suffix on a clash).
+    - **Failures:** any provider failure or broken reply raises `AiProductDraftUnavailableException`.
+- Infrastructure: `AnthropicAiProvider` sends an `ImageBlockParam` (`Base64ImageSource`; note it's `MediaType.ImageWebP`
+  with a capital P) ahead of the text, with 2048 max tokens for image calls.
+- API:
+  - `POST /api/ai/product-draft` (StoreAdmin, multipart `notes` + `image`, `[RequestSizeLimit(3_000_000)]`): 400 for
+    bad input, 503 when unavailable.
+  - New `AiEndpoint.ProductDraft`, limited per user to `RateLimiting:ProductDraftsPerHour` (20).
+- Frontend:
+  - `/admin/products/new` now uses `features/admin/NewProductForm.tsx`: a "Draft with AI" panel (notes, photo with a
+    preview, warnings, a "Create it" button for the suggested category) above one controlled form that also works
+    without the AI.
+  - `features/admin/product-draft-actions.ts` holds the server actions (the admin token is an httpOnly cookie, so the
+    browser can't call the API): draft; create the suggested category; save. Saving creates the product, then the
+    kept variants, then uploads the same photo, and redirects to `/edit?created=1`. If a later step fails, it
+    redirects to `?draftIssues=…`, which the edit page shows.
+  - `lib/resize-image.ts` does the browser resize. The old `createProductAction` was removed (the edit page still
+    uses `ProductForm`). The tester guide mentions "Draft with AI".
+- Tests:
+  - 24 unit (`Ai/ProductDraftServiceTests`, with a scripted provider): the grounding in the prompt (inactive
+    categories left out), a made-up or inactive id dropped, near-duplicates, prices kept (5 formats) or removed, a
+    photo-only draft with no price and the photo passed through byte for byte, a claim removed or kept, variant
+    tidying and SKUs, a SKU clash suffix, 0 or 25 variants, input refused before any AI call, and a broken reply
+    meaning unavailable.
+  - Mutation-checked: dropping the price check fails 2 tests.
+  - 1 integration (`ProductDraftTests`, faked AI, real multipart): anonymous 401, customer 403, a wrong type 400, the
+    draft grounded in the store's category, the claim removed, nothing saved, and 429 over a limit of 2.
+  - Playwright `ai-listing.spec.ts`: the plain form still saves; a notes draft against real Claude fills the form and
+    saves with code SKUs, or shows "unavailable". Locator note: "Save" needs `exact: true`, because the photo label
+    says "…when you save".
+  - Totals: 453 unit + 89 integration + 20 e2e, all passing (clean full run).
+- Live check with real Claude on the silvano store (hair categories):
+  - Notes "Body wave bundle, 18 inch and 22 inch, natural black, R1500" → the Bundles category, R1500, two variants
+    reusing the store's `18"` spelling, and no hair claims.
+  - Linen wrap dress photo plus "Wrap dress, sizes S and M, R899" → R899 kept, no "linen" claim, and a "Clothing"
+    suggestion, since no hair category fits.
+  - The leather-jacket photo alone → "Dark Hardcover Notebook". The photo is centred on a book being held, so
+    photo-only drafts describe the most prominent object; a line of notes fixes that. No price, no leather claim.
+- Gotcha: one Docker `next build` failed fetching Google Fonts (`next/font/google`, "Module not found …
+  internal/font/google/font"). It was a network blip; a plain retry worked. Always check the build log's exit code
+  and the image ages, not just the background task's exit code.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

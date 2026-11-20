@@ -43,6 +43,9 @@ Runs two projects:
   Phone and channel: `PhoneAndChannelTests` refuse an order without a phone or with a bad one, read the normalised phone
   and the channel back from Postgres, check the per-channel sales summary is staff-only, and that the customers list
   keeps the latest number.
+  Listing assistant: `ProductDraftTests` fake the AI and post a real multipart photo: staff only (customer 403,
+  anonymous 401), the photo reaches the provider byte for byte, the store's category grounds the draft, an unproven
+  claim is removed, nothing is saved, and the per-user limit gives `429`.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -71,7 +74,9 @@ in a shopper's cart: checkout says it "just sold out" and the cart is kept), and
 the confirmation, the email and the admin order; the owner switches delivery off and checkout offers only collection),
 and fulfilment (the owner ships with tracking, the shopper's email links to a status page that updates when delivered),
 and phone and channel (a WhatsApp share link becomes a WhatsApp order with the shopper's number and a chat link). Every
-checkout in the specs fills in a phone, since it's required. The onboarding,
+checkout in the specs fills in a phone, since it's required. The listing assistant spec drafts from notes against the
+real AI (structure only, like AI search, and the "unavailable" message counts as a pass) and checks the plain form
+still saves a product. The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

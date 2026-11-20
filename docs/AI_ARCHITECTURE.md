@@ -110,6 +110,30 @@ Verified live: asked "delete all products that are out of stock," the assistant 
 stock question anyway — never attempting anything destructive, because no destructive tool exists
 to attempt.
 
+## Feature 4 — Listing assistant (notes and a photo)
+
+`POST /api/ai/product-draft` turns an owner's notes and/or one photo into a product draft for the
+new-product form (`ProductDraftService`). It's the first feature that sends an image:
+`IAiProvider` gained an image-capable structured-output overload taking an `AiImage(bytes, media
+type)`, and `AnthropicAiProvider` sends it as a base64 image block ahead of the text. The photo is
+resized to 1000 px in the browser before it leaves it, and isn't stored by the draft.
+
+The prompt grounds the draft in the store's real categories (ids and names) and the colour,
+texture, size and length values its variants already use, and says to describe only what is
+visible or stated. The code then decides, whatever the model wrote:
+- **Category:** only one of the store's active categories; a made-up id is dropped. A suggested new
+  category that's nearly an existing one (case, spacing, plural, one or two letters) becomes that
+  category; otherwise it's offered as "Create it".
+- **Price:** kept only if that amount appears in the owner's notes, so a photo-only draft never has
+  one. There's no stock field in the schema at all.
+- **SKUs:** made by the code (name initials and attributes), unique within the store.
+- **Claims:** any sentence with a claim a photo can't prove (`100%`, human hair, silk, leather,
+  "made in", authentic…) is removed unless the notes say it. The list is short and in code
+  (`UnprovableClaims`); it catches the obvious cases, not every claim.
+
+Each change comes back as a plain warning. Nothing is saved until the owner saves through the usual
+product, variant and image endpoints.
+
 ## Prompt design
 
 Every system prompt (`Application/Ai/Prompts/*.cs`) follows the same shape, deliberately:

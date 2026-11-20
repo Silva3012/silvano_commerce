@@ -35,6 +35,7 @@ removing a staff member ends their access immediately rather than when their tok
 | `POST /api/ai/product-search` | 10 per client IP per minute, **and** 200 per store per hour | `AiSearchPerMinute`, `AiSearchPerStorePerHour` |
 | `POST /api/ai/recommendations` | 30 per client IP per minute (results cached per product for 1 hour, so a store makes at most one AI call per product per hour) | `RecommendationsPerMinute` |
 | `POST /api/ai/admin-assistant` | 30 per signed-in user per hour | `AdminAssistantPerHour` |
+| `POST /api/ai/product-draft` | 20 per signed-in user per hour | `ProductDraftsPerHour` |
 
 "Client IP" is the shopper's, not the frontend server's: server-side storefront calls send it in
 `X-Client-IP` with `X-Frontend-Key`, and the API only believes it when the key matches
@@ -263,6 +264,7 @@ sites, embed HTML) is a `400` with a message. DTO: `{id, title, videoId, url, di
 | POST | `/api/ai/product-search` | — | `{query: "<free text>"}` → interpreted criteria + matching products (never a direct DB query from the model's output — see [AI architecture](./AI_ARCHITECTURE.md)) |
 | POST | `/api/ai/recommendations` | — | `{productId}` → up to 3 recommended products, every ID validated against the real catalogue before being returned |
 | POST | `/api/ai/admin-assistant` | Admin | `{question: "<free text>"}` → answer + which read-only tools were called, for transparency |
+| POST | `/api/ai/product-draft` | StoreAdmin | Multipart: `notes` (up to 2,000 characters) and/or one `image` (JPEG, PNG or WebP, under 2 MB; the storefront resizes it to 1000 px first), at least one. Returns `{name, description, categoryId, suggestedCategoryName, price, variants: [{sku, colour, texture, size, length}], warnings}`. Nothing is saved and the photo isn't kept. Checked in code: `categoryId` is one of the store's active categories or null (a near-duplicate suggestion becomes the existing one), `price` only if that amount is in the notes, no stock, SKUs made by the API and unique in the store, and sentences with a claim a photo can't prove (`100%`, silk, leather, "made in"…) removed unless the notes say it; `warnings` say what changed. `400` for empty input, long notes or a wrong/large photo; `503` if the AI is unavailable |
 
 All three AI endpoints return `503` (with a safe, generic message — the real error is logged
 server-side only) if the AI provider is unreachable or misconfigured; every other part of the API
