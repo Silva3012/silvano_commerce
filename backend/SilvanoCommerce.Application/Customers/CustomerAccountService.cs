@@ -119,7 +119,7 @@ public class CustomerAccountService(
     public async Task<CustomerProfileDto?> GetProfileAsync(Guid customerId, CancellationToken cancellationToken = default) =>
         await db.Customers
             .Where(c => c.Id == customerId && c.PasswordHash != null)
-            .Select(c => new CustomerProfileDto(c.Name, c.Email, c.MarketingConsentAt != null))
+            .Select(c => new CustomerProfileDto(c.Name, c.Email, c.MarketingConsentAt != null, c.Phone))
             .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>The signed-in customer gives or withdraws marketing consent. Returns false if they have no account.</summary>

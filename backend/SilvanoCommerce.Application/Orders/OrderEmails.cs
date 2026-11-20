@@ -73,6 +73,7 @@ public static class OrderEmails
         $"New order on {storeName}",
         [
             $"{order.CustomerName} ({order.CustomerEmail}) placed order {ShortId(order)}.",
+            .. order.CustomerPhone is { } phone ? new[] { $"Phone: {PhoneNumbers.Display(phone)}" } : [],
             .. ItemLines(order),
             $"Total: {Money(order.TotalAmount)}",
             PaymentLine(order),

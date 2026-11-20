@@ -42,7 +42,7 @@ namespace SilvanoCommerce.Application.Tests
 
         private Task<OrderDto> OrderAsync(string name, string email, bool consent = false, params (ProductVariant Variant, int Quantity)[] items) =>
             Orders().CreateOrderAsync(
-                new CreateOrderRequest(name, email, items.Select(i => new CreateOrderItemRequest(i.Variant.Id, i.Quantity)).ToList(), consent),
+                new CreateOrderRequest(name, email, items.Select(i => new CreateOrderItemRequest(i.Variant.Id, i.Quantity)).ToList(), "082 123 4567", consent),
                 CancellationToken.None);
 
         private async Task<DropDto> DropWithAsync(params ProductVariant[] variants)

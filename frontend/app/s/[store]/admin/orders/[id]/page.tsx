@@ -7,6 +7,7 @@ import { FulfilmentStatusForm } from "@/features/admin/FulfilmentStatusForm";
 import { fulfilmentLabel } from "@/features/orders/fulfilment-label";
 import { PaymentBadge } from "@/features/payments/PaymentBadge";
 import { storePath } from "@/lib/store-path";
+import { displayPhone, whatsAppLink } from "@/lib/phone";
 
 export default async function AdminOrderDetailPage({ params, searchParams }: PageProps<"/s/[store]/admin/orders/[id]">) {
   const { store, id } = await params;
@@ -23,6 +24,23 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Pag
         {order.customerName} &middot; {order.customerEmail} &middot;{" "}
         {new Date(order.createdAt).toLocaleString()}
       </p>
+      {(order.customerPhone || order.channel !== "Web") && (
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-6" data-testid="order-contact">
+          {order.customerPhone && (
+            <>
+              <a href={`tel:${order.customerPhone}`} className="underline">
+                {displayPhone(order.customerPhone)}
+              </a>
+              <a href={whatsAppLink(order.customerPhone)} target="_blank" rel="noopener noreferrer" className="underline">
+                Chat on WhatsApp
+              </a>
+            </>
+          )}
+          {order.channel !== "Web" && (
+            <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">From {order.channel}</span>
+          )}
+        </p>
+      )}
       <p className="flex items-center gap-2 text-sm mb-6">
         <span className="text-gray-500">Payment</span>
         <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />

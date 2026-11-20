@@ -67,6 +67,9 @@ namespace SilvanoCommerce.Application.Orders
         private async Task<(Order Order, Customer Customer, string? PaymentProvider)> SaveNewOrderAsync(
             CreateOrderRequest request, CancellationToken cancellationToken)
         {
+            // Checked first, like the address below: a bad phone number shouldn't come back as "sold out".
+            var phone = PhoneNumbers.Normalise(request.Phone);
+
             // Checked first: a missing address shouldn't come back as "sold out". No settings row = both offered.
             var offers = await dbContext.StoreSettings.AsNoTracking()
                 .Select(s => new { s.OffersCollection, s.OffersDelivery })
@@ -132,6 +135,8 @@ namespace SilvanoCommerce.Application.Orders
             {
                 customer.GiveMarketingConsent(DateTime.UtcNow);
             }
+            // The latest number they gave; the order keeps its own copy below.
+            customer.Phone = phone;
 
             // A store with a payment gateway connected takes payment; without one, orders are test orders.
             var paymentProvider = payments is null ? null : await payments.GetProviderAsync(cancellationToken);
@@ -149,6 +154,8 @@ namespace SilvanoCommerce.Application.Orders
                 FulfilmentMethod = fulfilmentMethod,
                 DeliveryAddress = deliveryAddress,
                 FulfilmentNote = fulfilmentNote,
+                Phone = phone,
+                Channel = SalesChannels.FromTag(request.Channel),
                 CreatedAt = now,
                 UpdatedAt = now,
                 Items = orderItems,
@@ -198,15 +205,21 @@ namespace SilvanoCommerce.Application.Orders
         {
             var orders = await dbContext.Orders.ToListAsync(cancellationToken);
 
-            var totalRevenue = orders
-                .Where(o => o.Status != OrderStatus.Cancelled)
-                .Sum(o => o.TotalAmount);
+            // Revenue counts what the store actually took: not cancelled orders, nor ones still waiting for payment.
+            var completed = orders
+                .Where(o => o.Status != OrderStatus.Cancelled && o.PaymentStatus != PaymentStatus.AwaitingPayment)
+                .ToList();
 
             var ordersByStatus = orders
                 .GroupBy(o => o.Status.ToString())
                 .ToDictionary(g => g.Key, g => g.Count());
 
-            return new SalesSummaryDto(orders.Count, totalRevenue, ordersByStatus);
+            // Every channel appears, in the enum's order, so a summary reads the same from store to store.
+            var channels = Enum.GetValues<SalesChannel>();
+            var ordersByChannel = channels.ToDictionary(c => c.ToString(), c => completed.Count(o => o.Channel == c));
+            var revenueByChannel = channels.ToDictionary(c => c.ToString(), c => completed.Where(o => o.Channel == c).Sum(o => o.TotalAmount));
+
+            return new SalesSummaryDto(orders.Count, completed.Sum(o => o.TotalAmount), ordersByStatus, ordersByChannel, revenueByChannel);
         }
 
         public async Task<OrderDto> UpdateOrderStatusAsync(Guid id, string statusValue, CancellationToken cancellationToken = default)
@@ -300,7 +313,9 @@ namespace SilvanoCommerce.Application.Orders
                 FulfilmentStatus: order.FulfilmentStatus.ToString(),
                 TrackingNumber: order.TrackingNumber,
                 TrackingUrl: order.TrackingUrl,
-                FulfilmentUpdatedAt: order.FulfilmentUpdatedAt
+                FulfilmentUpdatedAt: order.FulfilmentUpdatedAt,
+                CustomerPhone: order.Phone,
+                Channel: order.Channel.ToString()
             );
         }
 

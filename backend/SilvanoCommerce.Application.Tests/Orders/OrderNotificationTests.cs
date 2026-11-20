@@ -51,7 +51,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         }
 
         private static CreateOrderRequest Order(ProductVariant variant, int quantity = 2) =>
-            new("Thandi Shopper", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)]);
+            new("Thandi Shopper", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)], "082 123 4567");
 
         [Fact]
         public async Task PlacingAnOrder_QueuesAConfirmationForTheShopper()

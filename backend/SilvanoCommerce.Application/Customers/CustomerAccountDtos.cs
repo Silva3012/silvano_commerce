@@ -7,6 +7,7 @@ public record CustomerRegistrationRequest(
     [Required, EmailAddress, MaxLength(320)] string Email
 );
 
-public record CustomerProfileDto(string Name, string Email, bool MarketingConsent = false);
+// Phone: their latest number, so checkout can fill it in.
+public record CustomerProfileDto(string Name, string Email, bool MarketingConsent = false, string? Phone = null);
 
 public record MarketingConsentRequest(bool Consent);

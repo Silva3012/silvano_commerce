@@ -40,6 +40,9 @@ Runs two projects:
   Fulfilment: `FulfilmentTrackingTests` ship an order as staff (customers 403, anonymous 401), receive the "on its way"
   email through the real outbox worker, open its status page with the real Data Protection key (no sign-in, no street),
   and check the key opens nothing at another store or once edited; a customer's own orders carry working keys.
+  Phone and channel: `PhoneAndChannelTests` refuse an order without a phone or with a bad one, read the normalised phone
+  and the channel back from Postgres, check the per-channel sales summary is staff-only, and that the customers list
+  keeps the latest number.
 
 Requires Docker running (for the Testcontainers-backed integration tests) — no other local setup.
 
@@ -66,7 +69,9 @@ adds, edits, reorders, hides and deletes YouTube videos, an invalid link is refu
 shows them click-to-play through `youtube-nocookie.com`, stubbed), and stock selling out (an item sells out while it's
 in a shopper's cart: checkout says it "just sold out" and the cart is kept), and delivery (an address and note reach
 the confirmation, the email and the admin order; the owner switches delivery off and checkout offers only collection),
-and fulfilment (the owner ships with tracking, the shopper's email links to a status page that updates when delivered). The onboarding,
+and fulfilment (the owner ships with tracking, the shopper's email links to a status page that updates when delivered),
+and phone and channel (a WhatsApp share link becomes a WhatsApp order with the shopper's number and a chat link). Every
+checkout in the specs fills in a phone, since it's required. The onboarding,
 customer-account and payments specs read the real emails from the
 docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 

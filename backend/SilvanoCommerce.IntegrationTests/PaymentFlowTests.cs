@@ -121,7 +121,7 @@ namespace SilvanoCommerce.IntegrationTests
             Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync("/api/store-payments/payfast/test-merchant", null)).StatusCode);
 
             var response = await ForStore(app).PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Thandi Shopper", shopperEmail, [new CreateOrderItemRequest(variantId, quantity)]));
+                new CreateOrderRequest("Thandi Shopper", shopperEmail, [new CreateOrderItemRequest(variantId, quantity)], "082 123 4567"));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return (await response.Content.ReadFromJsonAsync<OrderDto>())!;
         }

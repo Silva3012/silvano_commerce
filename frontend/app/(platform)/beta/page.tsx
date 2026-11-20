@@ -28,7 +28,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: "Place a test order",
-    body: "Shop your own store like a customer and check out, once for collection and once with a delivery address. With no payments set up, nothing is paid. You'll get the shopper's confirmation email, and the owner's new-order alert with where to deliver. In Store settings, choose whether you offer collection, delivery or both. Then on the admin order, mark it ready for collection or shipped (with a tracking number): the shopper gets an email with a link to follow the order.",
+    body: "Shop your own store like a customer and check out, once for collection and once with a delivery address. With no payments set up, nothing is paid. You'll get the shopper's confirmation email, and the owner's new-order alert with where to deliver. In Store settings, choose whether you offer collection, delivery or both. Then on the admin order, mark it ready for collection or shipped (with a tracking number): the shopper gets an email with a link to follow the order. Share a product from its admin page (WhatsApp, Instagram or TikTok) and the orders page shows which channel sells.",
   },
   {
     title: "Take a test payment",

@@ -73,7 +73,7 @@ namespace SilvanoCommerce.IntegrationTests
         }
 
         private static CreateOrderRequest Order(params (Guid VariantId, int Quantity)[] items) =>
-            new("Shopper", $"shopper-{Guid.NewGuid():N}@example.com", items.Select(i => new CreateOrderItemRequest(i.VariantId, i.Quantity)).ToList());
+            new("Shopper", $"shopper-{Guid.NewGuid():N}@example.com", items.Select(i => new CreateOrderItemRequest(i.VariantId, i.Quantity)).ToList(), "082 123 4567");
 
         /// <summary>Sends every request at once (as far as the test host allows) and returns the responses.</summary>
         private static async Task<HttpResponseMessage[]> AllAtOnceAsync(int count, Func<int, Task<HttpResponseMessage>> send)

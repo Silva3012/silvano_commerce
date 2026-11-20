@@ -104,7 +104,7 @@ namespace SilvanoCommerce.IntegrationTests
 
         private static async Task GuestOrderAsync(HttpClient client, Guid variantId, string email, bool consent) =>
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Guest", email, [new CreateOrderItemRequest(variantId, 1)], consent))).StatusCode);
+                new CreateOrderRequest("Guest", email, [new CreateOrderItemRequest(variantId, 1)], "082 123 4567", consent))).StatusCode);
 
         private Task<int> RoundAsync() => App.Services.GetRequiredService<MarketingEmailWorker>().RunOnceAsync();
 

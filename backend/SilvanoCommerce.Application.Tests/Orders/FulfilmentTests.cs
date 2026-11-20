@@ -30,7 +30,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         private static readonly DeliveryAddressDto Address = new("  12 Jacaranda   Street ", "", "Melville", "Johannesburg", "gauteng", "2092");
 
         private static CreateOrderRequest Order(ProductVariant variant, FulfilmentRequest? fulfilment) =>
-            new("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)], Fulfilment: fulfilment);
+            new("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567", Fulfilment: fulfilment);
 
         private static async Task<int> StockAsync(TestDbContext db) => (await db.Inventories.AsNoTracking().SingleAsync()).Quantity;
 

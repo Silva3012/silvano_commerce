@@ -96,7 +96,7 @@ off `develop`, Domain → Persistence → Application → API → Frontend → T
 - ✅ **G3 Fulfilment status** (done, branch `feat/fulfilment-status`; see the state entry at the end of this file) — a separate `FulfilmentStatus` (Unfulfilled, ReadyForCollection, Shipped, Delivered),
   kept separate from `OrderStatus` the same way `PaymentStatus` is. Optional tracking number/link, a "shipped" /
   "ready for collection" email via the existing outbox, and a shopper-facing order status page.
-- **G4 Phone + channel** — optional `Customer.Phone` (normalised to E.164, SA default +27; email stays required),
+- ✅ **G4 Phone + channel** (done, branch `feat/phone-and-channel`; see the state entry at the end of this file; the phone was made **required**, at the user's request) — optional `Customer.Phone` (normalised to E.164, SA default +27; email stays required),
   `Order.Channel` (Web, WhatsApp, Instagram, TikTok, Other) taken from a `?ch=` tag on shared links, kept in the
   cart and sent at checkout. Admin "Share on WhatsApp" / copy-link buttons on product and drop pages. Channel shown
   on orders and in the sales summary.
@@ -1025,6 +1025,60 @@ automatic drop button and a test send first.
   - Totals: 395 unit + 87 integration + 17 e2e, all passing on rebuilt images (first full run clean).
 - Known: the PayFast "complete" page still doesn't link to the status page (the email does). The status page's dates
   are shown in South African time.
+
+**Pre-tester G4 — phone + channel, complete** (branch `feat/phone-and-channel`):
+- Decided with the user:
+  - (1a) the latest `?ch=` tag seen before ordering wins;
+  - (2a) sales per channel are shown in the AI assistant's summary and on the admin orders page;
+  - (3a) the admin order shows a "Chat on WhatsApp" link;
+  - the phone is **required** (the roadmap said optional), and the API enforces it, not just the form.
+- Domain:
+  - `Customer.Phone` holds the latest number and `Order.Phone` the number given with that order (a snapshot, so a later
+    change doesn't rewrite old orders). Both are E.164, 16 characters.
+  - New `SalesChannel { Web, WhatsApp, Instagram, TikTok, Other }`, and `Order.Channel` is stored as a string.
+  - Migration `AddPhoneAndChannel`; its default was edited to `'Web'` for existing orders.
+- Application:
+  - `Orders/ContactAndChannel.cs`: `PhoneNumbers.Normalise` turns `082 123 4567`, `0821234567`, `27821234567`,
+    `+27 82…` and `+27 082…` into `+27821234567`, and keeps a foreign number starting with `+` (8 to 15 digits).
+    Anything else gives a 400 "Enter a phone number like 082 123 4567."; a missing phone gives its own 400.
+    `PhoneNumbers.Display` shows `+27 82 123 4567`.
+  - `SalesChannels.FromTag`: no tag means Web, a known tag (any case) maps to its channel, anything else is Other (an
+    enum number counts as Other).
+  - `CreateOrderRequest` gains a required positional `Phone`, fourth after `Items`, so the compiler flagged every
+    caller. The 32 test call sites got `"082 123 4567"` from a scratchpad script. `Channel` was added as the last,
+    optional field.
+  - `OrderService` checks the phone before the address and stock, so a bad phone never reads as "sold out".
+  - `OrderDto` gains `CustomerPhone` and `Channel`. `CustomerSummaryDto` and `CustomerProfileDto` gain `Phone` (so
+    checkout fills it in for signed-in shoppers). The owner's new-order alert gains a "Phone: +27 82 …" line.
+  - The phone isn't marketing data: it isn't in the marketing CSV, and consent stays email-only.
+- Sales summary: `SalesSummaryDto` gains `OrdersByChannel` and `RevenueByChannel` (every channel, in enum order).
+  `TotalRevenue` now also leaves out orders still waiting for payment, not only cancelled ones, to match customer
+  spend. The plan wrongly said it already did. New `GET /api/orders/sales-summary` (StoreAdmin).
+- Frontend:
+  - `features/channel/channel.ts` keeps the tag in local storage per store (`silvano-channel-{store}`) and clears it
+    once an order is placed.
+  - `ChannelTracker` in the store layout (inside Suspense, since it uses `useSearchParams`) reads `?ch=` on any page.
+  - Checkout has a required "Phone" input (type tel, "Only for the store to contact you about this order").
+  - Admin order page: a phone `tel:` link, "Chat on WhatsApp" (`wa.me/27…`) and "From {channel}". The orders list
+    shows a channel badge (not for Web) and a "Where orders come from" table (only channels with sales). The customers
+    list and detail show the phone, with a WhatsApp link on the detail.
+  - `ShareLinks` on the admin product page (active products only) and the drop page: "Share on WhatsApp"
+    (`wa.me/?text=`), and "Copy link for Instagram", "for TikTok" and a plain link. The origin is read with
+    `useSyncExternalStore`, since the lint rule refuses setState inside an effect.
+  - `lib/phone.ts` has the display and WhatsApp helpers. The tester guide mentions share links.
+- Tests:
+  - 34 unit (`Orders/PhoneAndChannelTests`): accepted forms, refused forms, missing phone, display, tag mapping, the
+    order keeps its phone while the customer keeps the latest, a refused phone takes no stock and creates no
+    customer, the summary per channel leaves out cancelled and unpaid, and the owner's alert phone line.
+  - 1 integration (`PhoneAndChannelTests`): missing and bad phone 400, phone and channel round trip, the summary
+    staff-only (anonymous 401), and the customer list's latest phone.
+  - Every e2e checkout now fills "Phone". `customer-account.spec.ts` asserts the signed-in prefill (`+27821234567`).
+  - New `phone-and-channel.spec.ts`: the share link carries `?ch=whatsapp`; the shopper browses away and back; a bad
+    phone is refused; the order shows WhatsApp, `+27 82 123 4567` and `wa.me/27821234567`; the channel table shows
+    R320.00.
+  - Totals: 429 unit + 88 integration + 18 e2e, all passing on rebuilt images (first full run clean).
+- Known: the channel is whatever the browser reports, so it's attribution only. The shopper's account page has no way
+  to change the phone except ordering again. Old customers and orders have no phone.
 
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.

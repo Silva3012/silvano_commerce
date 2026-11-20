@@ -78,7 +78,7 @@ namespace SilvanoCommerce.IntegrationTests
             var delivery = new FulfilmentRequest("Delivery",
                 new DeliveryAddressDto("12 Jacaranda Street", "Unit 4", "Melville", "Johannesburg", "Gauteng", "2092"), "Pudo locker at Melville Mall");
             var placed = await shop.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variantId, 1)], Fulfilment: delivery));
+                new CreateOrderRequest("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variantId, 1)], "082 123 4567", Fulfilment: delivery));
             Assert.Equal(HttpStatusCode.OK, placed.StatusCode);
             var orderId = (await placed.Content.ReadFromJsonAsync<OrderDto>())!.Id;
 
@@ -100,11 +100,11 @@ namespace SilvanoCommerce.IntegrationTests
 
             // With delivery switched off, a delivery order is refused and takes no stock; collection still works.
             var refused = await shop.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Sipho", "sipho@example.com", [new CreateOrderItemRequest(variantId, 1)], Fulfilment: delivery));
+                new CreateOrderRequest("Sipho", "sipho@example.com", [new CreateOrderItemRequest(variantId, 1)], "082 123 4567", Fulfilment: delivery));
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
             Assert.Equal("This store doesn't deliver. Choose collection.", await refused.Content.ReadAsStringAsync());
             var collected = await shop.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Sipho", "sipho@example.com", [new CreateOrderItemRequest(variantId, 1)], Fulfilment: new FulfilmentRequest("Collection")));
+                new CreateOrderRequest("Sipho", "sipho@example.com", [new CreateOrderItemRequest(variantId, 1)], "082 123 4567", Fulfilment: new FulfilmentRequest("Collection")));
             Assert.Equal("Collection", (await collected.Content.ReadFromJsonAsync<OrderDto>())!.Fulfilment!.Method);
 
             await using (var db = Db(storeId))

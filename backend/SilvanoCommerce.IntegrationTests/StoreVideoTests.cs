@@ -267,7 +267,7 @@ namespace SilvanoCommerce.IntegrationTests
             foreach (var (email, consent) in new[] { (consenting, true), (notConsenting, false) })
             {
                 var order = await Client(SlugA).PostAsJsonAsync("/api/orders",
-                    new CreateOrderRequest("Guest Buyer", email, [new CreateOrderItemRequest(variant.Id, 1)], consent));
+                    new CreateOrderRequest("Guest Buyer", email, [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567", consent));
                 Assert.Equal(HttpStatusCode.OK, order.StatusCode);
             }
 
@@ -352,7 +352,7 @@ namespace SilvanoCommerce.IntegrationTests
             foreach (var (email, consent) in new[] { (consenting, true), (notConsenting, false) })
             {
                 var order = await Client(SlugA).PostAsJsonAsync("/api/orders",
-                    new CreateOrderRequest("Drop Buyer", email, [new CreateOrderItemRequest(variant.Id, 2)], consent));
+                    new CreateOrderRequest("Drop Buyer", email, [new CreateOrderItemRequest(variant.Id, 2)], "082 123 4567", consent));
                 Assert.Equal(HttpStatusCode.OK, order.StatusCode);
             }
 

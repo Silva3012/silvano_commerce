@@ -102,7 +102,7 @@ namespace SilvanoCommerce.IntegrationTests
             var shop = Client(a.Slug);
             var shopper = $"thandi-{Guid.NewGuid():N}@example.com";
             var placed = await shop.PostAsJsonAsync("/api/orders", new CreateOrderRequest("Thandi Mokoena", shopper,
-                [new CreateOrderItemRequest(a.VariantId, 1)],
+                [new CreateOrderItemRequest(a.VariantId, 1)], "082 123 4567",
                 Fulfilment: new FulfilmentRequest("Delivery", new DeliveryAddressDto("12 Jacaranda Street", null, "Melville", "Johannesburg", "Gauteng", "2092"))));
             var order = (await placed.Content.ReadFromJsonAsync<OrderDto>())!;
             Assert.Equal("Unfulfilled", order.FulfilmentStatus);
@@ -152,7 +152,7 @@ namespace SilvanoCommerce.IntegrationTests
             var a = await StoreAsync("keys-a");
             var shop = Client(a.Slug);
             Assert.Equal(HttpStatusCode.OK, (await shop.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Buyer", a.Customer, [new CreateOrderItemRequest(a.VariantId, 1)]))).StatusCode);
+                new CreateOrderRequest("Buyer", a.Customer, [new CreateOrderItemRequest(a.VariantId, 1)], "082 123 4567"))).StatusCode);
             var customer = await SignedInAsync(a.Slug, a.Customer, "/api/account/login");
 
             var mine = await customer.GetFromJsonAsync<List<OrderDto>>("/api/account/orders");

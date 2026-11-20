@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ChannelTracker } from "@/features/channel/ChannelTracker";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
@@ -27,6 +29,10 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/s/
     // Keyed by store so moving between stores starts a fresh provider with that store's own cart.
     <CustomerProvider customer={customer}>
       <CartProvider key={store} store={store}>
+        {/* useSearchParams needs a Suspense boundary; it renders nothing, so no fallback. */}
+        <Suspense fallback={null}>
+          <ChannelTracker store={store} />
+        </Suspense>
         <Header store={store} customer={customer} />
         {children}
         <StoreFooter store={store} />

@@ -10,6 +10,8 @@ public record CustomerSummaryDto(
     Guid Id,
     string Name,
     string Email,
+    /// <summary>Their latest phone number (+27…), for contacting them about orders; null if they never gave one.</summary>
+    string? Phone,
     bool HasAccount,
     int OrderCount,
     decimal TotalSpent,
@@ -84,6 +86,7 @@ public class CustomerService(IAppDbContext dbContext, OrderService orders)
             c.Id,
             c.Name,
             c.Email,
+            c.Phone,
             c.PasswordHash != null,
             c.Orders.Count,
             c.Orders

@@ -1,3 +1,4 @@
+import { displayPhone, whatsAppLink } from "@/lib/phone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/layout/BackLink";
@@ -22,7 +23,17 @@ export default async function AdminCustomerPage({ params }: PageProps<"/s/[store
     <main className="max-w-5xl mx-auto px-8 py-12">
       <BackLink href={storePath(store, "/admin/customers")} label="Customers" />
       <h1 className="font-display text-2xl font-medium">{customer.name}</h1>
-      <p className="text-sm text-ink-muted mb-6 break-all">{customer.email}</p>
+      <p className="text-sm text-ink-muted mb-6 break-all">
+        {customer.email}
+        {customer.phone && (
+          <>
+            {" · "}
+            <a href={whatsAppLink(customer.phone)} target="_blank" rel="noopener noreferrer" className="underline">
+              {displayPhone(customer.phone)} on WhatsApp
+            </a>
+          </>
+        )}
+      </p>
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10 text-sm">
         <div className="border border-border rounded-lg bg-surface p-3">

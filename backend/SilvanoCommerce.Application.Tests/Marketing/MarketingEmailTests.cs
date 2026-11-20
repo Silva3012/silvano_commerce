@@ -89,7 +89,7 @@ namespace SilvanoCommerce.Application.Tests.Marketing
 
         private Task<OrderDto> OrderAsync(ProductVariant variant, string email, bool consent) =>
             new OrderService(Db).CreateOrderAsync(
-                new CreateOrderRequest(email.Split('@')[0], email, [new CreateOrderItemRequest(variant.Id, 1)], consent), CancellationToken.None);
+                new CreateOrderRequest(email.Split('@')[0], email, [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567", consent), CancellationToken.None);
 
         private static SendMarketingEmailRequest ToAll(string subject = "Winter sale", string body = "Everything is 20% off this weekend.") =>
             new("AllSubscribers", null, subject, body);

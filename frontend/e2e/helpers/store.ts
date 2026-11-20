@@ -49,6 +49,7 @@ export async function guestOrder(page: Page, slug: string, productId: string, na
   await shopper.getByRole("button", { name: "Checkout" }).click();
   await shopper.getByLabel("Name").fill(name);
   await shopper.getByLabel("Email").fill(email);
+  await shopper.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   const box = shopper.getByRole("checkbox", { name: /Send me news and offers/ });
   await expect(box).not.toBeChecked();
   if (consent) await box.check();
