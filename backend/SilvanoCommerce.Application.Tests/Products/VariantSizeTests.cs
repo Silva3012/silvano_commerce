@@ -76,7 +76,7 @@ namespace SilvanoCommerce.Application.Tests.Products
             var variant = await _db.ProductVariants.SingleAsync(v => v.Sku == "DRESS-BLK-M");
 
             var order = await new OrderService(_db).CreateOrderAsync(
-                new CreateOrderRequest("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)]));
+                new CreateOrderRequest("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567"));
 
             Assert.Equal("Black / M", Assert.Single(order.Items).SelectedVariation);
         }

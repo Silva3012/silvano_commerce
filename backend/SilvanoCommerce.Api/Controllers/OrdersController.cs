@@ -36,6 +36,12 @@ namespace SilvanoCommerce.Api.Controllers
             return Ok(await orderService.GetAllOrdersAsync(cancellationToken));
         }
 
+        /// <summary>Sales at a glance, including orders and revenue per channel (the admin orders page and the AI assistant).</summary>
+        [Authorize(Policy = Policies.StoreAdmin)]
+        [HttpGet("sales-summary")]
+        public async Task<ActionResult<SalesSummaryDto>> GetSalesSummary(CancellationToken cancellationToken) =>
+            Ok(await orderService.GetSalesSummaryAsync(cancellationToken));
+
         [Authorize(Policy = Policies.StoreAdmin)]
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<OrderDto>> GetOrderById(Guid id, CancellationToken cancellationToken)

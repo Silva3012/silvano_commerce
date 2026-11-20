@@ -24,6 +24,7 @@ test("checkout says an item just sold out and keeps the cart", async ({ page }) 
   await shopper.getByRole("button", { name: "Checkout" }).click();
   await shopper.getByLabel("Name").fill("Late Shopper");
   await shopper.getByLabel("Email").fill(`late-${run}@e2e.test`);
+  await shopper.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await shopper.getByRole("button", { name: "Place test order" }).click();
 
   await expect(shopper.getByText(/Sorry, Festival Wristband \(.+\) just sold out\./)).toBeVisible();

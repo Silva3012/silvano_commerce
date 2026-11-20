@@ -14,6 +14,7 @@ import { ProductImageUpload } from "@/features/admin/ProductImageUpload";
 import { VariantForm } from "@/features/admin/VariantForm";
 import { storePath } from "@/lib/store-path";
 import { sortVariants } from "@/features/products/variant-order";
+import { ShareLinks } from "@/features/admin/ShareLinks";
 
 export default async function EditProductPage({ params }: PageProps<"/s/[store]/admin/products/[id]/edit">) {
   const { store, id } = await params;
@@ -27,6 +28,7 @@ export default async function EditProductPage({ params }: PageProps<"/s/[store]/
     <main className="max-w-5xl mx-auto px-8 py-12">
       <BackLink href={storePath(store, "/admin/products")} label="Products" />
       <h1 className="text-2xl font-semibold mb-6">Edit product</h1>
+      {product.isActive && <ShareLinks path={`/products/${id}`} title={product.name} />}
       <ProductForm action={updateProductAction.bind(null, store, id)} categories={categories} initial={product} />
 
       <h2 className="text-xl font-semibold mt-12 mb-4">Image</h2>

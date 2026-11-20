@@ -33,6 +33,7 @@ test("delivery: the address reaches the owner, and the owner can switch delivery
   await toCheckout(shopper, slug, productId);
   await shopper.getByLabel("Name").fill("Thandi Mokoena");
   await shopper.getByLabel("Email").fill(email);
+  await shopper.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await shopper.getByRole("radio", { name: "Deliver to me" }).check();
   await expect(shopper.getByText("No delivery fee is added to your order.", { exact: false })).toBeVisible();
   await shopper.getByLabel("Street address").fill("12 Jacaranda Street");

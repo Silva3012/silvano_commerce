@@ -29,6 +29,7 @@ test("fulfilment: shipped with tracking, emailed, followed on the status page", 
   await shopper.getByRole("button", { name: "Checkout" }).click();
   await shopper.getByLabel("Name").fill("Thandi Mokoena");
   await shopper.getByLabel("Email").fill(email);
+  await shopper.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await shopper.getByRole("radio", { name: "Deliver to me" }).check();
   await shopper.getByLabel("Street address").fill("12 Jacaranda Street");
   await shopper.getByLabel("Suburb").fill("Melville");

@@ -17,6 +17,7 @@ import {
   describeFulfilment,
 } from "@/features/checkout/FulfilmentFields";
 import { StoreFulfilment } from "@/types/store-settings";
+import { clearChannel, readChannel } from "@/features/channel/channel";
 import { StorePolicySummary } from "@/types/store-policy";
 import { Order } from "@/types/order";
 import { storePath } from "@/lib/store-path";
@@ -32,6 +33,8 @@ export default function CartPage() {
   const [customerName, setCustomerName] = useState(customer?.name ?? "");
   // A signed-in shopper's orders go to their account, so their email isn't editable here.
   const [customerEmail, setCustomerEmail] = useState(customer?.email ?? "");
+  // Required: the store's way to reach the shopper about this order. Filled in from their account when signed in.
+  const [phone, setPhone] = useState(customer?.phone ?? "");
   // POPIA: marketing needs the shopper's own opt-in, so this always starts unticked.
   const [marketingConsent, setMarketingConsent] = useState(false);
   // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
@@ -81,6 +84,8 @@ export default function CartPage() {
       const order = await createOrder(store, {
         customerName,
         customerEmail,
+        phone,
+        channel: readChannel(store),
         marketingConsent,
         fulfilment: {
           method: fulfilment.method,
@@ -92,6 +97,8 @@ export default function CartPage() {
           quantity: item.quantity,
         })),
       });
+      // The order is placed (paid or not), so the link that brought them here has done its job.
+      clearChannel(store);
       if (order.payment) {
         // The stock is now reserved. The cart stays until PayFast confirms payment, in case the shopper cancels there.
         goToPayment(order.payment);
@@ -245,6 +252,24 @@ export default function CartPage() {
               onChange={(e) => setCustomerEmail(e.target.value)}
               className="w-full border border-border rounded-lg px-3 py-2 text-sm read-only:bg-stone read-only:text-ink-muted"
             />
+          </div>
+          <div>
+            <label htmlFor="customerPhone" className="block text-sm text-ink-muted mb-1">
+              Phone
+            </label>
+            <input
+              id="customerPhone"
+              type="tel"
+              required
+              autoComplete="tel"
+              inputMode="tel"
+              maxLength={30}
+              placeholder="082 123 4567"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm"
+            />
+            <p className="text-xs text-ink-muted mt-1">Only for the store to contact you about this order.</p>
           </div>
           {customer?.marketingConsent ? (
             <p className="text-sm text-ink-muted">You get news and offers from this store. You can change that in your account.</p>

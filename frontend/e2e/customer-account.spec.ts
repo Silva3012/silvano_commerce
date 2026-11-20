@@ -22,6 +22,7 @@ test("customer account: a guest order shows up after creating an account with th
   await expect(page.getByText("Checking out as a guest.")).toBeVisible();
   await page.getByLabel("Name").fill("Thandi Shopper");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await page.getByRole("button", { name: "Place test order" }).click();
   await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
   const orderId = (await page.getByText(/^Order [0-9a-f-]{36}/).innerText()).match(/[0-9a-f-]{36}/)![0];
@@ -54,6 +55,8 @@ test("customer account: a guest order shows up after creating an account with th
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await expect(page.getByLabel("Email")).not.toBeEditable();
   await expect(page.getByLabel("Name")).toHaveValue("Thandi Shopper");
+  // and their phone, from the order they placed as a guest.
+  await expect(page.getByLabel("Phone", { exact: true })).toHaveValue("+27821234567");
 
   // Signing out returns them to a guest.
   await page.getByRole("link", { name: "Thandi" }).click();

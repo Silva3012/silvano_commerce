@@ -77,6 +77,7 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   await page.getByRole("button", { name: "Checkout" }).click();
   await page.getByLabel("Name").fill("Payment Tester");
   await page.getByLabel("Email").fill("payment-tester@example.com");
+  await page.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await expect(page.getByText(/You'll pay on PayFast's test \(sandbox\) page/)).toBeVisible();
   await page.getByRole("button", { name: "Pay with PayFast" }).click();
 

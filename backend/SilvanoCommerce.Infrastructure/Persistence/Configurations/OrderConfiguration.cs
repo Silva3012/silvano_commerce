@@ -20,6 +20,8 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(o => o.FulfilmentStatus).HasConversion<string>().HasMaxLength(30);
             builder.Property(o => o.TrackingNumber).HasMaxLength(FulfilmentStatusRules.MaxTrackingNumberLength);
             builder.Property(o => o.TrackingUrl).HasMaxLength(FulfilmentStatusRules.MaxTrackingUrlLength);
+            builder.Property(o => o.Phone).HasMaxLength(PhoneNumbers.MaxLength);
+            builder.Property(o => o.Channel).HasConversion<string>().HasMaxLength(20);
             // Columns on Orders (DeliveryAddress_Line1, ...), all empty for collection orders.
             builder.OwnsOne(o => o.DeliveryAddress, address =>
             {

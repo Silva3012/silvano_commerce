@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/layout/BackLink";
+import { ShareLinks } from "@/features/admin/ShareLinks";
 import { ConfirmButton } from "@/features/admin/ConfirmButton";
 import { DropForm } from "@/features/admin/DropForm";
 import { getAdminDrop, getAdminDrops, getDropBuyers } from "@/features/admin/drops-api";
@@ -35,6 +36,8 @@ export default async function AdminDropPage({ params, searchParams }: PageProps<
           View in store
         </Link>
       </div>
+
+      <ShareLinks path={`/drops/${drop.id}`} title={drop.name} />
 
       <section className="mb-10">
         <h2 className="font-medium mb-3">Details</h2>

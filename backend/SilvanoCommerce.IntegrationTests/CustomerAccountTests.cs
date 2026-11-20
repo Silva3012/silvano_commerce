@@ -46,7 +46,7 @@ namespace SilvanoCommerce.IntegrationTests
             var variant = detail!.Variants.Single(v => v.Sku == "BW-14");
 
             var response = await client.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Guest Shopper", email, [new CreateOrderItemRequest(variant.Id, 1)]));
+                new CreateOrderRequest("Guest Shopper", email, [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567"));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return (await response.Content.ReadFromJsonAsync<OrderDto>())!;
         }

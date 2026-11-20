@@ -10,6 +10,11 @@ namespace SilvanoCommerce.Domain.Entities
         public Guid StoreId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+        /// <summary>
+        /// The phone number from their latest order, in international form (+27821234567). For the store to contact them
+        /// about orders only: marketing consent covers email, not this. Null for customers from before it was asked.
+        /// </summary>
+        public string? Phone { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         /// <summary>Null for guests. Set only through an emailed link, so having one proves the email is theirs.</summary>

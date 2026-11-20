@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { AdminSession } from "@/types/auth";
-import { Order } from "@/types/order";
+import { Order, SalesSummary } from "@/types/order";
 
 function authHeaders(session: AdminSession) {
   return { Authorization: `Bearer ${session.token}` };
@@ -40,4 +40,8 @@ export function updateOrderFulfilment(session: AdminSession, id: string, input: 
     headers: authHeaders(session),
     body: JSON.stringify(input),
   });
+}
+
+export function getSalesSummary(session: AdminSession): Promise<SalesSummary> {
+  return apiFetch<SalesSummary>(session.store, "/api/orders/sales-summary", { headers: authHeaders(session) });
 }

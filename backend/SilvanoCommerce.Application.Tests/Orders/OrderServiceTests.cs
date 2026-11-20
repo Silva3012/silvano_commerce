@@ -47,7 +47,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 3)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 3)], "082 123 4567");
 
             var result = await sut.CreateOrderAsync(request, CancellationToken.None);
 
@@ -67,7 +67,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         {
             var dbContext = CreateContext(Guid.NewGuid().ToString());
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(Guid.NewGuid(), 1)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(Guid.NewGuid(), 1)], "082 123 4567");
 
             await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
         }
@@ -81,7 +81,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
         }
@@ -95,7 +95,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             var ex = await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
             Assert.Contains("no longer available", ex.Message);
@@ -112,7 +112,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             var ex = await Assert.ThrowsAsync<ValidationException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
             Assert.Contains("no longer available", ex.Message);
@@ -126,7 +126,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 5)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, 5)], "082 123 4567");
 
             var ex = await Assert.ThrowsAsync<StockConflictException>(() => sut.CreateOrderAsync(request, CancellationToken.None));
             Assert.Equal("Sorry, only 2 of Straight Bundle (14\") left.", ex.Message);
@@ -145,7 +145,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "JANE@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+            var request = new CreateOrderRequest("Jane Doe", "JANE@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             var result = await sut.CreateOrderAsync(request, CancellationToken.None);
 
@@ -161,7 +161,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("New Customer", "new@example.com", [new CreateOrderItemRequest(variant.Id, 1)]);
+            var request = new CreateOrderRequest("New Customer", "new@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             var result = await sut.CreateOrderAsync(request, CancellationToken.None);
 
@@ -175,7 +175,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
             await dbContext.SaveChangesAsync();
 
             var sut = new OrderService(dbContext);
-            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, orderQuantity)]);
+            var request = new CreateOrderRequest("Jane Doe", "jane@example.com", [new CreateOrderItemRequest(variant.Id, orderQuantity)], "082 123 4567");
             var order = await sut.CreateOrderAsync(request, CancellationToken.None);
 
             return (variant, order);

@@ -29,7 +29,7 @@ namespace SilvanoCommerce.Application.Tests
         }
 
         private Task<OrderDto> OrderAsync(ProductVariant variant, string name, string email, int quantity = 1, bool consent = false) =>
-            Orders().CreateOrderAsync(new CreateOrderRequest(name, email, [new CreateOrderItemRequest(variant.Id, quantity)], consent), CancellationToken.None);
+            Orders().CreateOrderAsync(new CreateOrderRequest(name, email, [new CreateOrderItemRequest(variant.Id, quantity)], "082 123 4567", consent), CancellationToken.None);
 
         [Fact]
         public async Task List_TotalsOnlyOrdersThatWentThrough_AndPutsRecentBuyersFirst()

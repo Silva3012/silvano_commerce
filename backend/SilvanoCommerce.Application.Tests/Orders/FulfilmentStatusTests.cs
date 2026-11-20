@@ -54,7 +54,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         private async Task<OrderDto> PlaceAsync(ProductVariant variant, string method)
         {
             var order = await Orders().CreateOrderAsync(new CreateOrderRequest(
-                "Thandi Mokoena", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)],
+                "Thandi Mokoena", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567",
                 Fulfilment: new FulfilmentRequest(method, method == "Delivery" ? Address : null, "Gate code 1234")));
             _outbox.Queued.Clear(); // the order's own emails
             return order;

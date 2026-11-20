@@ -23,5 +23,8 @@ public record OrderDto(
     string? TrackingUrl = null,
     DateTime? FulfilmentUpdatedAt = null,
     // Only on the shopper's own orders (their account): the key for that order's status page.
-    string? StatusKey = null
+    string? StatusKey = null,
+    // The phone given with this order (+27…), and where the shopper came from (Web, WhatsApp, Instagram, TikTok, Other).
+    string? CustomerPhone = null,
+    string Channel = nameof(Domain.Entities.SalesChannel.Web)
 );

@@ -33,6 +33,21 @@ export interface Order {
     fulfilmentUpdatedAt: string | null;
     /** Only on the shopper's own orders: the key for the order's status page. */
     statusKey?: string | null;
+    /** The phone given with this order, in international form (+27821234567). */
+    customerPhone: string | null;
+    /** Where the shopper came from: Web (no tag), WhatsApp, Instagram, TikTok or Other. */
+    channel: SalesChannel;
+}
+
+export type SalesChannel = "Web" | "WhatsApp" | "Instagram" | "TikTok" | "Other";
+
+/** GET /api/orders/sales-summary. Revenue and per-channel counts leave out cancelled and unpaid orders. */
+export interface SalesSummary {
+    totalOrders: number;
+    totalRevenue: number;
+    ordersByStatus: Record<string, number>;
+    ordersByChannel: Record<SalesChannel, number>;
+    revenueByChannel: Record<SalesChannel, number>;
 }
 
 export type FulfilmentStatus = "Unfulfilled" | "ReadyForCollection" | "Shipped" | "Delivered";
@@ -90,6 +105,10 @@ export interface CreateOrderRequest {
     customerName: string;
     customerEmail: string;
     items: CreateOrderItemRequest[];
+    /** Required. Any common way of writing it; the API stores +27…. */
+    phone: string;
+    /** The ?ch= tag from the link the shopper followed; none means Web. */
+    channel?: string | null;
     /** The shopper ticked "send me news and offers". Unticked never removes consent given before. */
     marketingConsent?: boolean;
     /** Collect or deliver. The store arranges delivery itself: nothing is added to the total. */

@@ -27,7 +27,7 @@ namespace SilvanoCommerce.IntegrationTests
             var request = new CreateOrderRequest(
                 "Integration Test Customer",
                 $"integration-test-{Guid.NewGuid()}@example.com",
-                [new CreateOrderItemRequest(variant.Id, 1)]);
+                [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567");
 
             var response = await client.PostAsJsonAsync("/api/orders", request);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -54,7 +54,7 @@ namespace SilvanoCommerce.IntegrationTests
             var request = new CreateOrderRequest(
                 "Integration Test Customer",
                 $"integration-test-{Guid.NewGuid()}@example.com",
-                [new CreateOrderItemRequest(variant.Id, variant.StockQuantity + 1000)]);
+                [new CreateOrderItemRequest(variant.Id, variant.StockQuantity + 1000)], "082 123 4567");
 
             var response = await client.PostAsJsonAsync("/api/orders", request);
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

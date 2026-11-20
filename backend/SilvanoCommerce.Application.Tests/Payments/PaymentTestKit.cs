@@ -110,7 +110,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
         public async Task<OrderDto> PlaceOrderAsync(ProductVariant variant, int quantity = 2)
         {
             var order = await Orders().CreateOrderAsync(
-                new CreateOrderRequest("Thandi Shopper", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)]));
+                new CreateOrderRequest("Thandi Shopper", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)], "082 123 4567"));
             // The real DbContext stamps new rows with the current store; the in-memory test context doesn't, and
             // payment notifications find their store from the order.
             var row = await Db.Orders.SingleAsync(o => o.Id == order.Id);

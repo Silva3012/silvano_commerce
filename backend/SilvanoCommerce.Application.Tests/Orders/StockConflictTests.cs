@@ -48,7 +48,7 @@ namespace SilvanoCommerce.Application.Tests.Orders
         }
 
         private static CreateOrderRequest Order(ProductVariant variant, int quantity = 1) =>
-            new("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)]);
+            new("Thandi", "thandi@example.com", [new CreateOrderItemRequest(variant.Id, quantity)], "082 123 4567");
 
         private static async Task<int> StockAsync(ClashingDbContext db, Guid variantId) =>
             (await db.Inventories.AsNoTracking().SingleAsync(i => i.ProductVariantId == variantId)).Quantity;

@@ -43,7 +43,7 @@ namespace SilvanoCommerce.IntegrationTests
             var detail = await client.GetFromJsonAsync<ProductDetailDto>($"/api/products/{product.Id}");
             var variant = detail!.Variants.Single(v => v.Sku == "BW-18");
             return await client.PostAsJsonAsync("/api/orders",
-                new CreateOrderRequest("Email Tester", email, [new CreateOrderItemRequest(variant.Id, 1)]));
+                new CreateOrderRequest("Email Tester", email, [new CreateOrderItemRequest(variant.Id, 1)], "082 123 4567"));
         }
 
         private static async Task<List<EmailMessage>> WaitForAsync(StoreOnboardingTests.CapturingEmailSender sender, string to, int count)

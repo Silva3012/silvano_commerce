@@ -29,6 +29,11 @@ namespace SilvanoCommerce.Domain.Entities
         public string? TrackingUrl { get; set; }
         /// <summary>When the fulfilment status last changed.</summary>
         public DateTime? FulfilmentUpdatedAt { get; set; }
+
+        /// <summary>The phone number given for this order (international form), so a later change doesn't rewrite it.</summary>
+        public string? Phone { get; set; }
+        /// <summary>Where the shopper came from, from the link they followed (?ch=). A hint for the owner, not a rule.</summary>
+        public SalesChannel Channel { get; set; } = SalesChannel.Web;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

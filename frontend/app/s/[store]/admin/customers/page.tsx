@@ -1,3 +1,4 @@
+import { displayPhone } from "@/lib/phone";
 import Link from "next/link";
 import { BackLink } from "@/components/layout/BackLink";
 import { getAdminCustomers } from "@/features/admin/customers-api";
@@ -94,6 +95,7 @@ export default async function AdminCustomersPage({ params, searchParams }: PageP
                       {customer.name}
                     </Link>
                     <p className="text-ink-muted break-all">{customer.email}</p>
+                    {customer.phone && <p className="text-ink-muted">{displayPhone(customer.phone)}</p>}
                     {customer.hasAccount && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-neutral-bg text-neutral-text">Account</span>
                     )}
