@@ -34,8 +34,8 @@
   --color-warning-text: var(--warning-text);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-text: var(--neutral-text);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-fraunces);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
 }
 
 body {
