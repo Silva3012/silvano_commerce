@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+// The fonts ship with the app from npm (Fontsource, OFL) instead of next/font/google, which downloaded them from
+// Google on every build and kept failing the Docker build when that download did. Each is one variable font, split
+// by character set, so pages load only the subsets they use.
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/fraunces/wght.css";
 import { BetaBanner } from "@/components/layout/BetaBanner";
 import "./globals.css";
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
 
 // Each store sets its own title and description in app/s/[store]/layout.tsx.
 export const metadata: Metadata = {
@@ -24,7 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${inter.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         <BetaBanner />

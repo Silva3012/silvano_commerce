@@ -1170,6 +1170,19 @@ pre-tester gaps are done in code):
     made-up account (PayFast's page is stubbed).
   - Totals: 454 unit + 89 integration + 20 e2e.
 
+**Fix: fonts ship with the app** (branch `fix/self-hosted-fonts`):
+- `next/font/google` downloaded Inter and Fraunces from Google on every `next build`. That failed the Docker build
+  twice in a row ("Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'"), and the same
+  build runs in the deploy workflow.
+- The fonts now come from npm: `@fontsource-variable/inter` and `@fontsource-variable/fraunces` (both `5.3.0`, exact,
+  OFL). `app/layout.tsx` imports their `wght.css`. `globals.css` sets `--font-sans: "Inter Variable", …` and
+  `--font-display: "Fraunces Variable", …` directly; the `next/font` class variables are gone.
+- The fonts are still variable and still split by character set (unicode-range), so a page loads only what it uses
+  (checked: just the Latin files of each). The only thing lost is next/font's automatic fallback size adjustment.
+- Verified: a local `next build` has no Google URLs and bundles 10 woff2 files; the Docker build succeeds with no font
+  fetch in its log; in a browser both fonts load (headings computed as Fraunces, body as Inter) and the homepage
+  screenshot looks the same; all 20 e2e specs pass.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 
