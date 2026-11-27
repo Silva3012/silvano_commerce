@@ -60,7 +60,7 @@ export default async function AdminOrdersPage({ params }: PageProps<"/s/[store]/
             {order.channel !== "Web" && (
               <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">{order.channel}</span>
             )}
-            <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />
+            <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} provider={order.paymentProvider} />
             {order.fulfilment && (
               <span className="text-xs text-gray-600 border rounded px-1.5 py-0.5">
                 {order.fulfilment.method === "Delivery" ? "Deliver" : "Collect"}

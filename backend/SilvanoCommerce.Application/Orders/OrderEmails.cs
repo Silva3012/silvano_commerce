@@ -85,7 +85,7 @@ public static class OrderEmails
     // Beta: payments only ever run in the gateway's sandbox (ADR-016), so a paid order still moved no real money.
     private static string PaymentLine(OrderDto order) =>
         order.PaymentStatus == nameof(Domain.Entities.PaymentStatus.Paid)
-            ? "Paid with PayFast. This was a sandbox test payment: no real money moved."
+            ? $"Paid with {order.PaymentProvider ?? "the store's payment gateway"}. This was a sandbox test payment: no real money moved."
             : "No payment has been taken for this order.";
 
     /// <summary>How the order arrives: collect (with where, for the shopper) or the delivery address, then the shopper's note.</summary>

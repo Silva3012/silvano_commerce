@@ -1183,6 +1183,54 @@ pre-tester gaps are done in code):
   fetch in its log; in a browser both fonts load (headings computed as Fraunces, body as Inter) and the homepage
   screenshot looks the same; all 20 e2e specs pass.
 
+**Payments step 1: several gateways per store, PayFast + Yoco** (branch `feat/payment-gateways`; ADR-020):
+- Decided with the user after comparing options (incl. Peach Payments vs Stitch, and a platform-held-money
+  "marketplace" model, rejected: PASA TPPP, FICA, chargeback liability): each store connects its **own** gateway
+  accounts, as many as it likes, and the shopper chooses at checkout, like Shopify/WooCommerce. Plan: step 1 this core
+  + Yoco; step 2 manual EFT and pay on collection (owner marks paid); step 3 more adapters as testers ask.
+- Domain: `StorePaymentConnection` (store-owned, unique (StoreId, Provider); `Settings` and `Secrets` jsonb string
+  maps, each secret encrypted on its own; `WebhookId`) replaces `StorePaymentSettings`. `Order.PaymentCheckoutId`
+  (indexed). Migration `PaymentConnections` copies PayFast rows across in plain SQL keeping the encrypted values (no
+  decryption); `Down` copies PayFast rows back.
+- Application: `IPaymentGateway` reworked (`DisplayName`, `CredentialFields`, `ConnectAsync`, `DisconnectAsync`,
+  async `CreateCheckoutAsync` returning `post` or `redirect`, `Identify` → order id or checkout id, `VerifyAsync` over
+  the raw body + headers). `PaymentGatewayRegistry`, `PaymentProviders` constants. `PaymentConnectionService` replaces
+  `PaymentSettingsService` (get, methods, `ResolveProviderAsync`, connect/reconnect: tested at the gateway first, old
+  webhook removed; disconnect one). `CreateOrderRequest.PaymentProvider` (optional last; left out = first; not
+  connected = 400 before stock). A notification only matches orders of the same provider. If the gateway can't start
+  the payment, the order is cancelled at once and `PaymentUnavailableException` → 503. `OrderDto.PaymentProvider`;
+  the paid email says "Paid with {provider}". Not-completed is now checked before the amount (expired events carry none).
+- Infrastructure: `PayFastGateway` moved onto the contract (its validation and the shared-merchant refusal moved in
+  from the service). New `YocoGateway` (`Payments:Yoco:BaseUrl`, default `https://payments.yoco.com`): only `sk_test_`
+  keys; connect registers a webhook (`POST /api/webhooks`) at `/api/payment-notifications/yoco`, storing its `whsec_`
+  secret; checkouts in cents with `Idempotency-Key` = order id and our complete/cancelled pages; Standard Webhooks
+  verification (3-minute tolerance, any `v1,` signature), `mode` must be test, minimum R2.00. Payload field names
+  confirmed against a working open-source Yoco integration (custom metadata is echoed), still to confirm with a real
+  test payment.
+- API: `GET /api/payments/methods` (`/method` kept), `GET/PUT/DELETE /api/store-payments/{provider}` (flat field
+  object body; 404 unknown gateway), the notifications route reads the raw body of any content type (64 KB cap).
+  `Program.cs` registers each adapter as a typed HttpClient and as `IPaymentGateway`.
+- Frontend: `/admin/payments` has one card per gateway with its form built from the API's fields
+  (`GatewayConnectForm`; secrets never echoed back after a refused save), per-gateway "get your keys" guides, connect
+  and disconnect per gateway. Checkout: `PaymentChoice` ("How would you like to pay?") when 2+, the chosen gateway is
+  sent; `goToPayment` handles redirects. `PaymentBadge` names the gateway. Banner, tester guide and checkout-complete
+  copy made gateway-neutral.
+- Tests: unit `PaymentConnectionServiceTests`, `MultipleGatewaysTests` (two scripted gateways); integration
+  `YocoGatewayTests` (signature computed independently in Node), `YocoPaymentFlowTests`, `PaymentConnectionsMigrationTests`,
+  PayFast connect checks in `PayFastGatewayTests`; `payments.spec.ts` checks the Yoco card and that live keys are
+  refused. Mutation-checked: Yoco's signature check (7 fail), the same-gateway rule (1), the amount check (1).
+  Totals: 464 unit + 127 integration + 20 e2e, all passing on rebuilt images.
+- Bug caught by the e2e run: each field's help text sat inside its `<label>`, so "Merchant key"'s accessible name
+  contained "merchant ID". Help is now outside the label, linked with `aria-describedby`.
+- Verified on the local Docker stack: the migration moved all 41 existing local PayFast connections (merchant id +
+  encrypted key). By hand, with a stand-in Yoco row inserted into a test store's database (then removed): both
+  cards on the admin page, "How would you like to pay?" at checkout, "Pay with Yoco", and a keyless Yoco giving
+  "We couldn't start the payment…" with the cart kept; mobile without sideways scroll.
+- Known: the Yoco webhook needs a public HTTPS URL, so the real round trip is for staging (the user needs Yoco test
+  keys); the two-gateway checkout choice has no e2e spec (connecting Yoco needs Yoco itself). Docker gotcha: on a slow
+  connection `--no-cache` re-downloads base images (a 197 MB layer at ~76 KB/s); a plain `docker compose build`
+  reuses them and still rebuilds changed layers; check image ages and that a new endpoint answers.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 

@@ -1,7 +1,8 @@
 # ADR-016: Each Store Connects Its Own Payment Gateway
 
 **Status:** Accepted. Built for the beta (B7) as **PayFast, sandbox only**: no real money moves. See "Beta
-implementation" at the end.
+implementation" at the end. Extended by [ADR-020](./ADR-020-multiple-payment-gateways.md): several gateways per
+store (PayFast and Yoco first), one adapter each, the shopper choosing at checkout.
 
 ## Context
 

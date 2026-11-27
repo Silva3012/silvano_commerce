@@ -16,7 +16,7 @@ namespace SilvanoCommerce.Application.Abstractions
         DbSet<StoreSettings> StoreSettings { get; }
         DbSet<Store> Stores { get; }
         DbSet<OneTimeToken> OneTimeTokens { get; }
-        DbSet<StorePaymentSettings> StorePaymentSettings { get; }
+        DbSet<StorePaymentConnection> StorePaymentConnections { get; }
         DbSet<StoreVideo> StoreVideos { get; }
         DbSet<StorePolicy> StorePolicies { get; }
         DbSet<Drop> Drops { get; }

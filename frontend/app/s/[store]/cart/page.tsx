@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useCart } from "@/features/cart/CartContext";
 import { useCustomer } from "@/features/account/CustomerContext";
 import { createOrder } from "@/features/orders/api";
-import { getPaymentProvider, goToPayment } from "@/features/payments/api";
+import { getPaymentMethods, goToPayment } from "@/features/payments/api";
+import { PaymentChoice } from "@/features/checkout/PaymentChoice";
+import { PaymentMethodOption } from "@/types/payments";
 import { getStorePolicies } from "@/features/store-policies/api";
 import { getStoreSettings } from "@/features/store-settings/api";
 import {
@@ -37,8 +39,11 @@ export default function CartPage() {
   const [phone, setPhone] = useState(customer?.phone ?? "");
   // POPIA: marketing needs the shopper's own opt-in, so this always starts unticked.
   const [marketingConsent, setMarketingConsent] = useState(false);
-  // The gateway this store takes payment through (PayFast's sandbox in the beta), or null for test orders.
-  const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+  // The ways this store takes payment (test/sandbox gateways in the beta); none means test orders. The shopper picks
+  // one when there are several; the first is chosen until they do.
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
+  const [chosenProvider, setChosenProvider] = useState<string | null>(null);
+  const paymentMethod = paymentMethods.find((m) => m.provider === chosenProvider) ?? paymentMethods[0] ?? null;
 
   // Which ways the store offers (both until its settings arrive) and the address shown for collection.
   const [offers, setOffers] = useState<StoreFulfilment>({
@@ -70,9 +75,9 @@ export default function CartPage() {
   }, [store]);
 
   useEffect(() => {
-    getPaymentProvider(store)
-      .then(setPaymentProvider)
-      .catch(() => setPaymentProvider(null));
+    getPaymentMethods(store)
+      .then(setPaymentMethods)
+      .catch(() => setPaymentMethods([]));
   }, [store]);
 
   async function handleCheckout(e: React.FormEvent) {
@@ -96,11 +101,12 @@ export default function CartPage() {
           productVariantId: item.productVariantId,
           quantity: item.quantity,
         })),
+        paymentProvider: paymentMethod?.provider ?? null,
       });
       // The order is placed (paid or not), so the link that brought them here has done its job.
       clearChannel(store);
       if (order.payment) {
-        // The stock is now reserved. The cart stays until PayFast confirms payment, in case the shopper cancels there.
+        // The stock is now reserved. The cart stays until the gateway confirms payment, in case the shopper cancels there.
         goToPayment(order.payment);
         return;
       }
@@ -288,10 +294,11 @@ export default function CartPage() {
             </label>
           )}
           <FulfilmentFields offers={offers} storeAddress={storeAddress} value={fulfilment} onChange={setFulfilment} />
+          <PaymentChoice methods={paymentMethods} value={paymentMethod?.provider ?? null} onChange={setChosenProvider} />
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-sm rounded-lg bg-warning-bg text-warning-text px-3 py-2">
-            {paymentProvider
-              ? `You'll pay on ${paymentProvider}'s test (sandbox) page. This store is part of a beta: no real money moves.`
+            {paymentMethod
+              ? `You'll pay on ${paymentMethod.displayName}'s test (sandbox) page. This store is part of a beta: no real money moves.`
               : "This store is part of a beta: your order is a test order and no payment is taken."}
           </p>
           <CheckoutPolicies store={store} policies={policies} />
@@ -300,10 +307,10 @@ export default function CartPage() {
             disabled={submitting}
             className="rounded-lg px-6 py-3 text-[15px] font-semibold bg-ink text-white disabled:opacity-40"
           >
-            {paymentProvider
+            {paymentMethod
               ? submitting
-                ? `Going to ${paymentProvider}...`
-                : `Pay with ${paymentProvider}`
+                ? `Going to ${paymentMethod.displayName}...`
+                : `Pay with ${paymentMethod.displayName}`
               : submitting
                 ? "Placing order..."
                 : "Place test order"}

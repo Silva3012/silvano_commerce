@@ -13,7 +13,9 @@ public record CreateOrderRequest(
     // Collect or deliver. Left out (older API callers), the order is for collection if the store offers it.
     FulfilmentRequest? Fulfilment = null,
     // The ?ch= tag from the link the shopper followed (whatsapp, instagram, tiktok…); none means Web.
-    string? Channel = null
+    string? Channel = null,
+    // The gateway the shopper chose (a provider from GET /api/payments/methods). Left out: the store's first.
+    string? PaymentProvider = null
 );
 
 public record CreateOrderItemRequest(

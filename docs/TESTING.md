@@ -24,6 +24,14 @@ Runs two projects:
   computed independently. `PaymentFlowTests` run connect → order → signed ITN (posted with no
   `X-Store`, as PayFast does) → paid → emails, plus cancel and expiry releasing stock, owner-only
   settings and encrypted credentials. Only PayFast's `/eng/query/validate` call is faked.
+  Several gateways (ADR-020): `YocoGatewayTests` check Yoco's webhook signatures against one computed independently
+  in Node (Standard Webhooks: HMAC-SHA256 over id, timestamp and body), tampered/old/live-mode webhooks refused,
+  checkouts in cents with the order id as idempotency key, and live keys refused before Yoco is called.
+  `YocoPaymentFlowTests` fake Yoco at the HTTP level: the owner connects Yoco next to PayFast (a webhook is registered),
+  the shopper chooses Yoco, a signed webhook with no `X-Store` marks the order paid with emails, forged or underpaid
+  webhooks change nothing, Yoco being down gives `503` with the stock back, owner-only access, and disconnecting deletes
+  the webhook. `PaymentConnectionsMigrationTests` migrate a fresh database from before the change with an old PayFast
+  row and check it still decrypts afterwards (and after migrating back down).
   Storefront videos: `StoreVideoTests` cover video management and reorder over HTTP, who may change videos and the
   homepage layout, store isolation (another store gets `404`s and never sees them), and the layout's `text[]` column.
   Marketing emails: `MarketingEmailTests` send through the real worker into a capturing sender: owner only, test
@@ -94,7 +102,9 @@ docker-compose Mailpit inbox (`MAILPIT_URL`, default `http://localhost:8025`).
 - **No automated payment against PayFast itself.** The suites fake PayFast's validate call and stub its
   payment page, so they never depend on PayFast's sandbox. A form signed by the API was checked by hand against
   the real sandbox (accepted; the same form with the amount changed was rejected). The ITN round trip needs a
-  public API address, so it's checked on staging.
+  public API address, so it's checked on staging. The same goes for Yoco: connecting a real test key and its webhook
+  round trip need Yoco itself and a public HTTPS URL, so the Playwright spec only checks that a live key is refused;
+  the full flow is in the integration tests, and the real round trip is checked on staging.
 - **No Playwright run in CI** (`.github/workflows/ci.yml` runs `dotnet test` + frontend
   lint/typecheck on every PR, not the e2e suite) — orchestrating Postgres + backend + frontend
   together inside a GitHub-hosted runner is a bigger lift than this project has needed yet; e2e is

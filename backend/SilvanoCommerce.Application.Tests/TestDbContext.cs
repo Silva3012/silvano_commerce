@@ -19,7 +19,7 @@ namespace SilvanoCommerce.Application.Tests
         public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
         public DbSet<Store> Stores => Set<Store>();
         public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
-        public DbSet<StorePaymentSettings> StorePaymentSettings => Set<StorePaymentSettings>();
+        public DbSet<StorePaymentConnection> StorePaymentConnections => Set<StorePaymentConnection>();
         public DbSet<StoreVideo> StoreVideos => Set<StoreVideo>();
         public DbSet<StorePolicy> StorePolicies => Set<StorePolicy>();
         public DbSet<Drop> Drops => Set<Drop>();

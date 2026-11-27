@@ -13,6 +13,8 @@ namespace SilvanoCommerce.Domain.Entities
         public string? PaymentProvider { get; set; }
         /// <summary>The gateway's own id for the payment, from its confirmation.</summary>
         public string? PaymentReference { get; set; }
+        /// <summary>The gateway's id for the checkout it created (Yoco), which its confirmation names; null for gateways that name our order id (PayFast).</summary>
+        public string? PaymentCheckoutId { get; set; }
         public DateTime? PaidAt { get; set; }
 
         /// <summary>Collect or deliver; null only for orders placed before shoppers could choose.</summary>

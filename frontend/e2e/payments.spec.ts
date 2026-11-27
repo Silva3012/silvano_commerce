@@ -76,6 +76,14 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   await expect(page.getByText("PayFast connected.")).toBeVisible();
   await expect(page.getByText(/Connected to PayFast \(sandbox\), merchant 10012345, with a passphrase/)).toBeVisible();
 
+  // Yoco sits next to PayFast with its own form. Live keys are refused before Yoco is ever called (beta: test only).
+  // Connecting a real test key needs Yoco itself, so the full Yoco flow is covered by the API's integration tests.
+  const yoco = page.getByRole("region", { name: "Yoco" });
+  await expect(yoco.getByText("Not connected")).toBeVisible();
+  await yoco.getByLabel("Secret key").fill("sk_live_not-allowed-in-the-beta");
+  await yoco.getByRole("button", { name: "Save Yoco account" }).click();
+  await expect(page.getByText(/only Yoco test keys work/)).toBeVisible();
+
   let posted: URLSearchParams | null = null;
   await page.route("https://sandbox.payfast.co.za/**", async (route) => {
     posted = new URLSearchParams(route.request().postData() ?? "");
@@ -92,6 +100,8 @@ test("payments: checkout sends the shopper to PayFast's sandbox with a signed fo
   await page.getByLabel("Email").fill("payment-tester@example.com");
   await page.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await expect(page.getByText(/You'll pay on PayFast's test \(sandbox\) page/)).toBeVisible();
+  // One gateway connected: no choice to make.
+  await expect(page.getByText("How would you like to pay?")).toHaveCount(0);
   await page.getByRole("button", { name: "Pay with PayFast" }).click();
 
   await expect(page.getByRole("heading", { name: "PayFast sandbox (stub)" })).toBeVisible();

@@ -6,22 +6,32 @@ using SilvanoCommerce.Application.Payments;
 
 namespace SilvanoCommerce.Api.Controllers
 {
-    /// <summary>The store's own payment gateway account. Owner-only: whoever controls this controls where money goes.</summary>
+    /// <summary>The store's own payment gateway accounts. Owner-only: whoever controls this controls where money goes.</summary>
     [ApiController]
     [Route("api/store-payments")]
     [Authorize(Policy = Policies.StoreOwner)]
-    public class StorePaymentsController(PaymentSettingsService settings) : ControllerBase
+    public class StorePaymentsController(PaymentConnectionService connections) : ControllerBase
     {
+        /// <summary>The connected gateways (secrets never returned) and every gateway the store can connect, with its fields.</summary>
         [HttpGet]
         public async Task<ActionResult<PaymentSettingsDto>> Get(CancellationToken cancellationToken) =>
-            Ok(await settings.GetAsync(cancellationToken));
+            Ok(await connections.GetAsync(cancellationToken));
 
-        [HttpPut("payfast")]
-        public async Task<ActionResult<PaymentSettingsDto>> SavePayFast(SavePayFastSettingsRequest request, CancellationToken cancellationToken)
+        /// <summary>
+        /// Connects or reconnects one gateway. The body is the gateway's fields as a flat object, e.g. PayFast's
+        /// <c>{ "merchantId", "merchantKey", "passphrase" }</c> or Yoco's <c>{ "secretKey" }</c>.
+        /// </summary>
+        [HttpPut("{provider}")]
+        public async Task<ActionResult<PaymentSettingsDto>> Connect(
+            string provider, Dictionary<string, string?> values, CancellationToken cancellationToken)
         {
             try
             {
-                return Ok(await settings.SavePayFastAsync(request, cancellationToken));
+                return Ok(await connections.ConnectAsync(provider, values, cancellationToken));
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
             }
             catch (ValidationException ex)
             {
@@ -29,10 +39,10 @@ namespace SilvanoCommerce.Api.Controllers
             }
         }
 
-        [HttpDelete]
-        public async Task<IActionResult> Disconnect(CancellationToken cancellationToken)
+        [HttpDelete("{provider}")]
+        public async Task<IActionResult> Disconnect(string provider, CancellationToken cancellationToken)
         {
-            await settings.DisconnectAsync(cancellationToken);
+            await connections.DisconnectAsync(provider, cancellationToken);
             return NoContent();
         }
     }
