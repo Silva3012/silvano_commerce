@@ -20,7 +20,20 @@ namespace SilvanoCommerce.Application.Orders
             {
                 // The stock stays reserved while the shopper pays. The order's emails go out once the gateway
                 // confirms payment (PaymentService), and an order never paid is released after a while.
-                var checkout = await payments!.CreateCheckoutAsync(order, customer, cancellationToken);
+                PaymentCheckout checkout;
+                try
+                {
+                    checkout = await payments!.CreateCheckoutAsync(order, customer, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // The gateway couldn't start the payment (down, or refused the checkout): give the stock back now
+                    // rather than holding it until the unpaid order expires, and let the shopper try again.
+                    dbContext.ClearChangeTracker();
+                    await UpdateOrderStatusAsync(order.Id, nameof(OrderStatus.Cancelled), CancellationToken.None);
+                    throw ex as PaymentUnavailableException
+                        ?? new PaymentUnavailableException("We couldn't start the payment just now. Please try again in a moment.", ex);
+                }
                 return ToDto(order, customer) with { Payment = checkout };
             }
 
@@ -76,6 +89,10 @@ namespace SilvanoCommerce.Application.Orders
                 .FirstOrDefaultAsync(cancellationToken);
             var (fulfilmentMethod, deliveryAddress, fulfilmentNote) =
                 FulfilmentRules.Resolve(request.Fulfilment, offers?.OffersCollection ?? true, offers?.OffersDelivery ?? true);
+
+            // A store with a payment gateway connected takes payment through the one the shopper chose (its first
+            // when they didn't); without one, orders are test orders. Checked before stock too.
+            var paymentProvider = payments is null ? null : await payments.ResolveProviderAsync(request.PaymentProvider, cancellationToken);
 
             var orderItems = new List<OrderItem>();
 
@@ -137,9 +154,6 @@ namespace SilvanoCommerce.Application.Orders
             }
             // The latest number they gave; the order keeps its own copy below.
             customer.Phone = phone;
-
-            // A store with a payment gateway connected takes payment; without one, orders are test orders.
-            var paymentProvider = payments is null ? null : await payments.GetProviderAsync(cancellationToken);
 
             var now = DateTime.UtcNow;
             var order = new Order
@@ -315,6 +329,7 @@ namespace SilvanoCommerce.Application.Orders
                 TrackingUrl: order.TrackingUrl,
                 FulfilmentUpdatedAt: order.FulfilmentUpdatedAt,
                 CustomerPhone: order.Phone,
+                PaymentProvider: order.PaymentProvider,
                 Channel: order.Channel.ToString()
             );
         }

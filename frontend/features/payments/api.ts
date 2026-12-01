@@ -1,10 +1,9 @@
 import { apiFetch } from "@/lib/api-client";
-import { OrderPayment, PaymentCheckout } from "@/types/payments";
+import { OrderPayment, PaymentCheckout, PaymentMethodOption } from "@/types/payments";
 
-/** The gateway the store takes payment through, or null when it takes test orders without payment. */
-export async function getPaymentProvider(store: string): Promise<string | null> {
-  const { provider } = await apiFetch<{ provider: string | null }>(store, "/api/payments/method");
-  return provider;
+/** The ways shoppers can pay at this store. Empty when it takes test orders without payment. */
+export function getPaymentMethods(store: string): Promise<PaymentMethodOption[]> {
+  return apiFetch<PaymentMethodOption[]>(store, "/api/payments/methods");
 }
 
 export function getOrderPayment(store: string, orderId: string): Promise<OrderPayment> {
@@ -17,10 +16,14 @@ export function releaseUnpaidOrder(store: string, orderId: string): Promise<void
 }
 
 /**
- * Sends the browser to the gateway's payment page. The gateway expects a form POST of the signed fields, so this
- * builds that form and submits it (a plain link can't carry them).
+ * Sends the browser to the gateway's payment page. A redirect checkout (Yoco) is a plain page change. A form checkout
+ * (PayFast) expects a POST of the signed fields, so this builds that form and submits it (a link can't carry them).
  */
 export function goToPayment(checkout: PaymentCheckout): void {
+  if (checkout.method === "redirect") {
+    window.location.assign(checkout.actionUrl);
+    return;
+  }
   const form = document.createElement("form");
   form.method = "POST";
   form.action = checkout.actionUrl;

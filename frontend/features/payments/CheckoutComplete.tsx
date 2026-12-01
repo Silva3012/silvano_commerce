@@ -10,7 +10,7 @@ import { storePath } from "@/lib/store-path";
 type State = "checking" | "paid" | "waiting" | "unknown";
 
 /**
- * Where PayFast sends the shopper after paying. Coming back here doesn't prove anything was paid: only PayFast's
+ * Where the gateway sends the shopper after paying. Coming back here doesn't prove anything was paid: only the gateway's
  * own notification to the API does, and it can arrive a few seconds after the shopper. So this asks the API until
  * the order shows as paid, for up to about half a minute.
  */
@@ -55,7 +55,7 @@ export function CheckoutComplete({ orderId }: { orderId: string }) {
       {state === "checking" && (
         <>
           <h1 className="font-display text-2xl font-medium mb-2">Confirming your payment…</h1>
-          <p className="text-sm text-ink-muted">Waiting for PayFast to confirm. This usually takes a few seconds.</p>
+          <p className="text-sm text-ink-muted">Waiting for the payment to be confirmed. This usually takes a few seconds.</p>
         </>
       )}
       {state === "paid" && (
@@ -64,15 +64,15 @@ export function CheckoutComplete({ orderId }: { orderId: string }) {
           <p className="text-sm text-ink-muted mb-2">
             Order {orderId.slice(0, 8)} is paid. We&apos;ve emailed you a confirmation.
           </p>
-          <p className="text-sm text-warning-text mb-6">This was a PayFast sandbox payment: no real money moved.</p>
+          <p className="text-sm text-warning-text mb-6">This was a test (sandbox) payment: no real money moved.</p>
         </>
       )}
       {state === "waiting" && (
         <>
-          <h1 className="font-display text-2xl font-medium mb-2">Waiting for PayFast</h1>
+          <h1 className="font-display text-2xl font-medium mb-2">Waiting for confirmation</h1>
           <p className="text-sm text-ink-muted mb-6">
-            PayFast hasn&apos;t confirmed your payment yet. You&apos;ll get a confirmation email as soon as it does. If you
-            cancelled on PayFast, your cart is still here.
+            The payment hasn&apos;t been confirmed yet. You&apos;ll get a confirmation email as soon as it is. If you
+            cancelled on the payment page, your cart is still here.
           </p>
         </>
       )}

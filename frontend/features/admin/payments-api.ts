@@ -10,17 +10,22 @@ export function getPaymentSettings(session: AdminSession): Promise<PaymentSettin
   return apiFetch<PaymentSettings>(session.store, "/api/store-payments", { headers: authHeaders(session) });
 }
 
-export function savePayFastSettings(
+/** Connects (or reconnects) one gateway with the owner's values for its fields, e.g. `{ secretKey }` for Yoco. */
+export function connectGateway(
   session: AdminSession,
-  input: { merchantId: string; merchantKey: string; passphrase: string | null }
+  provider: string,
+  values: Record<string, string | null>
 ): Promise<PaymentSettings> {
-  return apiFetch<PaymentSettings>(session.store, "/api/store-payments/payfast", {
+  return apiFetch<PaymentSettings>(session.store, `/api/store-payments/${encodeURIComponent(provider.toLowerCase())}`, {
     method: "PUT",
     headers: authHeaders(session),
-    body: JSON.stringify(input),
+    body: JSON.stringify(values),
   });
 }
 
-export function disconnectPayments(session: AdminSession): Promise<void> {
-  return apiFetch<void>(session.store, "/api/store-payments", { method: "DELETE", headers: authHeaders(session) });
+export function disconnectGateway(session: AdminSession, provider: string): Promise<void> {
+  return apiFetch<void>(session.store, `/api/store-payments/${encodeURIComponent(provider.toLowerCase())}`, {
+    method: "DELETE",
+    headers: authHeaders(session),
+  });
 }

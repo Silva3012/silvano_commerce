@@ -37,6 +37,8 @@ export interface Order {
     customerPhone: string | null;
     /** Where the shopper came from: Web (no tag), WhatsApp, Instagram, TikTok or Other. */
     channel: SalesChannel;
+    /** The gateway the order is (to be) paid through, e.g. "PayFast" or "Yoco"; null for test orders. */
+    paymentProvider?: string | null;
 }
 
 export type SalesChannel = "Web" | "WhatsApp" | "Instagram" | "TikTok" | "Other";
@@ -113,4 +115,6 @@ export interface CreateOrderRequest {
     marketingConsent?: boolean;
     /** Collect or deliver. The store arranges delivery itself: nothing is added to the total. */
     fulfilment?: { method: FulfilmentMethod; address?: DeliveryAddress | null; note?: string | null };
+    /** The gateway the shopper chose (a provider from the store's payment methods). Left out: the store's first. */
+    paymentProvider?: string | null;
 }

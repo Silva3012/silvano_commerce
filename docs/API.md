@@ -209,18 +209,27 @@ All endpoints Admin-only.
 
 ## Payments — `/api/payments`, `/api/store-payments`, `/api/payment-notifications`
 
-Beta: PayFast only, sandbox only (the API refuses to start with a non-sandbox PayFast URL). Each store connects its
-own PayFast account, and money never passes through the platform. See [ADR-016](./decisions/ADR-016-store-payment-gateways.md).
+Beta: test mode only. PayFast runs in its sandbox (the API refuses to start with a non-sandbox PayFast URL) and Yoco
+accepts only test keys (`sk_test_…`; live keys and live-mode webhooks are refused). Each store connects its own
+accounts, as many gateways as it likes, and money never passes through the platform. See
+[ADR-016](./decisions/ADR-016-store-payment-gateways.md) and [ADR-020](./decisions/ADR-020-multiple-payment-gateways.md).
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/payments/method` | — | `{provider}`: `"PayFast"`, or `null` when the store takes test orders without payment |
+| GET | `/api/payments/methods` | — | `[{provider, displayName}]`: the ways shoppers can pay, in the order connected; empty when the store takes test orders without payment. `POST /api/orders` takes the chosen `paymentProvider` (optional; left out = the first; one the store hasn't connected = `400`) |
+| GET | `/api/payments/method` | — | Older: `{provider}` of the first gateway, or `null` |
 | GET | `/api/payments/orders/{id}` | — | `{orderId, paymentStatus, status}` for the page the shopper returns to; `404` if it isn't this store's order |
-| POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on PayFast: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders, or one already released). `409` only if its stock stayed busy through every retry; the unpaid-order job releases it later anyway |
-| GET | `/api/store-payments` | Owner | `{connected, provider, merchantId, hasPassphrase, usesTestMerchant, updatedAt}`; the key and passphrase are never returned. `usesTestMerchant` flags a store still connected to PayFast's shared test merchant (`10000100`), which no longer works |
-| PUT | `/api/store-payments/payfast` | Owner | `{merchantId, merchantKey, passphrase?}`: connect the store's own PayFast sandbox account (stored encrypted); `400` for malformed values or PayFast's shared test merchant ID `10000100` |
-| DELETE | `/api/store-payments` | Owner | Disconnect; orders become test orders again → `204` |
-| POST | `/api/payment-notifications/payfast` | — (no `X-Store`) | PayFast's ITN, form-encoded. The store comes from the order it names. It's verified with that store's credentials (signature, merchant, PayFast's `/eng/query/validate`, amount = order total) before the order is marked `Paid`. `200` once handled, including rejected notifications (logged); `500` if PayFast or the database can't be reached, so PayFast retries |
+| POST | `/api/payments/orders/{id}/release` | — | The shopper cancelled on the gateway's page: cancels the order if it's still awaiting payment, returning its stock → `204` (a no-op for paid or test orders, or one already released). `409` only if its stock stayed busy through every retry; the unpaid-order job releases it later anyway |
+| GET | `/api/store-payments` | Owner | `{connected, connections, gateways}`. `connections`: `[{provider, displayName, settings, secretsSet, usesTestMerchant, updatedAt}]`, only non-secret settings (PayFast's `merchantId`, Yoco's `keyEnding`), never keys, passphrases or webhook secrets. `gateways`: every gateway the store can connect, with its form `fields` (`name, label, secret, required, help`). `usesTestMerchant` flags a store still on PayFast's shared test merchant (`10000100`), which no longer works |
+| PUT | `/api/store-payments/{provider}` | Owner | Connect or reconnect one gateway; the body is its fields as a flat object. PayFast: `{merchantId, merchantKey, passphrase?}` (refuses `10000100`). Yoco: `{secretKey}` (`sk_test_…`; registers a webhook at Yoco, which also tests the key). Secrets are stored encrypted. `400` with a message for the owner when values are wrong or the gateway refuses them (the old connection stays); `404` for an unknown gateway |
+| DELETE | `/api/store-payments/{provider}` | Owner | Disconnect one gateway (deletes Yoco's webhook) → `204`. With none left, orders become test orders again |
+| POST | `/api/payment-notifications/payfast` | — (no `X-Store`) | PayFast's ITN, form-encoded. The store comes from the order it names. It's verified with that store's credentials (signature, merchant, PayFast's `/eng/query/validate`, amount = order total) before the order is marked `Paid` |
+| POST | `/api/payment-notifications/yoco` | — (no `X-Store`) | Yoco's webhook, JSON, signed the Standard Webhooks way (`webhook-id`, `webhook-timestamp` within 3 minutes, `webhook-signature`). The order is found by Yoco's checkout id (`payload.metadata.checkoutId`) and verified with that store's webhook secret; `payment.succeeded` with the order's amount marks it `Paid`; other events change nothing. Events for checkouts that aren't ours are ignored |
+
+For both notification routes: `200` once handled, including rejected notifications (logged), and a notification can
+only pay an order placed through that same gateway; `500` if the database (or PayFast's validate call) can't be
+reached, so the gateway retries. If a gateway can't start a payment, `POST /api/orders` answers `503` with a message
+and the order is released at once (stock back).
 
 Orders never paid are cancelled (stock returned) after `Payments:UnpaidOrderMinutes` (default 60). Order DTOs carry
 `paymentStatus` (`NotRequired`/`AwaitingPayment`/`Paid`) and `paidAt`, separate from the fulfilment `status`.

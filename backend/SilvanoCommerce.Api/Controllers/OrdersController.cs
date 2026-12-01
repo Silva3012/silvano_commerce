@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SilvanoCommerce.Application.Inventories;
 using SilvanoCommerce.Application.Orders;
+using SilvanoCommerce.Application.Payments;
 using SilvanoCommerce.Api.Auth;
 
 namespace SilvanoCommerce.Api.Controllers
@@ -26,6 +27,11 @@ namespace SilvanoCommerce.Api.Controllers
             catch (ValidationException ex)
             {
                 return BadRequest(ex.Message);
+            }
+            catch (PaymentUnavailableException ex)
+            {
+                // The gateway couldn't start the payment; the order was released, so the shopper can simply try again.
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, ex.Message);
             }
         }
 

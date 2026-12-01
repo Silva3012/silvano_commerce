@@ -42,7 +42,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
             var request = Assert.Single(_kit.Gateway.Checkouts);
             Assert.Equal(order.Id, request.OrderId);
             Assert.Equal(1798m, request.Amount);
-            Assert.Equal(PaymentTestKit.SandboxAccount, request.Credentials);
+            PaymentTestKit.AssertCredentials(PaymentTestKit.SandboxAccount, request.Credentials);
             Assert.Equal($"https://shop.test/s/crumb-and-co/checkout/complete?order={order.Id}", request.Urls.ReturnUrl);
             Assert.Equal($"https://shop.test/s/crumb-and-co/checkout/cancelled?order={order.Id}", request.Urls.CancelUrl);
             Assert.Equal("https://api.test/api/payment-notifications/payfast", request.Urls.NotifyUrl);
@@ -61,9 +61,9 @@ namespace SilvanoCommerce.Application.Tests.Payments
             Assert.Equal(NotificationOutcome.Paid, outcome);
             var saved = await _kit.Db.Orders.AsNoTracking().SingleAsync(o => o.Id == order.Id);
             Assert.Equal(PaymentStatus.Paid, saved.PaymentStatus);
-            Assert.Equal("pf-123", saved.PaymentReference);
+            Assert.Equal("payfast-123", saved.PaymentReference);
             Assert.NotNull(saved.PaidAt);
-            Assert.Equal(PaymentTestKit.SandboxAccount, Assert.Single(_kit.Gateway.VerifiedWith));
+            PaymentTestKit.AssertCredentials(PaymentTestKit.SandboxAccount, Assert.Single(_kit.Gateway.VerifiedWith));
             var confirmation = Assert.Single(_kit.Outbox.Queued, m => m.To == "thandi@example.com");
             Assert.Contains("Paid with PayFast", confirmation.TextBody);
             Assert.Contains("sandbox test payment", confirmation.TextBody);
@@ -125,7 +125,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
         {
             var variant = await StoreWithPayFastAsync();
             var order = await _kit.PlaceOrderAsync(variant);
-            await _kit.Settings().DisconnectAsync();
+            await _kit.Connections().DisconnectAsync("PayFast");
 
             var outcome = await _kit.Payments().HandleNotificationAsync("payfast", PaymentTestKit.Notification(order.Id, 1798m));
 
@@ -165,7 +165,7 @@ namespace SilvanoCommerce.Application.Tests.Payments
             var variant = await StoreWithPayFastAsync(stock: 5);
             var paid = await _kit.PlaceOrderAsync(variant, quantity: 1);
             await _kit.Payments().HandleNotificationAsync("payfast", PaymentTestKit.Notification(paid.Id, 899m));
-            await _kit.Settings().DisconnectAsync();
+            await _kit.Connections().DisconnectAsync("PayFast");
             var testOrder = await _kit.PlaceOrderAsync(variant, quantity: 1);
 
             Assert.False(await _kit.Payments().ReleaseUnpaidAsync(paid.Id));

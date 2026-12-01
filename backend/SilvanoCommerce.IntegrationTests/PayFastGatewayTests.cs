@@ -14,7 +14,14 @@ namespace SilvanoCommerce.IntegrationTests
     {
         private const string OrderId = "7508544f-9b0d-4358-ba12-6edeb2a52ece";
         // PayFast's published sample sandbox credentials, kept here only as fixed signing data for these checks.
-        private static readonly GatewayCredentials TestMerchant = new("10000100", "46f0cd694581a", "jt7NOE43FZPn");
+        private static readonly GatewayCredentials TestMerchant = Credentials("10000100", "46f0cd694581a", "jt7NOE43FZPn");
+
+        private static GatewayCredentials Credentials(string merchantId, string merchantKey, string? passphrase)
+        {
+            var values = new Dictionary<string, string> { ["merchantId"] = merchantId, ["merchantKey"] = merchantKey };
+            if (passphrase is not null) values["passphrase"] = passphrase;
+            return new GatewayCredentials(values);
+        }
 
         // An ITN as PayFast posts it (form-encoded, fields in PayFast's order), signed with the test merchant's passphrase.
         private const string SignedItnBody =
@@ -119,7 +126,7 @@ namespace SilvanoCommerce.IntegrationTests
         {
             var (gateway, _) = Gateway();
 
-            var result = await gateway.VerifyAsync(PayFastGateway.ParseForm(SignedItnBody), TestMerchant with { Passphrase = "something-else" });
+            var result = await gateway.VerifyAsync(PayFastGateway.ParseForm(SignedItnBody), Credentials("10000100", "46f0cd694581a", "something-else"));
 
             Assert.False(result.Verified);
         }
@@ -129,7 +136,7 @@ namespace SilvanoCommerce.IntegrationTests
         {
             var (gateway, _) = Gateway();
 
-            var result = await gateway.VerifyAsync(PayFastGateway.ParseForm(SignedItnBody), TestMerchant with { MerchantId = "10099999" });
+            var result = await gateway.VerifyAsync(PayFastGateway.ParseForm(SignedItnBody), Credentials("10099999", "46f0cd694581a", "jt7NOE43FZPn"));
 
             Assert.False(result.Verified);
         }
@@ -142,6 +149,69 @@ namespace SilvanoCommerce.IntegrationTests
             var result = await gateway.VerifyAsync(PayFastGateway.ParseForm(SignedItnBody), TestMerchant);
 
             Assert.False(result.Verified);
+        }
+
+        [Fact]
+        public async Task Connecting_TidiesTheValues_AndSplitsSettingsFromSecrets()
+        {
+            var (gateway, payFast) = Gateway();
+
+            var connection = await gateway.ConnectAsync(
+                new Dictionary<string, string?> { ["merchantId"] = " 10012345 ", ["merchantKey"] = "abc123key", ["passphrase"] = " my secret phrase " },
+                "https://api.test/api/payment-notifications/payfast");
+
+            Assert.Equal("10012345", connection.Settings["merchantId"]);
+            Assert.Equal("abc123key", connection.Secrets["merchantKey"]);
+            Assert.Equal("my secret phrase", connection.Secrets["passphrase"]);
+            Assert.Null(connection.WebhookId);
+            Assert.Empty(payFast.Requests); // PayFast takes the notify URL on each checkout: nothing to set up.
+        }
+
+        [Fact]
+        public async Task Connecting_WithoutAPassphrase_StoresNone()
+        {
+            var (gateway, _) = Gateway();
+
+            var connection = await gateway.ConnectAsync(
+                new Dictionary<string, string?> { ["merchantId"] = "10012345", ["merchantKey"] = "abc123key", ["passphrase"] = "  " }, "https://api.test/n");
+
+            Assert.False(connection.Secrets.ContainsKey("passphrase"));
+        }
+
+        [Theory]
+        [InlineData("", "abc123key")]
+        [InlineData("1001-2345", "abc123key")]
+        [InlineData("10012345", "")]
+        [InlineData("10012345", "abc 123")]
+        public async Task Connecting_RejectsMalformedCredentials(string merchantId, string merchantKey)
+        {
+            var (gateway, _) = Gateway();
+
+            await Assert.ThrowsAsync<System.ComponentModel.DataAnnotations.ValidationException>(() => gateway.ConnectAsync(
+                new Dictionary<string, string?> { ["merchantId"] = merchantId, ["merchantKey"] = merchantKey }, "https://api.test/n"));
+        }
+
+        [Fact]
+        public async Task PayFastsSharedTestMerchant_IsRefused_SinceItNoLongerWorks()
+        {
+            var (gateway, _) = Gateway();
+
+            var ex = await Assert.ThrowsAsync<System.ComponentModel.DataAnnotations.ValidationException>(() => gateway.ConnectAsync(
+                new Dictionary<string, string?> { ["merchantId"] = "10000100", ["merchantKey"] = "46f0cd694581a", ["passphrase"] = "jt7NOE43FZPn" },
+                "https://api.test/n"));
+
+            Assert.Contains("your own free sandbox account", ex.Message);
+        }
+
+        [Fact]
+        public void Identify_ReadsOurOrderId_FromTheRawItn()
+        {
+            var (gateway, _) = Gateway();
+
+            var subject = gateway.Identify(new GatewayNotification(SignedItnBody, new Dictionary<string, string>()));
+
+            Assert.Equal(Guid.Parse(OrderId), subject!.OrderId);
+            Assert.Null(subject.CheckoutId);
         }
     }
 }

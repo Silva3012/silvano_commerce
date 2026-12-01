@@ -26,5 +26,7 @@ public record OrderDto(
     string? StatusKey = null,
     // The phone given with this order (+27…), and where the shopper came from (Web, WhatsApp, Instagram, TikTok, Other).
     string? CustomerPhone = null,
-    string Channel = nameof(Domain.Entities.SalesChannel.Web)
+    string Channel = nameof(Domain.Entities.SalesChannel.Web),
+    // The gateway the order is (to be) paid through, e.g. "PayFast" or "Yoco"; null for test orders.
+    string? PaymentProvider = null
 );

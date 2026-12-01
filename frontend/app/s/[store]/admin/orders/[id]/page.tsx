@@ -43,7 +43,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Pag
       )}
       <p className="flex items-center gap-2 text-sm mb-6">
         <span className="text-gray-500">Payment</span>
-        <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} />
+        <PaymentBadge paymentStatus={order.paymentStatus} status={order.status} provider={order.paymentProvider} />
         {order.paidAt && <span className="text-gray-500">{new Date(order.paidAt).toLocaleString()}</span>}
       </p>
 

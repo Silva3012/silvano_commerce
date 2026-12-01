@@ -30,8 +30,8 @@ public record OrderPaymentDto(Guid OrderId, string PaymentStatus, string Status)
 public class PaymentService(
     IAppDbContext db,
     ITenantContext tenant,
-    PaymentSettingsService settings,
-    IPaymentGateway gateway,
+    PaymentConnectionService connections,
+    PaymentGatewayRegistry gateways,
     OrderService orders,
     TimeProvider clock,
     ILogger<PaymentService> logger,
@@ -40,57 +40,61 @@ public class PaymentService(
     /// <summary>
     /// Handles a gateway notification. Runs outside any store (the gateway knows nothing of X-Store): the store is
     /// found from the order the notification names, then set as current, and the notification is verified with that
-    /// store's own credentials.
+    /// store's own credentials for that gateway. A notification from one gateway can never pay an order placed
+    /// through another.
     /// </summary>
     public async Task<NotificationOutcome> HandleNotificationAsync(
         string provider,
-        IReadOnlyList<KeyValuePair<string, string>> notification,
+        GatewayNotification notification,
         CancellationToken cancellationToken = default)
     {
-        if (!string.Equals(provider, gateway.Provider, StringComparison.OrdinalIgnoreCase))
+        if (gateways.Find(provider) is not { } gateway)
         {
             return Reject(null, $"unsupported provider '{provider}'");
         }
 
-        var orderId = gateway.ReadOrderId(notification);
-        if (orderId is null)
+        var subject = gateway.Identify(notification);
+        if (subject is null || (subject.OrderId is null && string.IsNullOrEmpty(subject.CheckoutId)))
         {
-            return Reject(null, "no order id");
+            return Reject(null, "no order or checkout id");
         }
 
-        // The only cross-store read: just the order's store, to know whose credentials to verify with.
-        var storeId = await db.Orders.IgnoreQueryFilters()
-            .Where(o => o.Id == orderId)
-            .Select(o => (Guid?)o.StoreId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (storeId is null)
+        // The only cross-store read: just the order's id and store, to know whose credentials to verify with.
+        var match = await db.Orders.IgnoreQueryFilters()
+            .Where(o => subject.OrderId != null ? o.Id == subject.OrderId : o.PaymentCheckoutId == subject.CheckoutId)
+            .Where(o => o.PaymentProvider == gateway.Provider)
+            .Select(o => new { o.Id, o.StoreId })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (match is null)
         {
-            return Reject(orderId, "unknown order");
+            // Includes the gateway's events for payments that aren't ours (a Yoco webhook gets the whole account's).
+            return Reject(subject.OrderId, $"no {gateway.Provider} order for {subject.CheckoutId ?? subject.OrderId?.ToString()}");
         }
-        tenant.SetStore(storeId.Value);
+        var orderId = match.Id;
+        tenant.SetStore(match.StoreId);
 
-        var credentials = await settings.GetCredentialsAsync(cancellationToken);
+        var credentials = await connections.GetCredentialsAsync(gateway.Provider, cancellationToken);
         if (credentials is null)
         {
-            return Reject(orderId, "the store has no payment gateway connected");
+            return Reject(orderId, $"the store has no {gateway.Provider} account connected");
         }
 
         var verified = await gateway.VerifyAsync(notification, credentials, cancellationToken);
-        if (!verified.Verified || verified.OrderId != orderId)
+        if (!verified.Verified || (verified.OrderId is not null && verified.OrderId != orderId))
         {
             return Reject(orderId, verified.RejectionReason ?? "not verified");
-        }
-
-        var order = await db.Orders.SingleAsync(o => o.Id == orderId, cancellationToken);
-        if (verified.Amount is null || Math.Abs(verified.Amount.Value - order.TotalAmount) > 0.01m)
-        {
-            return Reject(orderId, $"amount {verified.Amount} doesn't match the order total {order.TotalAmount}");
         }
 
         if (!verified.Completed)
         {
             logger.LogInformation("Payment for order {OrderId} did not complete", orderId);
             return NotificationOutcome.NotCompleted;
+        }
+
+        var order = await db.Orders.SingleAsync(o => o.Id == orderId, cancellationToken);
+        if (verified.Amount is null || Math.Abs(verified.Amount.Value - order.TotalAmount) > 0.01m)
+        {
+            return Reject(orderId, $"amount {verified.Amount} doesn't match the order total {order.TotalAmount}");
         }
 
         if (order.PaymentStatus == PaymentStatus.Paid)

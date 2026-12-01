@@ -32,7 +32,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: "Take a test payment",
-    body: "Sign up for a free PayFast sandbox account at sandbox.payfast.co.za, set a Salt Passphrase under its Settings, then enter its merchant ID, key and passphrase in Admin → Payments. Check out again: you'll pay on PayFast's sandbox page, and the order shows as paid once PayFast confirms. Cancel on PayFast once too, and see the stock come back.",
+    body: "In Admin → Payments, connect your own test account with PayFast (a free sandbox account at sandbox.payfast.co.za, with a Salt Passphrase set under its Settings) or Yoco (your test secret key, starting sk_test_), or both. Check out again: with both connected you choose how to pay, you pay on that gateway's test page, and the order shows as paid once the gateway confirms. Cancel on the payment page once too, and see the stock come back.",
   },
   {
     title: "Run the store",
@@ -57,7 +57,7 @@ const REPORT: string[] = [
 ];
 
 const GOOD_TO_KNOW: string[] = [
-  "Nothing is real money: payments only run in PayFast's sandbox, and stores without payments set up take test orders.",
+  "Nothing is real money: payments only run in test mode (PayFast's sandbox, Yoco's test keys), and stores without payments set up take test orders.",
   "Shoppers choose collection or delivery, but you arrange delivery yourself: there are no delivery fees or couriers in the platform yet.",
   "Emails come from a DoNotReply address and can land in spam.",
   "After a quiet spell the site can take a few seconds to wake up. If a page is slow the first time, give it a moment.",

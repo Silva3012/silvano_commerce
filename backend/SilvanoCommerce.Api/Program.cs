@@ -131,7 +131,7 @@ switch (builder.Configuration[$"{EmailOptions.SectionName}:Provider"])
         builder.Services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
         break;
 }
-// Payments (beta: PayFast sandbox only, ADR-016). Each store connects its own PayFast account; the platform never
+// Payments (beta: sandbox/test keys only, ADR-016, ADR-020). Each store connects its own gateway accounts; the platform never
 // holds money. Gateway credentials are encrypted with Data Protection, whose keys live in the database so every
 // replica and restart can decrypt them.
 builder.Services.AddDataProtection()
@@ -144,8 +144,15 @@ if (builder.Configuration[$"{PayFastOptions.SectionName}:BaseUrl"] is { } payFas
 {
     throw new InvalidOperationException("During the beta, payments only run in PayFast's sandbox (Payments:PayFast:BaseUrl).");
 }
-builder.Services.AddHttpClient<IPaymentGateway, PayFastGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
-// PayFast posts its payment confirmations here, so a wrong value means orders are never marked paid.
+// Every gateway adapter, in the order the admin page lists them (ADR-020). Typed HttpClients, each also registered as
+// an IPaymentGateway for the registry. Yoco accepts only test keys during the beta (YocoGateway refuses sk_live_).
+builder.Services.Configure<YocoOptions>(builder.Configuration.GetSection(YocoOptions.SectionName));
+builder.Services.AddHttpClient<PayFastGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient<YocoGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<PayFastGateway>());
+builder.Services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<YocoGateway>());
+builder.Services.AddScoped<PaymentGatewayRegistry>();
+// Gateways post their payment confirmations here, so a wrong value means orders are never marked paid.
 var publicApiUrl = builder.Configuration[$"{PublicApiOptions.SectionName}:PublicBaseUrl"];
 if (!Uri.TryCreate(publicApiUrl, UriKind.Absolute, out _))
 {
@@ -166,7 +173,7 @@ builder.Services.AddScoped<MarketingDispatchService>();
 builder.Services.AddScoped<UnsubscribeService>();
 builder.Services.AddSingleton<MarketingEmailWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MarketingEmailWorker>());
-builder.Services.AddScoped<PaymentSettingsService>();
+builder.Services.AddScoped<PaymentConnectionService>();
 builder.Services.AddScoped<PaymentCheckoutService>();
 builder.Services.AddScoped<PaymentService>();
 // Registered as itself too, so tests can resolve it and run one pass directly.

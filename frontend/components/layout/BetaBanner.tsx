@@ -18,7 +18,7 @@ export async function BetaBanner() {
       <p className="max-w-6xl mx-auto px-6 md:px-12 py-2 text-center">
         <strong className="font-semibold">Beta</strong>
         <span aria-hidden="true"> · </span>
-        This is a test version of Silvano Commerce. Payments run in PayFast&apos;s sandbox: no real money moves.{" "}
+        This is a test version of Silvano Commerce. Payments run in test mode only: no real money moves.{" "}
         <span className="whitespace-nowrap">
           <Link href={TESTER_GUIDE_PATH} className="font-semibold underline underline-offset-2">
             Tester guide

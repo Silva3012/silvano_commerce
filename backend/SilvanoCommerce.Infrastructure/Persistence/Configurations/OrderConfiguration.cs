@@ -14,6 +14,9 @@ namespace SilvanoCommerce.Infrastructure.Persistence.Configurations
             builder.Property(o => o.PaymentStatus).HasConversion<string>().HasMaxLength(20);
             builder.Property(o => o.PaymentProvider).HasMaxLength(30);
             builder.Property(o => o.PaymentReference).HasMaxLength(100);
+            builder.Property(o => o.PaymentCheckoutId).HasMaxLength(100);
+            // Gateways that confirm by their own checkout id (Yoco) are matched to the order through this.
+            builder.HasIndex(o => o.PaymentCheckoutId);
 
             builder.Property(o => o.FulfilmentMethod).HasConversion<string>().HasMaxLength(20);
             builder.Property(o => o.FulfilmentNote).HasMaxLength(FulfilmentRules.MaxNoteLength);

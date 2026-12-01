@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using SilvanoCommerce.Application.Payments;
 
@@ -32,19 +34,61 @@ public class PayFastOptions
 /// PayFast's source-IP check isn't done: behind Azure Container Apps' ingress the source address isn't reliable, and the
 /// signature plus the server-side validate call already prove the ITN came from PayFast for this merchant (ADR-016).
 /// </summary>
-public class PayFastGateway(HttpClient http, IOptions<PayFastOptions> options) : IPaymentGateway
+public partial class PayFastGateway(HttpClient http, IOptions<PayFastOptions> options) : IPaymentGateway
 {
-    public string Provider => PaymentSettingsService.PayFast;
+    public string Provider => PaymentProviders.PayFast;
+
+    public string DisplayName => "PayFast";
+
+    public IReadOnlyList<CredentialField> CredentialFields { get; } =
+    [
+        new("merchantId", "Merchant ID", Secret: false, Required: true, "The number on your PayFast dashboard."),
+        new("merchantKey", "Merchant key", Secret: true, Required: true, "Next to the merchant ID on your dashboard."),
+        new("passphrase", "Salt passphrase", Secret: true, Required: false,
+            "The one you set under Settings → Developer Settings. Leave empty if you haven't set one."),
+    ];
 
     private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');
+
+    public Task<GatewayConnection> ConnectAsync(
+        IReadOnlyDictionary<string, string?> values, string notifyUrl, CancellationToken cancellationToken = default)
+    {
+        var merchantId = values.GetValueOrDefault("merchantId")?.Trim() ?? "";
+        var merchantKey = values.GetValueOrDefault("merchantKey")?.Trim() ?? "";
+        var passphrase = values.GetValueOrDefault("passphrase") is { } p && !string.IsNullOrWhiteSpace(p) ? p.Trim() : null;
+
+        if (!MerchantIdPattern().IsMatch(merchantId))
+            throw new ValidationException("Merchant ID must be the number shown in your PayFast account (digits only).");
+        if (merchantId == PaymentProviders.PayFastSharedTestMerchantId)
+            throw new ValidationException(
+                "That's PayFast's shared test account, which PayFast no longer accepts payments for. Create your own free sandbox account at sandbox.payfast.co.za and use its details.");
+        if (!MerchantKeyPattern().IsMatch(merchantKey))
+            throw new ValidationException("Merchant key must be the letters and digits shown in your PayFast account.");
+        if (passphrase is not null && passphrase.Length > 100)
+            throw new ValidationException("Passphrase must be 100 characters or fewer.");
+
+        // PayFast takes the notify URL on each checkout, so there's nothing to set up at PayFast.
+        var secrets = new Dictionary<string, string> { ["merchantKey"] = merchantKey };
+        if (passphrase is not null)
+        {
+            secrets["passphrase"] = passphrase;
+        }
+        return Task.FromResult(new GatewayConnection(new Dictionary<string, string> { ["merchantId"] = merchantId }, secrets));
+    }
+
+    public Task DisconnectAsync(GatewayCredentials credentials, string? webhookId, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    public Task<PaymentCheckout> CreateCheckoutAsync(PaymentRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult(CreateCheckout(request));
 
     public PaymentCheckout CreateCheckout(PaymentRequest request)
     {
         var (firstName, lastName) = SplitName(request.BuyerName);
         var candidates = new (string Name, string? Value)[]
         {
-            ("merchant_id", request.Credentials.MerchantId),
-            ("merchant_key", request.Credentials.MerchantKey),
+            ("merchant_id", request.Credentials.Require("merchantId")),
+            ("merchant_key", request.Credentials.Require("merchantKey")),
             ("return_url", request.Urls.ReturnUrl),
             ("cancel_url", request.Urls.CancelUrl),
             ("notify_url", request.Urls.NotifyUrl),
@@ -61,14 +105,22 @@ public class PayFastGateway(HttpClient http, IOptions<PayFastOptions> options) :
             .Select(f => new PaymentField(f.Name, f.Value!.Trim()))
             .ToList();
 
-        var signature = Md5(WithPassphrase(Join(fields.Select(f => (f.Name, f.Value))), request.Credentials.Passphrase?.Trim()));
+        var signature = Md5(WithPassphrase(Join(fields.Select(f => (f.Name, f.Value))), request.Credentials.Get("passphrase")?.Trim()));
         fields.Add(new PaymentField("signature", signature));
 
         return new PaymentCheckout(Provider, $"{BaseUrl}/eng/process", fields);
     }
 
-    public Guid? ReadOrderId(IReadOnlyList<KeyValuePair<string, string>> notification) =>
+    public NotificationSubject? Identify(GatewayNotification notification) =>
+        ReadOrderId(ParseForm(notification.Body)) is { } id ? new NotificationSubject(id, null) : null;
+
+    public static Guid? ReadOrderId(IReadOnlyList<KeyValuePair<string, string>> notification) =>
         Guid.TryParse(Value(notification, "m_payment_id"), out var id) ? id : null;
+
+    public Task<PaymentNotification> VerifyAsync(
+        GatewayNotification notification, GatewayCredentials credentials, CancellationToken cancellationToken = default) =>
+        // Parsed from the raw body, keeping the fields in the order PayFast sent them: the signature covers that order.
+        VerifyAsync(ParseForm(notification.Body), credentials, cancellationToken);
 
     public async Task<PaymentNotification> VerifyAsync(
         IReadOnlyList<KeyValuePair<string, string>> notification,
@@ -83,13 +135,13 @@ public class PayFastGateway(HttpClient http, IOptions<PayFastOptions> options) :
 
         var signed = notification.TakeWhile(p => p.Key != "signature").Select(p => (p.Key, p.Value)).ToList();
         var paramString = Join(signed);
-        var expected = Md5(WithPassphrase(paramString, credentials.Passphrase));
+        var expected = Md5(WithPassphrase(paramString, credentials.Get("passphrase")));
         if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(received.ToLowerInvariant())))
         {
             return PaymentNotification.Rejected("signature doesn't match");
         }
 
-        if (Value(notification, "merchant_id") != credentials.MerchantId)
+        if (Value(notification, "merchant_id") != credentials.Get("merchantId"))
         {
             return PaymentNotification.Rejected("merchant doesn't match the store's PayFast account");
         }
@@ -165,4 +217,10 @@ public class PayFastGateway(HttpClient http, IOptions<PayFastOptions> options) :
     }
 
     private static string Limit(string value, int max) => value.Length <= max ? value : value[..max];
+
+    [GeneratedRegex("^[0-9]{1,20}$")]
+    private static partial Regex MerchantIdPattern();
+
+    [GeneratedRegex("^[A-Za-z0-9]{1,50}$")]
+    private static partial Regex MerchantKeyPattern();
 }

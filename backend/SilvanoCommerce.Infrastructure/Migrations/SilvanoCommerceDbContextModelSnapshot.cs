@@ -376,6 +376,10 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PaymentCheckoutId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("PaymentProvider")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
@@ -418,6 +422,8 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("PaymentCheckoutId");
 
                     b.HasIndex("StoreId");
 
@@ -590,30 +596,27 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.ToTable("Stores");
                 });
 
-            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePaymentSettings", b =>
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePaymentConnection", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("MerchantId")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<string>("ProtectedMerchantKey")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<string>("ProtectedPassphrase")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Secrets")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Settings")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
 
                     b.Property<Guid>("StoreId")
                         .HasColumnType("uuid");
@@ -621,12 +624,16 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("WebhookId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("StoreId")
+                    b.HasIndex("StoreId", "Provider")
                         .IsUnique();
 
-                    b.ToTable("StorePaymentSettings");
+                    b.ToTable("StorePaymentConnections");
                 });
 
             modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePolicy", b =>
@@ -1057,7 +1064,7 @@ namespace SilvanoCommerce.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePaymentSettings", b =>
+            modelBuilder.Entity("SilvanoCommerce.Domain.Entities.StorePaymentConnection", b =>
                 {
                     b.HasOne("SilvanoCommerce.Domain.Entities.Store", null)
                         .WithMany()

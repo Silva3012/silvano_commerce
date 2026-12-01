@@ -54,7 +54,7 @@ namespace SilvanoCommerce.IntegrationTests
         private WebApplicationFactory<Program> App() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
-                services.AddHttpClient<IPaymentGateway, PayFastGateway>().ConfigurePrimaryHttpMessageHandler(() => _payFast);
+                services.AddHttpClient<PayFastGateway>().ConfigurePrimaryHttpMessageHandler(() => _payFast);
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(_emails);
             }));
@@ -115,11 +115,11 @@ namespace SilvanoCommerce.IntegrationTests
         }
 
         /// <summary>A store's own PayFast sandbox account, as the owner enters it on the payments page.</summary>
-        private static readonly GatewayCredentials SandboxAccount = new("10012345", "a1b2c3d4e5f6g", "test-passphrase");
+        private static readonly (string MerchantId, string MerchantKey, string Passphrase) SandboxAccount = ("10012345", "a1b2c3d4e5f6g", "test-passphrase");
 
         private static Task<HttpResponseMessage> ConnectPayFastAsync(HttpClient owner) =>
             owner.PutAsJsonAsync("/api/store-payments/payfast",
-                new SavePayFastSettingsRequest(SandboxAccount.MerchantId, SandboxAccount.MerchantKey, SandboxAccount.Passphrase));
+                new { merchantId = SandboxAccount.MerchantId, merchantKey = SandboxAccount.MerchantKey, passphrase = SandboxAccount.Passphrase });
 
         private async Task<OrderDto> PlacePaidStoreOrderAsync(WebApplicationFactory<Program> app, string shopperEmail, int quantity = 1)
         {
@@ -146,7 +146,7 @@ namespace SilvanoCommerce.IntegrationTests
                 new("merchant_id", SandboxAccount.MerchantId),
             };
             var paramString = string.Join("&", fields.Select(f => $"{f.Key}={PayFastGateway.UrlEncode(f.Value)}"))
-                + $"&passphrase={PayFastGateway.UrlEncode(passphrase ?? SandboxAccount.Passphrase!)}";
+                + $"&passphrase={PayFastGateway.UrlEncode(passphrase ?? SandboxAccount.Passphrase)}";
             fields.Add(new("signature", Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(paramString)))));
             return new FormUrlEncodedContent(fields);
         }
@@ -258,9 +258,10 @@ namespace SilvanoCommerce.IntegrationTests
             await ConnectPayFastAsync(owner);
 
             await using var db = Db(storeId);
-            var row = await db.StorePaymentSettings.SingleAsync();
-            Assert.DoesNotContain(SandboxAccount.MerchantKey, row.ProtectedMerchantKey);
-            Assert.DoesNotContain(SandboxAccount.Passphrase!, row.ProtectedPassphrase);
+            var row = await db.StorePaymentConnections.SingleAsync(c => c.Provider == "PayFast");
+            Assert.DoesNotContain(SandboxAccount.MerchantKey, row.Secrets);
+            Assert.Contains(SandboxAccount.MerchantId, row.Settings);
+            Assert.DoesNotContain(SandboxAccount.Passphrase, row.Secrets);
             Assert.True(await db.DataProtectionKeys.AnyAsync());
         }
     }
