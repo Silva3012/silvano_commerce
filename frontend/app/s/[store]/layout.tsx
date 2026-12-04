@@ -3,6 +3,7 @@ import { ChannelTracker } from "@/features/channel/ChannelTracker";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
+import { BetaBanner } from "@/components/layout/BetaBanner";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { CartProvider } from "@/features/cart/CartContext";
 import { CustomerProvider } from "@/features/account/CustomerContext";
@@ -33,6 +34,7 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/s/
         <Suspense fallback={null}>
           <ChannelTracker store={store} />
         </Suspense>
+        <BetaBanner compact />
         <Header store={store} customer={customer} />
         {children}
         <StoreFooter store={store} />

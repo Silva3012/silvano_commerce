@@ -74,11 +74,10 @@ export function CartProvider({ store, children }: { store: string; children: Rea
     setItems((current) => current.filter((i) => i.productVariantId !== productVariantId));
   }
 
-  function updateQuantity(productVariantId: string, quantity: number) {
-    if (quantity <= 0) {
-      removeItem(productVariantId);
-      return;
-    }
+  // Never removes a line: a quantity below 1 (or not a number, e.g. from a cleared box) becomes 1. Removing is
+  // always the shopper's explicit "Remove".
+  function updateQuantity(productVariantId: string, requested: number) {
+    const quantity = Number.isFinite(requested) ? Math.max(1, Math.floor(requested)) : 1;
     setItems((current) =>
       current.map((i) => (i.productVariantId === productVariantId ? { ...i, quantity } : i))
     );

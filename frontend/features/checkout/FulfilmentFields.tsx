@@ -16,7 +16,7 @@ export function defaultMethod(offers: StoreFulfilment): FulfilmentMethod {
   return offers.offersCollection ? "Collection" : "Delivery";
 }
 
-const input = "w-full border border-border rounded-lg px-3 py-2 text-sm bg-white";
+const input = "w-full border border-border rounded-lg px-3 py-2.5 text-base bg-white sm:py-2 sm:text-sm";
 
 /**
  * "How would you like to get your order?": collect or deliver (only the ways the store offers; one way is shown as
@@ -50,7 +50,7 @@ export function FulfilmentFields({
           {(["Collection", "Delivery"] as const).map((method) => (
             <label
               key={method}
-              className={`flex items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer ${
+              className={`flex min-h-11 items-center gap-2 border rounded-lg px-3 py-2 text-sm cursor-pointer ${
                 value.method === method ? "border-ink" : "border-border"
               }`}
             >

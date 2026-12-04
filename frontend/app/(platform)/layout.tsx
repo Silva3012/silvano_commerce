@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { PlatformFooter } from "@/components/layout/PlatformFooter";
+import { BetaBanner } from "@/components/layout/BetaBanner";
 
 /** The platform's own pages (landing, signup) - not any one store's, so no store header or cart. */
 export default function PlatformLayout({ children }: LayoutProps<"/">) {
   return (
     <>
+      <BetaBanner />
       <header className="bg-surface border-b border-border">
         <div className="max-w-6xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between gap-6">
           <Link href="/" className="flex flex-col leading-none text-ink">

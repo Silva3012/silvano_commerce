@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 // by character set, so pages load only the subsets they use.
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/fraunces/wght.css";
-import { BetaBanner } from "@/components/layout/BetaBanner";
 import "./globals.css";
 
 // Each store sets its own title and description in app/s/[store]/layout.tsx.
@@ -19,7 +18,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
-        <BetaBanner />
         {children}
       </body>
     </html>

@@ -20,7 +20,7 @@ export function PaymentChoice({
       {methods.map((method) => (
         <label
           key={method.provider}
-          className="flex items-center gap-3 border border-border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-ink"
+          className="flex min-h-11 items-center gap-3 border border-border rounded-lg px-3 py-2 text-sm cursor-pointer has-[:checked]:border-ink"
         >
           <input
             type="radio"

@@ -14,9 +14,23 @@ test("cart behaviour: add an item, see it on /cart, remove it, see the empty sta
   await expect(page).toHaveURL(/\/cart$/);
 
   await expect(page.getByText("Straight Bundle", { exact: false })).toBeVisible();
-  await expect(page.getByRole("spinbutton")).toHaveValue("1");
+  const quantity = page.getByRole("spinbutton", { name: /Quantity of Straight Bundle/ });
+  await expect(quantity).toHaveValue("1");
 
-  await page.getByRole("button", { name: "Remove" }).click();
+  // Clearing the box to type a new number must never remove the line (it used to: "" became 0, which removed it).
+  await quantity.fill("");
+  await expect(quantity).toBeVisible();
+  await quantity.fill("3");
+  await quantity.blur();
+  await expect(quantity).toHaveValue("3");
+  // An empty box puts the last quantity back; − and + step from it.
+  await quantity.fill("");
+  await quantity.blur();
+  await expect(quantity).toHaveValue("3");
+  await page.getByRole("button", { name: /Decrease quantity of Straight Bundle/ }).click();
+  await expect(quantity).toHaveValue("2");
+
+  await page.getByRole("button", { name: /Remove Straight Bundle/ }).click();
 
   await expect(page.getByText("Your cart is empty.")).toBeVisible();
 });
