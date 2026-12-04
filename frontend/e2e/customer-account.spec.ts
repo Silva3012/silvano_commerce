@@ -25,7 +25,7 @@ test("customer account: a guest order shows up after creating an account with th
   await page.getByLabel("Phone", { exact: true }).fill("082 123 4567");
   await page.getByRole("button", { name: "Place test order" }).click();
   await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
-  const orderId = (await page.getByText(/^Order [0-9a-f-]{36}/).innerText()).match(/[0-9a-f-]{36}/)![0];
+  const orderId = (await page.getByText(/^Order reference [0-9a-f-]{36}/).innerText()).match(/[0-9a-f-]{36}/)![0];
 
   // The order confirmation email arrives (sent in the background, after the order is placed).
   await expect.poll(() => subjectsTo(email)).toContainEqual(expect.stringContaining(`order ${orderId.slice(0, 8)}`));

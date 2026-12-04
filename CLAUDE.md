@@ -1231,6 +1231,28 @@ pre-tester gaps are done in code):
   connection `--no-cache` re-downloads base images (a 197 MB layer at ~76 KB/s); a plain `docker compose build`
   reuses them and still rebuilds changed layers; check image ages and that a new endpoint answers.
 
+**Cart and checkout hardening + layout** (branch `feat/harden-cart-checkout`; from an `/impeccable critique` of the cart,
+score 21/40; snapshot in `.impeccable/critique/`):
+- Quantity: `features/cart/QuantityStepper.tsx` (− / number / +, 44px, labelled per product). Typing is a draft saved
+  on blur/Enter; an empty or invalid box reverts. `CartContext.updateQuantity` clamps to at least 1 and never removes a
+  line (clearing the box used to delete it: `Number("")` → 0 → remove). Only "Remove" removes.
+- Checkout options: store settings and payment methods load together; until both arrive the form shows "Loading
+  delivery and payment options..." and no order button, and a failure shows "Try again" (it used to fall back to a
+  test-order store silently, and a PayFast store briefly showed "Place test order"). Submits are refused until ready.
+- Order errors (`checkoutErrorMessage`): the API's plain-text message when it sends one; JSON validation bodies, 429,
+  5xx and network failures get their own sentences, all saying the cart is saved. Shown as an alert above the button.
+- Layout: each line is name + Remove, then stepper + line total (one row from `sm`); "Total (N items)" under the list;
+  on phones the action sits in a sticky bottom bar (`ActionBar`), static from `sm`. Buttons carry the amount:
+  "Checkout · R2 396.00", "Pay with PayFast · R899.00", "Place test order · R2 396.00" (specs match by substring).
+  `lib/money.ts` `formatRand` ("R1 499.00", non-breaking thousands space; hand-rolled, since Intl en-ZA differs
+  between Node and browsers), used on the cart page only so far. Checkout inputs are 16px on phones (no iOS zoom).
+- One beta line at checkout, next to the button ("Beta · You'll pay on PayFast's test (sandbox) page, so no real money
+  moves." / "Beta · This is a test order, so no payment is taken."), replacing the amber box.
+- `BetaBanner` moved out of the root layout: the full amber banner is in the `(platform)` layout, and store pages
+  (storefront and admin) render `<BetaBanner compact />`, one neutral line (30px on a phone instead of 70px). Pages
+  outside both (e.g. the root 404) have no banner. `BETA_BANNER=off` still hides both.
+- Tests: `cart.spec.ts` covers clearing the box, typing, reverting and −. All 20 e2e specs pass on a rebuilt image.
+
 Azure production bootstrap remains **deliberately paused** (by the user's own choice, not a gap) —
 see `infra/README.md`.
 
